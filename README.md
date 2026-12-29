@@ -20,7 +20,9 @@ http://localhost:5180 을 열면 돼요. 빌드 과정은 없어요. 파일을 �
 |---|---|
 | `public/css/tokens.css` | 색·글자·간격 기준. 값은 여기서만 바꿔요 |
 | `public/css/components.css` | 여러 화면에서 함께 쓰는 부품 |
-| `public/css/home.css`, `public/js/home.js` | 홈 화면 |
+| `public/js/common.js` | 모든 화면이 함께 쓰는 메뉴·안내·어두운 화면 |
+| `public/index.html`, `css/home.css`, `js/home.js` | 홈 화면 |
+| `public/category.html`, `css/category.css`, `js/category.js` | 분류 화면 (`category.html?id=facility`) |
 | `public/data/` | 화면에 나오는 내용 (분류, 바로가기, 일정, 공지, 배너) |
 | `public/assets/icons/category` | 대분류 아이콘 |
 | `public/assets/icons/topic` | 소분류 아이콘 |
@@ -28,6 +30,7 @@ http://localhost:5180 을 열면 돼요. 빌드 과정은 없어요. 파일을 �
 
 ## 내용 바꾸기
 
+- 꿀팁: `categories.json`에 대분류 → 소분류(`topics`) → 카드 제목(`cards`) 순서로 들어 있어요. 화면의 개수는 저절로 세요.
 - 일정: `schedule.json`에 날짜 순서대로 넣어요. 지난 일정은 저절로 사라져요.
 - 배너: `banners.json`에 넣어요. `until` 날짜가 지나면 사라져요.
 - 바로가기: `shortcuts.json`에서 `url`이 `null`이면 "준비 중"으로 나와요.
