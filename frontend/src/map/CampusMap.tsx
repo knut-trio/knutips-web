@@ -4,11 +4,11 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { Outside } from '../components/Outside';
 import { LineIcon } from '../components/icons';
 import type { Campus, Point } from '../lib/data';
-import { awayFromCampus, pointOf, useLocation } from './location';
+import type { Location } from './location';
 import { FLAT_ZOOM, clampZoom, createScene, drawScene, findHit, findPath, fitView, homeView, modeView, pan, prepare, readLook } from './scene';
 import type { Drawn, Look, Me, SceneBuilding, View } from './scene';
 
-// 길찾기. routes 는 두 건물을 모두 골랐을 때 갈 수 있는 길들이고, 길마다 지나는 점들(자료의 0~1 좌표)이다.
+// 길찾기. from 은 건물이나 'me'(내 위치)다. routes 는 출발과 도착을 모두 골랐을 때 갈 수 있는 길들이고, 길마다 지나는 점들(자료의 0~1 좌표)이다.
 export type Trip = { from?: string; to?: string; routes: Point[][] };
 
 // 위치를 점으로 보여 주지 못하거나 많이 어긋날 수 있을 때의 안내
@@ -27,6 +27,7 @@ type Props = {
   highlighted: Set<string> | null;
   trip: Trip | null;
   chosen: number; // trip.routes 가운데 고른 길의 차례
+  location: Location;
   hint: string | null; // 지도 왼쪽 위에 보이는 안내
   onSelect: (id: string) => void;
   onRoute: (index: number) => void;
@@ -34,7 +35,7 @@ type Props = {
   children: ReactNode; // 지도 위쪽 줄에 놓는 단추
 };
 
-export function CampusMap({ campus, buildings, selected, highlighted, trip, chosen, hint, onSelect, onRoute, onReset, children }: Props) {
+export function CampusMap({ campus, buildings, selected, highlighted, trip, chosen, location, hint, onSelect, onRoute, onReset, children }: Props) {
   const [mode, setMode] = useState<2 | 3>(3);
   const scene = useMemo(() => createScene(campus, buildings), [campus, buildings]);
   const routes = useMemo(() => trip?.routes.map((points) => points.map(scene.at)) ?? [], [trip, scene]);
@@ -48,15 +49,13 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
     if (id === trip?.to) return [[id, `도착 · ${name}`]];
     return id === selected ? [[id, name]] : [];
   })), [buildings, trip, selected]);
-  const { state, position, heading, start, stop } = useLocation();
-  const spotted = useMemo(() => position && pointOf(campus, position), [campus, position]);
-  const away = spotted ? awayFromCampus(campus, spotted) : 0;
-  const here = useMemo(() => (spotted && !away ? scene.at(spotted) : null), [spotted, away, scene]);
+  const { state, point, away, accuracy, heading, start, stop } = location;
+  const here = useMemo(() => point && scene.at(point), [point, scene]);
   const me = useMemo<Me | null>(() => here && { at: here, heading }, [here, heading]);
   const note = state === 'off' ? null
     : state !== 'on' ? LOCATION_NOTE[state]
     : away ? `지금 캠퍼스 밖이에요 · 약 ${Math.max(1, Math.round(away / 1000))}km`
-    : position!.accuracy > ROUGH ? `위치가 약 ${Math.round(position!.accuracy)}m까지 어긋날 수 있어요` : null;
+    : accuracy > ROUGH ? `위치가 약 ${Math.round(accuracy)}m까지 어긋날 수 있어요` : null;
   // 내가 움직이면 지도도 따라간다. 지도를 직접 움직이거나 다른 곳을 보면 멈춘다.
   const following = useRef(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -79,6 +78,7 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
   }, [scene, marked, highlighted, routes, chosen, me]);
   // 움직이는 도중에 고른 건물이 바뀌어도 늘 최신 내용으로 그린다
   const latest = useRef(draw);
+  const area = useRef(routeArea);
 
   const animate = useCallback((next: Partial<View>) => {
     target.current = { ...target.current, ...next };
@@ -102,8 +102,9 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
 
   useEffect(() => {
     latest.current = draw;
+    area.current = routeArea;
     draw();
-  }, [draw]);
+  }, [draw, routeArea]);
 
   // 고른 건물로 가까이 간다
   useEffect(() => {
@@ -114,16 +115,17 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
   }, [scene, selected, animate]);
 
   // 길찾기를 시작하면 고르기 쉽게 캠퍼스 전체를, 길이 나오면 그 길이 다 보이게 한다
-  const planning = trip !== null;
+  // 내가 걸어서 길이 조금씩 바뀔 때마다 지도를 옮기지는 않도록, 출발과 도착이 바뀌었을 때만 한다.
+  const plan = trip && [trip.from, trip.to, routes.length > 0].join();
   const fit = useCallback((points: Point[], tilt: Pick<View, 'angle' | 'pitch'>) => {
     animate(fitView(points, tilt, canvas.current!.clientWidth, canvas.current!.clientHeight));
   }, [animate]);
   useEffect(() => {
-    if (!planning) return;
+    if (plan === null) return;
     following.current = false;
-    if (routeArea) fit(routeArea, target.current);
+    if (area.current) fit(area.current, target.current);
     else animate({ x: 0, y: 0, zoom: target.current.pitch > 0.95 ? FLAT_ZOOM : 1 });
-  }, [planning, routeArea, fit, animate]);
+  }, [plan, fit, animate]);
 
   useEffect(() => {
     if (here && following.current) animate({ x: here[0], y: here[1], zoom: Math.max(1.6, target.current.zoom) });

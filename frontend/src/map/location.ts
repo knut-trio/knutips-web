@@ -1,6 +1,6 @@
 // 켜 둔 동안 바뀌는 내 위치와 바라보는 방향. 이 화면에서만 쓰고 저장하거나 서버로 보내지 않는다.
 // 브라우저는 https 주소와 localhost 에서만 위치를 알려 준다.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Campus, Point } from '../lib/data';
 
 export type Position = { lat: number; lon: number; accuracy: number };
@@ -27,7 +27,9 @@ export function awayFromCampus(campus: Campus, [x, y]: Point) {
   return near ? 0 : Math.hypot((x - 0.5) * campus.width, (y - 0.5) * campus.height);
 }
 
-export function useLocation() {
+export type Location = ReturnType<typeof useLocation>;
+
+export function useLocation(campus: Campus) {
   const [state, setState] = useState<LocationState>('off');
   const [position, setPosition] = useState<Position | null>(null);
   const [heading, setHeading] = useState<number | null>(null);
@@ -85,5 +87,11 @@ export function useLocation() {
     );
   }
 
-  return { state, position, heading, start, stop };
+  // away: 캠퍼스 밖이면 떨어진 거리(m). 그때 point 는 null 이다.
+  const { point, away } = useMemo(() => {
+    const at = position && pointOf(campus, position);
+    const far = at ? awayFromCampus(campus, at) : 0;
+    return { point: far ? null : at, away: far };
+  }, [campus, position]);
+  return { state, point, away, accuracy: position?.accuracy ?? 0, heading, start, stop };
 }

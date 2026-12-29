@@ -263,6 +263,14 @@ export function createRouteFinder(campus: Campus): FindRoutes {
   };
 }
 
+// 걸으면서 길을 다시 찾았을 때, 아까 고른 길(path)과 가장 비슷한 길의 차례
+export function closestRoute(campus: Campus, routes: Route[], path: Point[]) {
+  const metre = ([x, y]: Point): Point => [x * campus.width, y * campus.height];
+  const near = nearTo(path.map(metre));
+  const shares = routes.map(({ points }) => newShare(points.map(metre), [near]));
+  return shares.indexOf(Math.min(...shares));
+}
+
 // 보통 걸음(시속 4km)으로 걸리는 시간. 오르막은 자료에 없어 넣지 못했다.
 export const walkMinutes = (metres: number) => Math.max(1, Math.round(metres / (4000 / 60)));
 // 10m 단위로 어림한 거리

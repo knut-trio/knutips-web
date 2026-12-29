@@ -2,7 +2,7 @@ import { test, expect } from './fixtures.js';
 import data from '../public/data/buildings.json' with { type: 'json' };
 import campus from '../public/data/campus.json' with { type: 'json' };
 import { headingOf } from '../src/map/location.ts';
-import { createRouteFinder } from '../src/map/route.ts';
+import { closestRoute, createRouteFinder, roundMetres, walkMinutes } from '../src/map/route.ts';
 import { createScene, modeView } from '../src/map/scene.ts';
 
 const { buildings } = data;
@@ -316,7 +316,7 @@ test('지도에서 다른 길을 누르면 그 길로 바뀐다', async ({ page 
 
 const { north, south, west, east } = campus.bounds;
 const CENTER = { latitude: (north + south) / 2, longitude: (west + east) / 2, accuracy: 12 };
-const locate = (page) => page.getByRole('button', { name: '내 위치' });
+const locate = (page) => page.getByRole('button', { name: '내 위치', exact: true });
 // 지도 그림을 숫자 하나로 줄인 것. 화면 높이가 소수라 반쯤 걸치는 맨 아래 줄은 뺀다.
 const picture = (page) => page.locator('canvas').evaluate((canvas) => {
   const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width - 2, canvas.height - 2);
@@ -433,4 +433,86 @@ test('위치를 쓸 수 없으면 까닭을 알려 준다', async ({ page }) => 
   await locate(page).click();
   await expect(page.locator('.map-note')).toHaveText(/^이 주소\(http\)에서는 위치를 쓸 수 없어요/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+// 자료의 0~1 좌표에 서 있는 것처럼 한다
+const standAt = (context, [x, y]) => context.setGeolocation({ latitude: north - y * (north - south), longitude: west + x * (east - west), accuracy: 8 });
+const walkText = ({ metres: length, steps }) => `걸어서 약 ${walkMinutes(length)}분${roundMetres(length)}m${steps ? ' · 계단이 있어요' : ''}`;
+
+test('내 위치에서 출발하고, 걸으면 남은 거리가 줄어든다', async ({ page, context }) => {
+  const findRoutes = createRouteFinder(campus);
+  const goal = campus.buildings.e8.outline;
+  const { points } = findRoutes(campus.buildings.e14.outline, goal)[0];
+  const [first, later] = [points[2], points[Math.floor(points.length / 2)]];
+  await context.grantPermissions(['geolocation']);
+  await standAt(context, first);
+  await page.goto('/map.html');
+  await page.getByRole('button', { name: '길찾기', exact: true }).click();
+  await page.getByRole('button', { name: '내 위치에서 출발' }).click();
+  await expect(page).toHaveURL(/way=to&from=me$/);
+  await expect(page.locator('.map-hint')).toHaveText('도착할 건물을 눌러요');
+  await expect(info(page).locator('.end').first()).toHaveText('출발내 위치');
+  await list(page).getByRole('button', { name: /^E8 / }).click();
+  const result = info(page).getByRole('status');
+  const [far, near] = [first, later].map((point) => findRoutes([[point]], goal)[0]);
+  expect(near.metres).toBeLessThan(far.metres - 100);
+  await expect(result).toHaveText(walkText(far));
+  await standAt(context, later);
+  await expect(result).toHaveText(walkText(near));
+  // 주소에는 내 위치라는 것만 남고 어디인지는 남지 않는다
+  await expect(page).toHaveURL(/map\.html\?way=to&from=me&to=e8$/);
+  await expect(page.getByRole('button', { name: '출발과 도착 바꾸기' })).toBeDisabled();
+
+  // 캠퍼스 밖이거나 위치를 끄면 길 대신 안내를 보여 준다
+  await context.setGeolocation({ latitude: 37.5665, longitude: 126.978, accuracy: 12 });
+  await expect(result).toHaveText(/^지금 캠퍼스 밖이라/);
+  await locate(page).click();
+  await expect(result).toHaveText('내 위치를 켜면 길을 보여 줘요.');
+  await standAt(context, later);
+  await page.getByRole('button', { name: '내 위치 켜기' }).click();
+  await expect(result).toHaveText(walkText(near));
+  // 출발을 건물로 바꾼다
+  await info(page).locator('.end').first().click();
+  await list(page).getByRole('button', { name: /^E14 / }).click();
+  await expect(result).toHaveText('걸어서 약 8분510m');
+});
+
+test('건물을 보다가 내 위치에서 출발하면 그 건물이 도착이 된다', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation(CENTER);
+  await page.goto('/map.html?b=e8');
+  await page.getByRole('button', { name: '길찾기', exact: true }).click();
+  await page.getByRole('button', { name: '내 위치에서 출발' }).click();
+  await expect(page).toHaveURL(/way=to&from=me&to=e8$/);
+  await expect(info(page).getByRole('status')).toHaveText(/^걸어서 약 \d+분\d+m/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  // 받은 링크로 열면 저절로 위치를 묻지 않고, 켜는 단추를 보여 준다
+  await page.reload();
+  await expect(locate(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: '내 위치 켜기' })).toBeVisible();
+});
+
+test('다른 길로 걷는 동안 길의 차례가 바뀌어도 그 길을 이어서 보여 준다', async ({ page, context }) => {
+  const findRoutes = createRouteFinder(campus);
+  const goal = campus.buildings.w18.outline;
+  const start = findRoutes(campus.buildings.e14.outline, goal)[1].points[1];
+  const routes = findRoutes([[start]], goal);
+  const west = routes.findIndex(({ points }) => points.some(([x]) => x * campus.width < 170));
+  expect(west).toBeGreaterThan(0);
+  const { points } = routes[west];
+  const later = points[Math.floor(points.length * 0.6)];
+  const next = findRoutes([[later]], goal);
+  const same = closestRoute(campus, next, points);
+  expect(same).not.toBe(west); // 걷다 보니 차례가 바뀌었다
+  await context.grantPermissions(['geolocation']);
+  await standAt(context, start);
+  await page.goto('/map.html?way=to&from=me&to=w18');
+  await page.getByRole('button', { name: '내 위치 켜기' }).click();
+  const ways = page.getByRole('group', { name: '갈 수 있는 길' }).getByRole('button');
+  await ways.nth(west).click();
+  const result = info(page).getByRole('status');
+  await expect(result).toHaveText(walkText(routes[west]));
+  await standAt(context, later);
+  await expect(result).toHaveText(walkText(next[same]));
+  await expect(page).toHaveURL(same ? new RegExp(`r=${same}$`) : /to=w18$/);
 });

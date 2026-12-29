@@ -1,17 +1,18 @@
-// 지도 화면: /map.html?b=건물&f=층&g=시설 종류, 길찾기는 ?way=고르는 칸&from=출발&to=도착&r=다른 길의 차례. 건물 모양은 campus.json, 층과 시설은 buildings.json 에서 읽는다.
-import { useMemo, useRef, useState } from 'react';
+// 지도 화면: /map.html?b=건물&f=층&g=시설 종류, 길찾기는 ?way=고르는 칸&from=출발(내 위치는 me)&to=도착&r=다른 길의 차례. 건물 모양은 campus.json, 층과 시설은 buildings.json 에서 읽는다.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLoaderData, useSearchParams } from 'react-router';
 import { Outside } from '../components/Outside';
 import { PageBar } from '../components/PageBar';
 import { LineIcon } from '../components/icons';
 import { load } from '../lib/data';
-import type { Building, BuildingShape, Facility, FacilityKind } from '../lib/data';
+import type { Building, BuildingShape, Facility, FacilityKind, Point } from '../lib/data';
 import { usePage } from '../lib/page';
 import { CampusMap } from '../map/CampusMap';
 import { Directions, END_NAME } from '../map/Directions';
 import type { End } from '../map/Directions';
 import { FloorStack } from '../map/FloorStack';
-import { createRouteFinder, roundMetres, walkMinutes } from '../map/route';
+import { useLocation } from '../map/location';
+import { closestRoute, createRouteFinder, roundMetres, walkMinutes } from '../map/route';
 
 export async function loadMap() {
   const [campus, { guide, buildings }] = await Promise.all([load('campus'), load('buildings')]);
@@ -100,12 +101,37 @@ export function MapPage() {
   const placed = (key: End) => (picking ? buildings.find(({ id }) => id === params.get(key) && campus.buildings[id]) : undefined);
   const from = placed('from');
   const to = placed('to') === from ? undefined : placed('to');
+  // 내 위치에서 출발. 위치는 주소에 남기지 않는다.
+  const fromMe = picking !== null && params.get('from') === 'me';
+  const location = useLocation(campus);
+  // 가만히 있어도 위치가 조금씩 흔들려서, 8m 넘게 움직였을 때만 길을 다시 찾는다
+  const [startAt, setStartAt] = useState<Point | null>(null);
+  useEffect(() => {
+    const { point } = location;
+    setStartAt((now) => {
+      if (!fromMe || !point) return null;
+      return now && Math.hypot((now[0] - point[0]) * campus.width, (now[1] - point[1]) * campus.height) < 8 ? now : point;
+    });
+  }, [campus, fromMe, location.point]);
   const findRoutes = useMemo(() => createRouteFinder(campus), [campus]);
-  const routes = useMemo(() => (from && to ? findRoutes(campus.buildings[from.id]!.outline, campus.buildings[to.id]!.outline) : []), [findRoutes, campus, from, to]);
+  const routes = useMemo(() => {
+    const start = fromMe ? startAt && [[startAt]] : from && campus.buildings[from.id]!.outline;
+    return start && to ? findRoutes(start, campus.buildings[to.id]!.outline) : [];
+  }, [findRoutes, campus, fromMe, startAt, from, to]);
   const chosen = routes[Number(params.get('r'))] ? Number(params.get('r')) : 0;
   const route = routes[chosen];
-  const trip = useMemo(() => (picking ? { from: from?.id, to: to?.id, routes: routes.map(({ points }) => points) } : null), [picking, from, to, routes]);
-  const hint = route ? `걸어서 약 ${walkMinutes(route.metres)}분 · ${roundMetres(route.metres)}m` : picking && `${END_NAME[picking]}할 건물을 눌러요`;
+  // 걷는 동안 길을 다시 찾아 차례가 바뀌어도, 골라 둔 다른 길을 이어서 보여 준다
+  const before = useRef<{ to?: string; routes: typeof routes; path?: Point[] }>(null);
+  useLayoutEffect(() => {
+    const last = before.current;
+    if (fromMe && params.get('r') && routes.length && last?.path && last.to === to?.id && last.routes !== routes) {
+      const index = closestRoute(campus, routes, last.path);
+      if (index !== Number(params.get('r'))) pickRoute(index);
+      before.current = { to: to?.id, routes, path: routes[index].points };
+    } else if (routes.length || !fromMe) before.current = { to: to?.id, routes, path: route?.points };
+  }, [routes, chosen]);
+  const trip = useMemo(() => (picking ? { from: fromMe ? 'me' : from?.id, to: to?.id, routes: routes.map(({ points }) => points) } : null), [picking, fromMe, from, to, routes]);
+  const hint = route ? `걸어서 약 ${walkMinutes(route.metres)}분 · ${roundMetres(route.metres)}m` : picking && !(fromMe && to) && `${END_NAME[picking]}할 건물을 눌러요`;
   const drawn = useMemo(() => buildings.map(({ id, code, name, floors }) => ({ id, code, name, floors: floors.length })), [buildings]);
   const highlighted = useMemo(
     () => (kind ? new Set(buildings.filter((building) => facilitiesOf(building).some((item) => item.kind === kind)).map(({ id }) => id)) : null),
@@ -122,10 +148,16 @@ export function MapPage() {
   const closeDirections = () => change({ way: null, from: null, to: null, r: null });
   const pickRoute = (index: number) => change({ r: index ? String(index) : null });
 
+  // 건물만 골라 둔 채로 누르면 그 건물로 가는 길을 찾는다
+  function startHere() {
+    if (location.state !== 'on' && location.state !== 'finding') location.start();
+    if (!fromMe) change({ way: 'to', from: 'me', to: to?.id ?? from?.id ?? null, r: null });
+  }
+
   // 길찾기에서 고른 칸을 채우고, 아직 빈 칸으로 넘어간다
   function pickEnd(id: string) {
     if (id === from?.id || id === to?.id) return;
-    const next = { from: from?.id ?? null, to: to?.id ?? null, [picking!]: id };
+    const next = { from: fromMe ? 'me' : from?.id ?? null, to: to?.id ?? null, [picking!]: id };
     change({ ...next, way: next.from ? 'to' : 'from', r: null });
   }
 
@@ -148,14 +180,14 @@ export function MapPage() {
           <p>건물을 누르면 가까이 가서 층별 정보를 보여 줘요.</p>
         </div>
         <section className="panel map-card" aria-label="지도" ref={mapCard}>
-          <CampusMap campus={campus} buildings={drawn} selected={selected?.id ?? null} highlighted={highlighted} trip={trip} chosen={chosen} hint={hint} onSelect={(id) => select(id, 'map')} onRoute={pickRoute} onReset={() => change({ b: null, f: null })}>
+          <CampusMap campus={campus} buildings={drawn} selected={selected?.id ?? null} highlighted={highlighted} trip={trip} chosen={chosen} location={location} hint={hint || null} onSelect={(id) => select(id, 'map')} onRoute={pickRoute} onReset={() => change({ b: null, f: null })}>
             <button type="button" className="chip" aria-pressed={picking !== null} onClick={picking ? closeDirections : openDirections}><LineIcon name="footprints" />길찾기</button>
           </CampusMap>
         </section>
         <div className="side">
           <section className="panel info" aria-label="건물 정보" ref={infoCard}>
             {picking
-              ? <Directions ends={{ from, to }} picking={picking} routes={routes} chosen={chosen} onPick={(end) => change({ way: end })} onRoute={pickRoute} onSwap={() => change({ from: to?.id ?? null, to: from?.id ?? null, way: to ? 'to' : 'from', r: null })} onClose={closeDirections} />
+              ? <Directions ends={{ from, to }} fromMe={fromMe} location={location} onHere={startHere} picking={picking} routes={routes} chosen={chosen} onPick={(end) => change({ way: end })} onRoute={pickRoute} onSwap={() => change({ from: to?.id ?? null, to: from?.id ?? null, way: to ? 'to' : 'from', r: null })} onClose={closeDirections} />
               : selected
               ? <BuildingInfo building={selected} shape={campus.buildings[selected.id]} level={Number(params.get('f'))} onLevel={(level) => change({ f: String(level) })} />
               : <><h2>건물을 골라 주세요</h2><p className="sub">지도에서 건물을 누르거나 아래 목록에서 찾아요.</p></>}
