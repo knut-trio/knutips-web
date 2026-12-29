@@ -1,12 +1,12 @@
-const { test, expect } = require('./fixtures');
-const fs = require('node:fs');
-const path = require('node:path');
-const categories = require('../public/data/categories.json');
+import { test, expect } from './fixtures.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import categories from '../public/data/categories.json' with { type: 'json' };
 
 test('꿀팁마다 자기 그림이 하나씩 있다', () => {
   const images = categories.flatMap((category) => category.topics).flatMap((topic) => topic.cards).map((card) => card.image);
   expect(new Set(images).size).toBe(183);
-  expect(images.filter((image) => !fs.existsSync(path.join(__dirname, `../public/assets/cards/${image}.webp`)))).toEqual([]);
+  expect(images.filter((image) => !fs.existsSync(path.join(import.meta.dirname, `../public/assets/cards/${image}.webp`)))).toEqual([]);
 });
 
 test('홈에서 대분류를 누르면 소분류와 꿀팁 카드가 나온다', async ({ page }) => {

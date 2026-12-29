@@ -1,4 +1,4 @@
-const { test, expect } = require('./fixtures');
+import { test, expect } from './fixtures.js';
 
 // 디데이와 배너는 날짜에 따라 바뀌므로 오늘을 고정한다
 test.beforeEach(async ({ page }) => {
@@ -64,4 +64,12 @@ test('화면이 옆으로 넘치지 않는다', async ({ page }) => {
     await page.waitForLoadState('networkidle');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
   }
+});
+
+test('한 가지를 못 읽어도 나머지 구역은 보인다', async ({ page }) => {
+  await page.route('**/data/notices.json', (route) => route.abort());
+  await page.reload();
+  await expect(page.getByRole('status')).toHaveText('일부 내용을 불러오지 못했어요');
+  await expect(page.locator('#categories li')).toHaveCount(15);
+  await expect(page.locator('.dday-name')).toHaveCount(3);
 });
