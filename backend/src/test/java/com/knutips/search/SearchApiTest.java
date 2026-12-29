@@ -137,6 +137,13 @@ class SearchApiTest {
 	}
 
 	@Test
+	void 기숙사라고_물으면_학교가_쓰는_이름인_생활관도_함께_찾는다() throws Exception {
+		embedded.clear();
+		search("기숙사 신청은?", "");
+		assertThat(embedded).contains("기숙사(생활관) 신청은?");
+	}
+
+	@Test
 	void 이미_읽은_자료는_AI에_다시_보내지_않는다() throws Exception {
 		save(1, "고래", "내용");
 		search("고래", "");
