@@ -5,6 +5,7 @@ import { Navigate, Outlet, ScrollRestoration, createBrowserRouter, useLocation }
 import { RouterProvider } from 'react-router/dom';
 import { Toast } from './components/Toast';
 import { Category, loadCategory } from './pages/Category';
+import { Chat } from './pages/Chat';
 import { Home, loadHome } from './pages/Home';
 import { MapPage, loadMap } from './pages/Map';
 import { LoadError } from './pages/LoadError';
@@ -18,6 +19,7 @@ import './pages/home.css';
 import './pages/map.css';
 import './pages/category.css';
 import './pages/tip.css';
+import './pages/chat.css';
 import './pages/profile.css';
 import './pages/welcome.css';
 
@@ -45,6 +47,7 @@ const router = createBrowserRouter([
           { path: '/', loader: () => needsLogin() ? null : loadHome(), Component: Home },
           { path: '/category.html', loader: loadCategory, Component: Category },
           { path: '/map.html', loader: loadMap, Component: MapPage },
+          { path: '/chat.html', Component: Chat },
           { path: '/tip.html', loader: loadTip, Component: Tip },
           { path: '/profile.html', loader: () => needsLogin() ? null : loadProfile(), Component: Profile },
           { path: '*', element: <Navigate to="/" replace /> },

@@ -4,6 +4,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# 백엔드를 서버에 올리면 지운다
+ENV VITE_CHAT=off
 RUN npm run build
 
 # 2단계: 만든 파일만 nginx 로 보여 주기
