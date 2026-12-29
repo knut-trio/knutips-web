@@ -63,6 +63,20 @@ http://localhost:5180 을 열면 돼요. 파일을 고치면 화면이 바로 �
 - 건물과 시설: `buildings.json`에 건물 → 층(`floors`) → 시설(`facilities`) 순서로 들어 있어요. 층을 모르는 시설은 `unknownFloor`에 넣어요. `guide`는 학교 층별 안내에 적힌 이름이에요. 고친 날을 `checked`에 적어요.
 - 지도 모양: `campus.json`은 [OpenStreetMap](https://www.openstreetmap.org/copyright) 자료(ODbL 1.0)로 만든 건물 윤곽, 층수, 길이에요. 손으로 고치지 않아요. 지도에 있는 출처 표시를 지우면 안 돼요.
 
+## 학교 서버에 배포하기
+
+`main`에 합치면 GitHub가 테스트하고 Docker 이미지를 만들어요. 학교 컴퓨터는 1분마다 새 이미지를 확인하고 받아서 다시 켜요.
+
+학교 컴퓨터에서 처음 한 번만 실행해요. Docker가 있어야 해요.
+
+```bash
+git clone https://github.com/knut-trio/knutips-web.git
+cd knutips-web
+sudo ./deploy/install.sh
+```
+
+http://localhost:8080 을 열면 돼요. `deploy/`를 고쳤을 때는 `git pull` 뒤에 `install.sh`를 다시 실행해요.
+
 ## 함께 작업하기
 
 1. `main`에서 브랜치를 만들어요. (예: `feature/search`)

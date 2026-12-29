@@ -33,6 +33,30 @@ jobs:
         with:
           path: frontend/dist
 
+  # 학교 서버가 받아 갈 Docker 이미지를 만든다. PR 에서는 만들어지는지만 보고 올리지 않는다
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t $IMAGE:latest -t $IMAGE:${{ github.sha }} frontend
+      - name: 이미지를 켜서 화면이 열리는지 보기
+        run: |
+          docker run -d -p 8080:80 $IMAGE:latest
+          for path in "" "tip.html?id=facility-01" data/tips.json design-system/; do
+            curl -fsS --retry 10 --retry-all-errors --retry-delay 1 -o /dev/null "http://localhost:8080/$path"
+          done
+      - name: 이미지 올리기
+        if: github.event_name == 'push'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push --all-tags $IMAGE
+
   # 테스트를 통과한 main 만 앱 주소에 올린다
   deploy:
     needs: test
