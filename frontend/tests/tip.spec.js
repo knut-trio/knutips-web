@@ -1,6 +1,6 @@
-const { test, expect } = require('./fixtures');
-const categories = require('../public/data/categories.json');
-const tips = require('../public/data/tips.json');
+import { test, expect } from './fixtures.js';
+import categories from '../public/data/categories.json' with { type: 'json' };
+import tips from '../public/data/tips.json' with { type: 'json' };
 
 const cards = categories.flatMap((category) => category.topics).flatMap((topic) => topic.cards);
 
@@ -69,4 +69,28 @@ test('없는 꿀팁 주소는 안내와 전체보기 단추를 보여 준다', a
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('꿀팁을 찾지 못했어요');
   await page.getByRole('link', { name: '꿀팁 전체보기' }).click();
   await expect(page.locator('.all-categories a')).toHaveCount(14);
+});
+
+test('카드를 보고 뒤로 오면 펼친 줄과 보던 자리가 그대로다', async ({ page, isMobile }) => {
+  await page.goto('/category.html?id=facility');
+  const expand = page.getByRole('button', { name: '프린트·복사 전체 보기' });
+  if (isMobile) await expand.click(); // PC 는 처음부터 모두 보인다
+  const card = page.locator('.topic').nth(3).locator('.card').first();
+  await card.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+  await card.click();
+  await expect(page.locator('.tip-image')).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  await page.getByRole('link', { name: '뒤로' }).click();
+  await expect(card).toBeInViewport();
+  expect(Math.abs(await page.evaluate(() => window.scrollY) - before)).toBeLessThan(2);
+  if (isMobile) await expect(expand).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('내용을 읽지 못하면 안내를 보여 준다', async ({ page }) => {
+  await page.route('**/data/tips.json', (route) => route.abort());
+  await page.goto('/tip.html?id=facility-01');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('화면을 불러오지 못했어요');
 });

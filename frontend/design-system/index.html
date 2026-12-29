@@ -4,40 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KNUTIPS 디자인 시스템</title>
-  <link rel="icon" href="../assets/app-192.png">
+  <link rel="icon" href="/assets/app-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="../css/tokens.css">
-  <link rel="stylesheet" href="../css/components.css">
-  <style>
-    body { max-width: 1000px; margin: 0 auto; padding: var(--space-6) var(--space-4) 60px; }
-    header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-6); }
-    h1 { font-size: 26px; font-weight: 800; }
-    header p, .hint { color: var(--color-text-sub); font-size: var(--text-sm); }
-    header a { text-decoration: underline; }
-    header button { height: 44px; padding: 0 var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-full); background: var(--color-surface); font-weight: 600; }
-    .section { margin-bottom: var(--space-4); padding: var(--space-6) var(--space-4); border-radius: 20px; }
-    .section > .section-title { margin-bottom: var(--space-1); }
-    .hint { margin-bottom: var(--space-4); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--space-5) var(--space-2); }
-    .swatch i { display: block; height: 56px; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
-    .swatch b, .swatch code { display: block; font-size: var(--text-xs); }
-    code { color: var(--color-text-sub); font-size: var(--text-xs); }
-    .rows li { display: flex; align-items: center; gap: var(--space-4); min-height: 40px; }
-    .rows code { width: 90px; flex: none; }
-    .bar { height: 14px; border-radius: 3px; background: var(--color-brand); }
-    .buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-    .line-tile { display: grid; justify-items: center; gap: var(--space-2); text-align: center; }
-    .topic-group { margin-top: var(--space-6); }
-    .topic-group h3 { margin-bottom: var(--space-3); font-size: var(--text-md); }
-    .tile-label { white-space: normal; word-break: keep-all; }
-    .missing { display: grid; place-items: center; width: var(--icon-category); height: var(--icon-category); margin: 0 auto; border: 1.5px dashed var(--color-text-sub); border-radius: var(--radius-md); font-size: 11px; color: var(--color-text-sub); }
-    .demo { padding: var(--space-4) 0; border-top: 1px solid var(--color-line); }
-    .demo > code { display: block; margin-bottom: var(--space-3); }
-  </style>
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/components.css">
+  <link rel="stylesheet" href="/design-system/page.css">
 </head>
 <body>
   <header>
-    <div><h1>KNUTIPS 디자인 시스템</h1><p>아이콘 색에서 뽑은 기준이에요. 값은 css/tokens.css 한 곳에서만 바꿔요. 쓰는 법은 <a href="https://github.com/knut-trio/knutips-web/blob/main/docs/design-system.md">docs/design-system.md</a> 에 있어요.</p></div>
+    <div><h1>KNUTIPS 디자인 시스템</h1><p>아이콘 색에서 뽑은 기준이에요. 값은 src/styles/tokens.css 한 곳에서만 바꿔요. 쓰는 법은 <a href="https://github.com/knut-trio/knutips-web/blob/main/docs/design-system.md">docs/design-system.md</a> 에 있어요.</p></div>
     <button type="button" id="theme">밝게 / 어둡게</button>
   </header>
 
@@ -46,18 +21,18 @@
   <section class="section"><h2 class="section-title">글자</h2><p class="hint">Pretendard 한 가지만 써요.</p><ul class="rows" id="type"></ul></section>
   <section class="section"><h2 class="section-title">간격</h2><p class="hint">4의 배수예요. 화면 좌우 여백은 space-4예요.</p><ul class="rows" id="space"></ul></section>
   <section class="section">
-    <h2 class="section-title">부품</h2><p class="hint">css/components.css 에 있어요.</p>
+    <h2 class="section-title">부품</h2><p class="hint">src/styles/components.css 에 있어요.</p>
     <div class="demo"><code>.tile (대분류) · .tile + .tile-circle (바로가기)</code>
       <div class="grid">
-        <span class="tile"><img src="../assets/icons/category/scholar.webp" alt=""><span class="tile-label">장학금</span></span>
-        <span class="tile"><span class="tile-circle"><img src="../assets/icons/topic/campus-meals.webp" alt=""></span><span class="tile-label">학식</span></span>
+        <span class="tile"><img src="/assets/icons/category/scholar.webp" alt=""><span class="tile-label">장학금</span></span>
+        <span class="tile"><span class="tile-circle"><img src="/assets/icons/topic/campus-meals.webp" alt=""></span><span class="tile-label">학식</span></span>
       </div></div>
-    <div class="demo"><code>.card-row · .card</code><ul class="card-row"><li><span class="card"><img class="card-image" src="../assets/cards/facility-01.webp" alt=""><span class="card-title">꿀팁 제목</span></span></li><li><span class="card"><img class="card-image" src="../assets/cards/facility-02.webp" alt=""><span class="card-title">꿀팁 제목</span></span></li><li><span class="card"><img class="card-image" src="../assets/cards/facility-03.webp" alt=""><span class="card-title">꿀팁 제목</span></span></li><li><span class="card"><img class="card-image" src="../assets/cards/facility-12.webp" alt=""><span class="card-title">꿀팁 제목</span></span></li></ul></div>
+    <div class="demo"><code>.card-row · .card</code><ul class="card-row"><li><span class="card"><img class="card-image" src="/assets/cards/facility-01.webp" alt=""><span class="card-title">꿀팁 제목</span></span></li><li><span class="card"><img class="card-image" src="/assets/cards/facility-02.webp" alt=""><span class="card-title">꿀팁 제목</span></span></li><li><span class="card"><img class="card-image" src="/assets/cards/facility-03.webp" alt=""><span class="card-title">꿀팁 제목</span></span></li><li><span class="card"><img class="card-image" src="/assets/cards/facility-12.webp" alt=""><span class="card-title">꿀팁 제목</span></span></li></ul></div>
     <div class="demo"><code>.dday</code><ul class="dday"><li><span class="dday-name">이름</span><span class="dday-count">D-12</span><span class="dday-date">00.00</span></li><li><span class="dday-name">이름</span><span class="dday-count">D-20</span><span class="dday-date">00.00</span></li><li><span class="dday-name">이름</span><span class="dday-count">D-68</span><span class="dday-date">00.00</span></li></ul></div>
     <div class="demo"><code>.tabs · .list</code><div class="tabs"><button class="tab" aria-selected="true">고른 탭</button><button class="tab" aria-selected="false">다른 탭</button></div><ul class="list"><li><a href="#"><span class="list-title">긴 제목은 한 줄에서 잘리고 끝에 점 세 개가 붙어요. 날짜는 늘 오른쪽에 있어요. 아주 긴 제목도 똑같아요.</span><span class="list-date">00.00</span></a></li></ul></div>
-    <div class="demo"><code>.button.primary · .button</code><div class="buttons"><a class="button primary" href="#"><span class="mask-icon" style="mask-image:url(../assets/icons/line/map-pin.svg)"></span>지도에서 보기</a><button type="button" class="button"><span class="mask-icon" style="mask-image:url(../assets/icons/line/bookmark.svg)"></span>저장</button></div></div>
-    <div class="demo"><code>.link-list</code><ul class="link-list"><li><a href="#"><span class="mask-icon" style="mask-image:url(../assets/icons/line/external-link.svg)"></span>학교 안내 보기</a></li><li><a href="#"><span class="mask-icon" style="mask-image:url(../assets/icons/line/lightbulb.svg)"></span>같이 보면 좋은 꿀팁</a></li></ul></div>
-    <div class="demo"><code>.caution</code><p class="caution"><span class="mask-icon" style="mask-image:url(../assets/icons/line/circle-alert.svg)"></span><span>시간이 바뀔 수 있어요. 가기 전에 확인해 주세요.</span></p></div>
+    <div class="demo"><code>.button.primary · .button</code><div class="buttons"><a class="button primary" href="#"><span class="mask-icon" style="mask-image:url(/assets/icons/line/map-pin.svg)"></span>지도에서 보기</a><button type="button" class="button"><span class="mask-icon" style="mask-image:url(/assets/icons/line/bookmark.svg)"></span>저장</button></div></div>
+    <div class="demo"><code>.link-list</code><ul class="link-list"><li><a href="#"><span class="mask-icon" style="mask-image:url(/assets/icons/line/external-link.svg)"></span>학교 안내 보기</a></li><li><a href="#"><span class="mask-icon" style="mask-image:url(/assets/icons/line/lightbulb.svg)"></span>같이 보면 좋은 꿀팁</a></li></ul></div>
+    <div class="demo"><code>.caution</code><p class="caution"><span class="mask-icon" style="mask-image:url(/assets/icons/line/circle-alert.svg)"></span><span>시간이 바뀔 수 있어요. 가기 전에 확인해 주세요.</span></p></div>
   </section>
   <section class="section"><h2 class="section-title">선 아이콘</h2><p class="hint">assets/icons/line · 글자색을 따라가요. 없는 것은 lucide.dev 에서 받아요.</p><div class="grid" id="lines"></div></section>
   <section class="section"><h2 class="section-title">대분류 아이콘</h2><p class="hint">assets/icons/category</p><div class="grid" id="categories"></div></section>

@@ -4,24 +4,27 @@
 
 ## 파일 위치
 
+모두 `frontend/` 안에 있어요.
+
 | 파일 | 내용 |
 |---|---|
-| `public/css/tokens.css` | 색·글자·간격·모서리·그림자 값. **값은 여기에만 있어요** |
-| `public/css/components.css` | 여러 화면이 함께 쓰는 부품 |
-| `public/js/common.js` | 메뉴, 안내, 카드, 저장, 뒤로 가기, 어두운 화면 |
-| `public/design-system/index.html` | 색, 글자, 부품, 아이콘을 눈으로 보는 페이지 |
+| `src/styles/tokens.css` | 색·글자·간격·모서리·그림자 값. **값은 여기에만 있어요** |
+| `src/styles/components.css` | 여러 화면이 함께 쓰는 부품의 모양 |
+| `src/components/` | 부품. 메뉴, 상단 바, 카드, 아이콘, 안내, 어두운 화면 단추 |
+| `src/lib/` | 기능. 내용 읽기, 저장, 안내 띄우기, 보던 자리 되살리기 |
+| `design-system/index.html` | 색, 글자, 부품, 아이콘을 눈으로 보는 페이지 |
 | `public/assets/icons/category/` | 대분류 3D 아이콘 |
 | `public/assets/icons/topic/` | 소분류 3D 아이콘 |
 | `public/assets/icons/line/` | 선 아이콘 ([Lucide](https://lucide.dev)) |
 | `public/assets/cards/` | 꿀팁 카드 그림 (360×420 webp) |
 
-잘 만든 예시로 `public/tip.html`, `public/css/tip.css`, `public/js/tip.js`를 봐요.
+잘 만든 예시로 `src/pages/Tip.tsx`와 `src/pages/tip.css`를 봐요.
 
 ## 꼭 지킬 것
 
 1. 화면 CSS에 색 코드(`#7a2430`)를 직접 쓰지 않아요. `var(--color-brand)`처럼 이름을 써요.
 2. 이미 있는 부품을 먼저 써요. 두 화면 이상에서 쓸 때만 `components.css`에 새로 넣어요.
-3. 새 부품을 넣으면 `public/design-system/index.html`에도 보여 줘요.
+3. 새 부품을 넣으면 `design-system/index.html`에도 보여 줘요.
 4. 휴대폰은 앱처럼 하단 메뉴, 900px 이상 PC는 웹처럼 상단 메뉴로 보여요.
 5. 어두운 화면에서도 글자가 잘 보여야 해요.
 6. 누르는 곳은 높이 44px 이상으로 만들어요.
@@ -55,48 +58,67 @@
 
 | 클래스 | 쓰는 곳 |
 |---|---|
-| `.page-bar` | 안쪽 화면의 상단 바 (뒤로, 로고, 메뉴, 어두운 화면) |
-| `.nav` | 메뉴. `renderNav()`가 채워요 |
-| `.card-row`, `.card` | 꿀팁 카드. `card()`로 만들어요 |
+| `.page-bar` | 안쪽 화면의 상단 바 (뒤로, 로고, 메뉴, 어두운 화면). `<PageBar back="/" />` |
+| `.nav` | 메뉴. `<Nav current="홈" />` |
+| `.card-row`, `.card` | 꿀팁 카드. `<TipCard title="…" image="…" />` |
 | `.tile`, `.tile-circle`, `.tile-row` | 아이콘과 이름. 대분류, 바로가기 |
 | `.button`, `.button.primary` | 단추. `.primary`는 한 화면에 하나만 써요 |
 | `.link-list` | 누르면 이동하는 목록 |
 | `.caution` | 확인이 필요한 내용 안내 |
 | `.section`, `.section-head`, `.more-link` | 홈의 구역과 제목 줄 |
 | `.tabs`, `.list`, `.dday` | 글자 탭, 한 줄 목록, 디데이 |
-| `.toast` | 잠깐 뜨는 안내. `toast()`로 띄워요 |
-| `.mask-icon`, `.line-icon` | 선 아이콘. 글자색을 따라가요 |
+| `.toast` | 잠깐 뜨는 안내. `toast('문구')`로 띄워요 |
+| `.mask-icon`, `.line-icon` | 선 아이콘. 글자색을 따라가요. `<LineIcon name="map-pin" />` |
 
-```html
-<a class="button primary" href="#">지도에서 보기</a>
-<button type="button" class="button">저장</button>
+```tsx
+<Link className="button primary" to="/category.html">꿀팁 전체보기</Link>
+<button type="button" className="button"><LineIcon name="bookmark" />저장</button>
 
-<ul class="link-list"><li><a href="#">학교 안내 보기</a></li></ul>
+<ul className="link-list"><li><Outside href="https://…">학교 안내 보기</Outside></li></ul>
 
-<p class="caution"><span>시간이 바뀔 수 있어요.</span></p>
+<p className="caution"><LineIcon name="circle-alert" /><span>시간이 바뀔 수 있어요.</span></p>
 ```
+
+앱 안에서 옮겨 갈 때는 `<Link>`, 바깥 사이트는 `<Outside>`를 써요.
 
 ## 새 화면 만들기
 
-1. `public/category.html`을 복사해 `public/새화면.html`을 만들어요. `<head>`, 상단 바, `#toast`는 그대로 두고 `<main>` 안만 바꿔요.
-2. `category.css`, `category.js` 대신 `css/새화면.css`, `js/새화면.js`를 연결해요. CSS는 `body { background: var(--color-canvas); }`로 시작해요.
-3. JS는 이렇게 시작해요.
+검색 화면을 예로 들면 이렇게 해요.
 
-```js
-import { $, el, load, renderNav, setupBack, setupTheme } from './common.js';
+1. `src/pages/Search.tsx`를 만들어요.
 
-renderNav('홈');
-setupTheme();
-setupBack();
+```tsx
+import { useLoaderData } from 'react-router';
+import { PageBar } from '../components/PageBar';
+import { load } from '../lib/data';
+import { usePage } from '../lib/page';
+
+export const loadSearch = () => load('categories');
+
+export function Search() {
+  const categories = useLoaderData<typeof loadSearch>();
+  usePage('search', '검색 · KNUTIPS');
+  return (
+    <>
+      <PageBar back="/" />
+      <main>{categories.length}개 분류에서 찾아요</main>
+    </>
+  );
+}
 ```
 
-4. `tests/새화면.spec.js`를 만들고 `npm test`를 돌려요.
+2. `src/pages/search.css`를 만들고 모든 내용을 `.page-search { … }` 안에 써요. 그래야 다른 화면의 모양이 바뀌지 않아요. 첫 줄에 `background: var(--color-canvas);`를 넣어요.
+3. `src/main.tsx`에 `search.css`와 `{ path: '/search.html', loader: loadSearch, Component: Search }`를 더해요.
+4. `vite.config.ts`의 `pages`에 `'search.html'`을 더해요. 빠뜨리면 링크로 바로 들어왔을 때 열리지 않아요.
+5. `tests/search.spec.js`를 만들고 `npm test`를 돌려요.
+
+내용은 `load()`로만 읽어요. 새 JSON 파일을 쓰면 `src/lib/data.ts`에 모양(타입)을 적어요.
 
 ## 그림과 아이콘
 
 - 큰 그림은 둥글고 부드러운 무광 클레이 3D예요. 크림·세이지·파랑·버건디·머스터드·코랄 색을 써요.
 - 그림 안에 글자, 로고, 실제 사람을 넣지 않아요.
-- 작은 아이콘은 Lucide 선 아이콘만 써요. SVG를 `public/assets/icons/line/`에 넣고 `lineIcon('이름')`으로 불러요.
+- 작은 아이콘은 Lucide 선 아이콘만 써요. SVG를 `public/assets/icons/line/`에 넣고 `<LineIcon name="이름" />`으로 불러요.
 
 카드 그림을 새로 그릴 때는 이 문장의 `[장면]`만 바꾸고, `public/assets/cards/`의 그림을 참고 그림으로 함께 넣어요.
 

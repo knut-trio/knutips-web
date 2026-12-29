@@ -1,0 +1,47 @@
+// 앱의 시작점: 어떤 주소에서 어떤 화면을 보여 줄지 정한다
+import { Fragment, StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Navigate, Outlet, ScrollRestoration, createBrowserRouter, useLocation } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { Toast } from './components/Toast';
+import { Category, loadCategory } from './pages/Category';
+import { Home, loadHome } from './pages/Home';
+import { LoadError } from './pages/LoadError';
+import { Tip, loadTip } from './pages/Tip';
+import './styles/tokens.css';
+import './styles/components.css';
+import './pages/home.css';
+import './pages/category.css';
+import './pages/tip.css';
+
+function Layout() {
+  const { key } = useLocation();
+  return (
+    <>
+      <Toast />
+      {/* 같은 화면에서 다른 내용으로 옮겨도 새로 그린다 */}
+      <Fragment key={key}><Outlet /></Fragment>
+      <ScrollRestoration />
+    </>
+  );
+}
+
+const router = createBrowserRouter([
+  {
+    Component: Layout,
+    HydrateFallback: () => null,
+    children: [
+      {
+        ErrorBoundary: LoadError,
+        children: [
+          { path: '/', loader: loadHome, Component: Home },
+          { path: '/category.html', loader: loadCategory, Component: Category },
+          { path: '/tip.html', loader: loadTip, Component: Tip },
+          { path: '*', element: <Navigate to="/" replace /> },
+        ],
+      },
+    ],
+  },
+], { basename: import.meta.env.BASE_URL });
+
+createRoot(document.getElementById('root')!).render(<StrictMode><RouterProvider router={router} /></StrictMode>);

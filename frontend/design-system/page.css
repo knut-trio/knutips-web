@@ -1,0 +1,25 @@
+/* 디자인 시스템 페이지에서만 쓰는 배치 */
+body { max-width: 1000px; margin: 0 auto; padding: var(--space-6) var(--space-4) 60px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-6); }
+h1 { font-size: 26px; font-weight: 800; }
+header p, .hint { color: var(--color-text-sub); font-size: var(--text-sm); }
+header a { text-decoration: underline; }
+header button { height: 44px; padding: 0 var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-full); background: var(--color-surface); font-weight: 600; }
+.section { margin-bottom: var(--space-4); padding: var(--space-6) var(--space-4); border-radius: 20px; }
+.section > .section-title { margin-bottom: var(--space-1); }
+.hint { margin-bottom: var(--space-4); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--space-5) var(--space-2); }
+.swatch i { display: block; height: 56px; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+.swatch b, .swatch code { display: block; font-size: var(--text-xs); }
+code { color: var(--color-text-sub); font-size: var(--text-xs); }
+.rows li { display: flex; align-items: center; gap: var(--space-4); min-height: 40px; }
+.rows code { width: 90px; flex: none; }
+.bar { height: 14px; border-radius: 3px; background: var(--color-brand); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.line-tile { display: grid; justify-items: center; gap: var(--space-2); text-align: center; }
+.topic-group { margin-top: var(--space-6); }
+.topic-group h3 { margin-bottom: var(--space-3); font-size: var(--text-md); }
+.tile-label { white-space: normal; word-break: keep-all; }
+.missing { display: grid; place-items: center; width: var(--icon-category); height: var(--icon-category); margin: 0 auto; border: 1.5px dashed var(--color-text-sub); border-radius: var(--radius-md); font-size: 11px; color: var(--color-text-sub); }
+.demo { padding: var(--space-4) 0; border-top: 1px solid var(--color-line); }
+.demo > code { display: block; margin-bottom: var(--space-3); }
