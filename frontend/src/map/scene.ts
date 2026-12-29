@@ -1,0 +1,302 @@
+// 캠퍼스 지도를 캔버스에 그린다. 건물은 실제 윤곽(OpenStreetMap)을 층수만큼 세워 그린다.
+import type { Campus, Point } from '../lib/data';
+
+export type SceneBuilding = { id: string; code?: string; name: string; floors: number };
+export type View = { x: number; y: number; zoom: number; angle: number; pitch: number };
+// 화면에 그린 건물. 눌린 곳이 어느 건물인지 찾을 때 쓴다.
+export type Hit = { id: string; shapes: Point[][]; label?: [number, number, number, number] };
+
+// 색 값은 tokens.css 의 --map-이름 에 있다
+const COLORS = [
+  'ground', 'grid', 'water', 'water-line', 'bank', 'land', 'land-line', 'green', 'green-line', 'walk', 'road', 'road-line',
+  'shade', 'trunk', 'leaf', 'leaf-light', 'wall-line', 'window', 'roof', 'roof-line',
+  'dorm-left', 'dorm-right', 'dorm-rim', 'study-left', 'study-right', 'study-rim', 'office-left', 'office-right', 'office-rim',
+  'life-left', 'life-right', 'life-rim', 'field', 'field-line', 'field-inside', 'field-mark',
+  'on-left', 'on-right', 'on-window', 'on-roof', 'on-rim', 'on-line', 'tag', 'tag-line', 'tag-text',
+] as const;
+type Color = (typeof COLORS)[number];
+export type Look = { color: Record<Color, string>; tagOn: string; tagOnText: string; font: string };
+
+export function readLook(element: Element): Look {
+  const style = getComputedStyle(element);
+  const value = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    color: Object.fromEntries(COLORS.map((name) => [name, value(`--map-${name}`)])) as Record<Color, string>,
+    tagOn: value('--color-brand'),
+    tagOnText: value('--color-on-brand'),
+    font: style.fontFamily,
+  };
+}
+
+type Kind = 'dorm' | 'study' | 'office' | 'life' | 'field';
+const KIND: Record<string, Kind> = {
+  w10: 'dorm', w11: 'dorm', w13: 'dorm', e3: 'dorm', e16: 'dorm', e8: 'office', e18: 'office', w20: 'office',
+  e6: 'life', w2: 'life', w6: 'life', w15: 'life', w3: 'field', w19: 'field',
+};
+// 이름표가 겹칠 때 먼저 보여 줄 건물
+const IMPORTANT = new Set(['w20', 'e8', 'e6', 'w5', 'e5', 'w10', 'e16', 'w19', 'e17']);
+
+// 자료의 0~1 좌표를 캠퍼스 한가운데가 (0, 0)인 지도 단위로 바꾼다
+const UNIT = 0.68;
+const MIDDLE = [0.523, 0.455];
+
+export const clampZoom = (zoom: number) => Math.min(3.5, Math.max(0.65, zoom));
+export const modeView = (mode: 2 | 3) => (mode === 3 ? { angle: -0.28, pitch: 0.61 } : { angle: 0, pitch: 1 });
+// 2D 는 세로로 눌리지 않아 더 길다. 조금 멀리서 봐야 캠퍼스가 다 들어온다.
+export const FLAT_ZOOM = 0.8;
+export const homeView = (mode: 2 | 3): View => ({ x: 0, y: 0, zoom: mode === 2 ? FLAT_ZOOM : 1, ...modeView(mode) });
+
+const scaleOf = (view: View, width: number, height: number) => Math.min(width / 700, height / 530) * view.zoom;
+
+// 화면에서 끈 거리만큼 보는 위치를 옮긴다
+export function pan(view: View, dx: number, dy: number, width: number, height: number): View {
+  const scale = scaleOf(view, width, height);
+  const [cos, sin] = [Math.cos(view.angle), Math.sin(view.angle)];
+  return {
+    ...view,
+    x: view.x - (dx / scale) * cos - (dy / scale / view.pitch) * sin,
+    y: view.y + (dx / scale) * sin - (dy / scale / view.pitch) * cos,
+  };
+}
+
+function inside([x, y]: Point, ring: Point[]) {
+  let hit = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [[xi, yi], [xj, yj]] = [ring[i], ring[j]];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+// 녹지 안에 심는 장식용 나무. 실제 나무 위치가 아니며 늘 같은 자리에 그린다.
+function plant(greens: Point[][]) {
+  let seed = 61;
+  const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const trees: [number, number, number][] = [];
+  for (const green of greens) {
+    const [xs, ys] = [green.map((p) => p[0]), green.map((p) => p[1])];
+    const [left, top] = [Math.min(...xs), Math.min(...ys)];
+    const [width, height] = [Math.max(...xs) - left, Math.max(...ys) - top];
+    for (let i = 0; i < 8; i++) {
+      const spot: Point = [left + random() * width, top + random() * height];
+      if (inside(spot, green)) trees.push([spot[0], spot[1], 3 + random() * 3]);
+    }
+  }
+  return trees.sort((a, b) => a[1] - b[1]);
+}
+
+export type Scene = ReturnType<typeof createScene>;
+
+// 움직일 때마다 다시 계산하지 않도록 좌표를 미리 바꿔 둔다
+export function createScene(campus: Campus, buildings: SceneBuilding[]) {
+  const at = (p: number[]): Point => [(p[0] - MIDDLE[0]) * campus.width * UNIT, (p[1] - MIDDLE[1]) * campus.height * UNIT];
+  const greens = campus.greens.map((ring) => ring.map(at));
+  return {
+    land: campus.land.map((ring) => ring.map(at)),
+    water: campus.water.map((ring) => ring.map(at)),
+    greens,
+    trees: plant(greens),
+    roads: campus.roads.map(({ kind, points }) => ({ kind, points: points.map(at) })),
+    buildings: buildings.flatMap((building) => {
+      const shape = campus.buildings[building.id];
+      return shape ? [{ ...building, center: at([shape.x, shape.y]), rings: shape.outline.map((ring) => ring.map(at)) }] : [];
+    }),
+  };
+}
+
+type Options = { selected: string | null; highlighted: Set<string> | null; look: Look };
+
+export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: number, view: View, scene: Scene, { selected, highlighted, look }: Options): Hit[] {
+  const { color } = look;
+  const scale = scaleOf(view, width, height);
+  const [cos, sin] = [Math.cos(view.angle), Math.sin(view.angle)];
+  const flat = view.pitch > 0.95;
+
+  // 지도 단위의 점과 높이 z 를 화면의 점으로 바꾼다
+  const project = ([x, y]: Point, z = 0): Point => {
+    const [dx, dy] = [x - view.x, y - view.y];
+    return [width / 2 + (dx * cos - dy * sin) * scale, height / 2 + (dx * sin + dy * cos) * view.pitch * scale - z * scale];
+  };
+  const flatten = (points: Point[]) => points.map((p) => project(p));
+  const trace = (points: Point[], close: boolean) => {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    if (close) ctx.closePath();
+  };
+  const stroke = (style: string, lineWidth: number) => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  };
+  const poly = (points: Point[], fill: string, line?: string, lineWidth = 1) => {
+    trace(points, true);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (line) stroke(line, lineWidth);
+  };
+  const line = (points: Point[], style: string, lineWidth: number) => {
+    trace(points, false);
+    stroke(style, lineWidth);
+  };
+  const disc = (x: number, y: number, rx: number, ry: number, fill: string) => {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
+  const tag = (text: string, x: number, y: number, w: number, h: number, radius: number, on: boolean) => {
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - h / 2, w, h, radius);
+    ctx.fillStyle = on ? look.tagOn : color.tag;
+    ctx.fill();
+    if (!on) stroke(color['tag-line'], 1);
+    ctx.fillStyle = on ? look.tagOnText : color['tag-text'];
+    ctx.fillText(text, x, y + 0.5);
+  };
+
+  function drawGround() {
+    ctx.fillStyle = color.ground;
+    ctx.fillRect(0, 0, width, height);
+    for (let k = -880; k <= 880; k += 44) {
+      line([project([k, -880]), project([k, 880])], color.grid, 0.7);
+      line([project([-880, k]), project([880, k])], color.grid, 0.7);
+    }
+    for (const ring of scene.water) {
+      const points = flatten(ring);
+      trace(points, true);
+      stroke(color.bank, 16 * scale);
+      poly(points, color.water, color['water-line'], 5 * scale);
+    }
+    for (const ring of scene.land) poly(flatten(ring), color.land, color['land-line'], 1.3 * scale);
+    for (const ring of scene.greens) poly(flatten(ring), color.green, color['green-line'], 0.5 * scale);
+
+    const roads = scene.roads.map(({ kind, points }) => ({ kind, points: flatten(points) }));
+    const walks = roads.filter(({ kind }) => kind === 'path' || kind === 'steps');
+    const cars = roads.filter(({ kind }) => kind === 'major' || kind === 'minor');
+    for (const { points } of walks) line(points, color.walk, 1.6 * scale);
+    for (const { kind, points } of cars) line(points, color['road-line'], (kind === 'major' ? 14 : 7.5) * scale);
+    for (const { kind, points } of cars) line(points, color.road, (kind === 'major' ? 10.5 : 5) * scale);
+  }
+
+  function drawTrees() {
+    for (const [x, y, size] of scene.trees) {
+      const [base, top] = [project([x, y]), project([x, y], flat ? 0 : 6)];
+      disc(base[0] + 2 * scale, base[1] + 2 * scale, size * 1.1 * scale, size * 0.55 * scale, color.shade);
+      line([base, top], color.trunk, 1.3 * scale);
+      disc(top[0], top[1] - scale, size * scale, size * scale, color.leaf);
+      disc(top[0] - 1.4 * scale, top[1] - 2 * scale, size * 0.68 * scale, size * 0.68 * scale, color['leaf-light']);
+    }
+  }
+
+  function drawWindows([a, b]: [Point, Point], tall: number, floors: number, on: boolean) {
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (scale <= 0.45 || length < 5) return;
+    const columns = Math.max(1, Math.min(12, Math.round(length / 7)));
+    const spot = (t: number, z: number) => project([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], z);
+    for (let row = 0; row < floors; row++) {
+      const [z1, z2] = [(tall * (row + 0.23)) / floors, (tall * (row + 0.72)) / floors];
+      for (let column = 0; column < columns; column++) {
+        const [t1, t2] = [(column + 0.17) / columns, (column + 0.78) / columns];
+        poly([spot(t1, z1), spot(t2, z1), spot(t2, z2), spot(t1, z2)], on ? color['on-window'] : color.window);
+      }
+    }
+  }
+
+  function drawBuilding({ id, floors, center, rings }: Scene['buildings'][number]) {
+    const on = id === selected;
+    const kind = KIND[id] ?? 'study';
+    const tall = flat ? 0 : kind === 'field' ? 2 : Math.min(49, (floors || 1) * 4.2 + 4);
+    const hit: Hit = { id, shapes: [] };
+    ctx.globalAlpha = highlighted && !highlighted.has(id) && !on ? 0.35 : 1;
+    for (const ring of rings) {
+      const front = flatten(ring);
+      const roof = ring.map((p) => project(p, tall));
+      hit.shapes.push(front, roof);
+      poly(front.map(([x, y]): Point => [x + 5 * scale, y + 4 * scale]), color.shade);
+      if (kind === 'field') {
+        poly(front, color.field, on ? color['on-line'] : color['field-line'], on ? 2.5 : 1.5);
+        poly(ring.map((p) => project([center[0] + (p[0] - center[0]) * 0.74, center[1] + (p[1] - center[1]) * 0.74])), color['field-inside'], color['field-mark']);
+        continue;
+      }
+      // 돌려 보아도 앞에서 보이는 벽만 먼 것부터 그린다
+      const next = (i: number) => (i + 1) % front.length;
+      const area = front.reduce((sum, [x, y], i) => sum + x * front[next(i)][1] - front[next(i)][0] * y, 0);
+      const walls = (flat ? [] : front)
+        .map((_, i) => (area > 0 ? [next(i), i] : [i, next(i)]))
+        .filter(([i, j]) => front[j][0] - front[i][0] > 0.05)
+        .sort((a, b) => front[a[0]][1] + front[a[1]][1] - front[b[0]][1] - front[b[1]][1]);
+      for (const [i, j] of walls) {
+        const side = front[j][1] > front[i][1] ? 'left' : 'right';
+        const wall = [front[i], front[j], roof[j], roof[i]];
+        hit.shapes.push(wall);
+        poly(wall, color[`${on ? 'on' : kind}-${side}`], color['wall-line'], 0.7 * scale);
+        drawWindows([ring[i], ring[j]], tall, Math.max(1, floors), on);
+      }
+      poly(roof, on ? color['on-roof'] : color.roof);
+      // 지붕 안쪽에만 굵은 테두리를 남긴다
+      ctx.save();
+      trace(roof, true);
+      ctx.clip();
+      stroke(on ? color['on-rim'] : color[`${kind}-rim`], 9 * scale);
+      ctx.restore();
+      trace(roof, true);
+      stroke(on ? color['on-line'] : color['roof-line'], on ? 1.6 : 1);
+    }
+    ctx.globalAlpha = 1;
+    return { hit, on, top: project(center, tall + 1) };
+  }
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  drawGround();
+  drawTrees();
+  const drawn = [...scene.buildings]
+    .sort((a, b) => project(a.center)[1] - project(b.center)[1])
+    .map((building) => ({ building, ...drawBuilding(building) }));
+
+  // 건물 번호. 겹치면 중요한 건물의 것만 남긴다.
+  const size = Math.min(13, Math.max(10, 11 * scale));
+  ctx.font = `700 ${size}px ${look.font}`;
+  const taken: number[][] = [];
+  const rank = ({ building: { id }, on }: (typeof drawn)[number]) => (on ? 4 : 0) + (highlighted?.has(id) ? 2 : 0) + (IMPORTANT.has(id) ? 1 : 0);
+  for (const item of [...drawn].sort((a, b) => rank(b) - rank(a))) {
+    const { building: { code }, on, top: [x, y], hit } = item;
+    if (!code || x < 0 || x > width || y < 0 || y > height) continue;
+    const [w, h] = [ctx.measureText(code).width + 10, size + 6];
+    const box: [number, number, number, number] = [x - w / 2 - 1, y - h / 2 - 1, w + 2, h + 2];
+    if (!on && taken.some((p) => box[0] < p[0] + p[2] && box[0] + box[2] > p[0] && box[1] < p[1] + p[3] && box[1] + box[3] > p[1])) continue;
+    taken.push(box);
+    hit.label = box;
+    tag(code, x, y, w, h, 5, on);
+  }
+
+  // 고른 건물의 이름
+  ctx.font = `700 14px ${look.font}`;
+  for (const { building: { name }, on, top } of drawn) {
+    if (!on) continue;
+    const w = Math.min(width - 14, ctx.measureText(name).width + 22);
+    tag(name, Math.max(7 + w / 2, Math.min(width - 7 - w / 2, top[0])), Math.max(45, top[1] - 27), w, 27, 9, true);
+  }
+  return drawn.map(({ hit }) => hit);
+}
+
+// 이름표를 먼저 보고, 없으면 앞에 있는 건물부터 찾는다
+export function findHit(hits: Hit[], [x, y]: Point): string | null {
+  const front = hits.toReversed();
+  const label = front.find(({ label: box }) => box && x >= box[0] && x <= box[0] + box[2] && y >= box[1] && y <= box[1] + box[3]);
+  return (label ?? front.find(({ shapes }) => shapes.some((ring) => inside([x, y], ring))))?.id ?? null;
+}
+
+// 화면 크기와 배율에 맞춘 그리기 도구
+export function prepare(canvas: HTMLCanvasElement) {
+  const { width, height } = canvas.getBoundingClientRect();
+  const ctx = canvas.getContext('2d');
+  if (!ctx || width < 2) return null;
+  const ratio = Math.min(2, window.devicePixelRatio || 1);
+  const [w, h] = [Math.round(width * ratio), Math.round(height * ratio)];
+  if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  return { ctx, width, height };
+}

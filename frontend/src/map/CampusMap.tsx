@@ -1,0 +1,198 @@
+// 손으로 움직이는 캠퍼스 지도와 그 위의 단추
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
+import { Outside } from '../components/Outside';
+import { LineIcon } from '../components/icons';
+import type { Campus, Point } from '../lib/data';
+import { FLAT_ZOOM, clampZoom, createScene, drawScene, findHit, homeView, modeView, pan, prepare, readLook } from './scene';
+import type { Hit, Look, SceneBuilding, View } from './scene';
+
+type Props = {
+  campus: Campus;
+  buildings: SceneBuilding[];
+  selected: string | null;
+  highlighted: Set<string> | null;
+  onSelect: (id: string) => void;
+  onReset: () => void;
+};
+
+export function CampusMap({ campus, buildings, selected, highlighted, onSelect, onReset }: Props) {
+  const [mode, setMode] = useState<2 | 3>(3);
+  const scene = useMemo(() => createScene(campus, buildings), [campus, buildings]);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const compass = useRef<HTMLSpanElement>(null);
+  const look = useRef<Look>(null);
+  const view = useRef<View>(homeView(3));
+  const target = useRef<View>(homeView(3));
+  const frame = useRef(0);
+  const hits = useRef<Hit[]>([]);
+  const pointers = useRef(new Map<number, Point>());
+  const drag = useRef<{ start: Point; last: Point; moved: boolean }>(null);
+  const pinch = useRef<{ distance: number; zoom: number }>(null);
+
+  const draw = useCallback(() => {
+    const tools = canvas.current && prepare(canvas.current);
+    if (!tools) return;
+    look.current ??= readLook(canvas.current!);
+    hits.current = drawScene(tools.ctx, tools.width, tools.height, view.current, scene, { selected, highlighted, look: look.current });
+    compass.current!.style.transform = `rotate(${view.current.angle}rad)`;
+  }, [scene, selected, highlighted]);
+  // 움직이는 도중에 고른 건물이 바뀌어도 늘 최신 내용으로 그린다
+  const latest = useRef(draw);
+
+  const animate = useCallback((next: Partial<View>) => {
+    target.current = { ...target.current, ...next };
+    cancelAnimationFrame(frame.current);
+    const step = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0.18;
+    const tick = () => {
+      let done = true;
+      for (const key of Object.keys(target.current) as (keyof View)[]) {
+        const left = target.current[key] - view.current[key];
+        if (Math.abs(left) > 0.002 && step < 1) {
+          view.current[key] += left * step;
+          done = false;
+        } else view.current[key] = target.current[key];
+      }
+      latest.current();
+      if (!done) frame.current = requestAnimationFrame(tick);
+    };
+    tick();
+  }, []);
+  const zoomBy = useCallback((times: number) => animate({ zoom: clampZoom(target.current.zoom * times) }), [animate]);
+
+  useEffect(() => {
+    latest.current = draw;
+    draw();
+  }, [draw]);
+
+  // 고른 건물로 가까이 간다
+  useEffect(() => {
+    const building = scene.buildings.find(({ id }) => id === selected);
+    if (building) animate({ x: building.center[0], y: building.center[1] - 12, zoom: 2 });
+  }, [scene, selected, animate]);
+
+  useEffect(() => {
+    const element = canvas.current!;
+    const refresh = () => { look.current = null; latest.current(); };
+    const size = new ResizeObserver(() => latest.current());
+    size.observe(element);
+    // 어두운 화면으로 바꾸거나 글꼴을 늦게 받으면 다시 그린다
+    const theme = new MutationObserver(refresh);
+    theme.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    document.fonts.addEventListener('loadingdone', refresh);
+    // React 의 onWheel 은 화면이 같이 내려가는 것을 막지 못해 직접 붙인다
+    const wheel = (event: WheelEvent) => {
+      event.preventDefault();
+      zoomBy(Math.exp(-event.deltaY * 0.0011));
+    };
+    element.addEventListener('wheel', wheel, { passive: false });
+    return () => {
+      size.disconnect();
+      theme.disconnect();
+      document.fonts.removeEventListener('loadingdone', refresh);
+      element.removeEventListener('wheel', wheel);
+      cancelAnimationFrame(frame.current);
+    };
+  }, [zoomBy]);
+
+  function reset() {
+    onReset();
+    animate(homeView(mode));
+  }
+
+  function changeMode(next: 2 | 3) {
+    if (next === mode) return;
+    setMode(next);
+    animate({ ...modeView(next), zoom: clampZoom(target.current.zoom * (next === 2 ? FLAT_ZOOM : 1 / FLAT_ZOOM)) });
+  }
+
+  const spot = (event: PointerEvent): Point => {
+    const box = canvas.current!.getBoundingClientRect();
+    return [event.clientX - box.left, event.clientY - box.top];
+  };
+  const spread = () => {
+    const [a, b] = [...pointers.current.values()];
+    return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  };
+
+  function onPointerDown(event: PointerEvent<HTMLCanvasElement>) {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const point = spot(event);
+    pointers.current.set(event.pointerId, point);
+    if (pointers.current.size === 1) {
+      drag.current = { start: point, last: point, moved: false };
+      cancelAnimationFrame(frame.current);
+      target.current = { ...view.current };
+    } else if (pointers.current.size === 2) {
+      pinch.current = { distance: spread(), zoom: view.current.zoom };
+      if (drag.current) drag.current.moved = true;
+    }
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLCanvasElement>) {
+    if (!pointers.current.has(event.pointerId)) return;
+    const point = spot(event);
+    pointers.current.set(event.pointerId, point);
+    const now = drag.current;
+    if (pinch.current && pointers.current.size === 2) {
+      view.current.zoom = clampZoom((pinch.current.zoom * spread()) / pinch.current.distance);
+    } else if (now) {
+      if (Math.hypot(point[0] - now.start[0], point[1] - now.start[1]) > 5) now.moved = true;
+      if (now.moved) view.current = pan(view.current, point[0] - now.last[0], point[1] - now.last[1], event.currentTarget.clientWidth, event.currentTarget.clientHeight);
+      now.last = point;
+    }
+    target.current = { ...view.current };
+    if (now?.moved) draw();
+  }
+
+  function onPointerEnd(event: PointerEvent<HTMLCanvasElement>) {
+    pointers.current.delete(event.pointerId);
+    pinch.current = null;
+    const [rest] = pointers.current.values();
+    if (rest) {
+      drag.current = { start: rest, last: rest, moved: true };
+      return;
+    }
+    const tapped = event.type === 'pointerup' && drag.current && !drag.current.moved;
+    drag.current = null;
+    const id = tapped ? findHit(hits.current, spot(event)) : null;
+    if (id) onSelect(id);
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    const step = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[event.key];
+    if (step) animate(pan(target.current, step[0], step[1], canvas.current!.clientWidth, canvas.current!.clientHeight));
+    else if (event.key === '+' || event.key === '=') zoomBy(1.27);
+    else if (event.key === '-') zoomBy(1 / 1.27);
+    else if (event.key === 'Home') reset();
+    else return;
+    event.preventDefault();
+  }
+
+  return (
+    <>
+      <div className="map-head">
+        <strong>충주캠퍼스</strong>
+        <div className="map-mode" role="group" aria-label="지도 보기 방식">
+          {([3, 2] as const).map((item) => <button key={item} type="button" aria-pressed={mode === item} onClick={() => changeMode(item)}>{item}D</button>)}
+        </div>
+      </div>
+      <div className="map-stage">
+        <canvas
+          ref={canvas} tabIndex={0} role="application"
+          aria-label="캠퍼스 지도. 방향키로 움직이고 +와 -로 확대·축소해요. 건물은 건물 목록에서도 고를 수 있어요."
+          onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onKeyDown={onKeyDown}
+        />
+        <div className="map-controls">
+          <button type="button" aria-label="지도 확대" onClick={() => zoomBy(1.27)}><LineIcon name="plus" /></button>
+          <button type="button" aria-label="지도 축소" onClick={() => zoomBy(1 / 1.27)}><LineIcon name="minus" /></button>
+          <button type="button" aria-label="지도 회전" onClick={() => animate({ angle: target.current.angle + Math.PI / 6 })}><LineIcon name="rotate-cw" /></button>
+          <button type="button" aria-label="전체 캠퍼스 보기" onClick={reset}><LineIcon name="house" /></button>
+        </div>
+        {/* OpenStreetMap 자료를 쓰는 조건이라 지우면 안 된다 */}
+        <Outside className="map-source" href="https://www.openstreetmap.org/copyright"><span>{campus.attribution}</span></Outside>
+        <span className="map-compass" ref={compass} aria-hidden="true">↑<br />N</span>
+      </div>
+    </>
+  );
+}

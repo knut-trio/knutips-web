@@ -26,8 +26,34 @@ export type Notices = {
   boards: { name: string; url: string; items: { title: string; date: string; url: string }[] }[];
 };
 
+// 지도의 좌표는 왼쪽 위가 (0, 0), 오른쪽 아래가 (1, 1)이다. width 와 height 는 실제 길이(m).
+export type Point = [number, number];
+export type BuildingShape = { x: number; y: number; levels?: number; outline: Point[][] };
+export type Campus = {
+  attribution: string;
+  width: number;
+  height: number;
+  land: Point[][];
+  greens: Point[][];
+  water: Point[][];
+  roads: { kind: 'major' | 'minor' | 'path' | 'steps'; points: Point[] }[];
+  buildings: Record<string, BuildingShape | undefined>;
+};
+export type FacilityKind = 'amenity' | 'study' | 'rest' | 'food' | 'admin' | 'etc';
+export type Facility = { name: string; kind: FacilityKind; place?: string; time?: string; use?: string; caution?: string; source: string; url?: string; checked: string };
+export type Building = {
+  id: string;
+  code?: string;
+  name: string;
+  floors: { level: number; facilities: Facility[]; guide: string[] }[];
+  unknownFloor?: Facility[];
+};
+export type Buildings = { guide: { url: string; checked: string }; buildings: Building[] };
+
 type Data = {
   banners: Banner[];
+  buildings: Buildings;
+  campus: Campus;
   categories: Category[];
   notices: Notices;
   schedule: ScheduleEvent[];

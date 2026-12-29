@@ -34,13 +34,14 @@ http://localhost:5180 을 열면 돼요. 파일을 고치면 화면이 바로 �
 | 위치 | 내용 |
 |---|---|
 | `src/main.tsx` | 주소마다 어떤 화면을 보여 줄지 정해요 |
-| `src/pages/` | 화면. `Home`(홈), `Category`(분류), `Tip`(상세)과 화면마다 CSS가 있어요 |
+| `src/pages/` | 화면. `Home`(홈), `Category`(분류), `Tip`(상세), `Map`(지도)과 화면마다 CSS가 있어요 |
 | `src/components/` | 여러 화면이 함께 쓰는 부품 (메뉴, 상단 바, 카드, 아이콘, 안내) |
+| `src/map/` | 지도 그림. 캠퍼스 그리기(`scene.ts`), 손으로 움직이기(`CampusMap`), 층 그림(`FloorStack`) |
 | `src/lib/` | 함께 쓰는 기능 (내용 읽기, 저장, 안내 띄우기, 보던 자리 되살리기) |
 | `src/styles/tokens.css` | 색·글자·간격 기준. 값은 여기서만 바꿔요 |
 | `src/styles/components.css` | 여러 화면에서 함께 쓰는 부품의 모양 |
 | `design-system/` | 디자인 시스템 페이지 |
-| `public/data/` | 화면에 나오는 내용 (분류, 꿀팁, 바로가기, 일정, 공지, 배너) |
+| `public/data/` | 화면에 나오는 내용 (분류, 꿀팁, 바로가기, 일정, 공지, 배너, 지도) |
 | `public/assets/icons/category` | 대분류 아이콘 |
 | `public/assets/icons/topic` | 소분류 그림 아이콘 |
 | `public/assets/icons/line` | 선 아이콘 ([Lucide](https://lucide.dev), ISC 라이선스) |
@@ -59,6 +60,8 @@ http://localhost:5180 을 열면 돼요. 파일을 고치면 화면이 바로 �
 - 배너: `banners.json`에 넣어요. `until` 날짜가 지나면 사라져요.
 - 바로가기: `shortcuts.json`에서 `url`이 `null`이면 "준비 중"으로 나와요.
 - 공지: `notices.json`은 `collectedOn` 날짜에 모은 목록이에요. 저절로 바뀌지 않아요.
+- 건물과 시설: `buildings.json`에 건물 → 층(`floors`) → 시설(`facilities`) 순서로 들어 있어요. 층을 모르는 시설은 `unknownFloor`에 넣어요. `guide`는 학교 층별 안내에 적힌 이름이에요. 고친 날을 `checked`에 적어요.
+- 지도 모양: `campus.json`은 [OpenStreetMap](https://www.openstreetmap.org/copyright) 자료(ODbL 1.0)로 만든 건물 윤곽, 층수, 길이에요. 손으로 고치지 않아요. 지도에 있는 출처 표시를 지우면 안 돼요.
 
 ## 함께 작업하기
 
