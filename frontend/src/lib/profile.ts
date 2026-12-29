@@ -1,6 +1,15 @@
 // 이 탭에 표시할 프로필만 유지한다. 서버 인증용 자격 증명은 저장하지 않는다.
 export type Account = { sub: string; name: string; picture?: string };
 const sessionKey = 'knutips.profile';
+const guestKey = 'knutips.guest';
+
+export function needsLogin() {
+  return !currentAccount() && !sessionStorage.getItem(guestKey);
+}
+
+export function browseAsGuest() {
+  sessionStorage.setItem(guestKey, '1');
+}
 
 export function currentAccount(): Account | null {
   const raw = sessionStorage.getItem(sessionKey);
@@ -13,6 +22,7 @@ export function currentAccount(): Account | null {
 }
 
 export function setAccount(account: Account | null) {
+  sessionStorage.removeItem(guestKey);
   if (account) sessionStorage.setItem(sessionKey, JSON.stringify(account));
   else sessionStorage.removeItem(sessionKey);
 }

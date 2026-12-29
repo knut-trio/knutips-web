@@ -3,7 +3,7 @@ import type { Account } from './profile';
 export const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
 type GoogleId = {
   initialize(options: { client_id: string; nonce: string; callback: (result: { credential: string }) => void }): void;
-  renderButton(element: HTMLElement, options: { type: 'standard'; size: 'large'; shape: 'pill'; locale: 'ko' }): void;
+  renderButton(element: HTMLElement, options: { type: 'standard'; size: 'large'; shape: 'pill'; locale: 'ko'; width: number }): void;
   disableAutoSelect(): void;
 };
 

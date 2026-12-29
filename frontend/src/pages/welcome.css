@@ -1,0 +1,32 @@
+.page-welcome {
+  background: var(--color-canvas);
+  padding: 0;
+
+  .welcome { min-height: 100dvh; text-align: center; }
+  header { position: relative; color: var(--color-on-brand); background: var(--knut-burgundy); }
+  h1 { font-size: clamp(46px, 8vmin, 76px); font-weight: 900; line-height: 1; letter-spacing: -.055em; }
+  header img { position: absolute; left: 50%; bottom: 0; width: min(68vw, 34svh, 340px); height: auto; translate: -50% 8%; }
+  .intro { overflow: hidden; background: var(--knut-burgundy); }
+  .intro header { display: grid; place-items: center; height: 100dvh; }
+  .intro img { width: min(78vw, 43svh, 440px); transform: translateY(105%); }
+  .intro img.peek { transform: translateY(0); }
+
+  .login { display: flex; flex-direction: column; }
+  .login header { display: grid; align-content: center; gap: var(--space-2); min-height: max(260px, 52svh); padding: max(24px, env(safe-area-inset-top)) 0 min(56vw, 28svh, 280px); }
+  .login header p { font-weight: 600; font-size: var(--text-md); }
+  .login section { flex: 1; padding: clamp(36px, 6svh, 72px) var(--space-5) max(var(--space-6), env(safe-area-inset-bottom)); }
+  .login h2 { font-size: clamp(23px, 3.2svh, 30px); font-weight: 800; letter-spacing: -.04em; }
+  .login section p { margin-top: var(--space-2); color: var(--color-text-sub); word-break: keep-all; }
+  .google-login, .login-note, .retry { display: grid; place-items: center; width: min(100%, 320px); min-height: 44px; margin: 32px auto 0; }
+  .login section .login-note { margin-top: 32px; }
+  .google-login:empty::before { content: '로그인을 불러오고 있어요'; color: var(--color-text-sub); font-size: var(--text-sm); }
+  .guest { min-height: 44px; margin-top: var(--space-3); font-weight: 600; color: var(--color-text-sub); }
+  .guest:hover, .retry:hover { text-decoration: underline; text-underline-offset: 4px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .intro img { transition: transform .38s cubic-bezier(.2, .85, .32, 1.18); }
+    .login section { transition: opacity .22s, transform .22s; }
+    @starting-style {
+      .login section { opacity: 0; transform: translateY(12px); }
+    }
+  }
+}

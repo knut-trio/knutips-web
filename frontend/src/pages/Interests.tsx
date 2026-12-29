@@ -4,7 +4,7 @@ import type { Interest } from '../lib/data';
 import { readIds, writeIds } from '../lib/profile';
 import { toast } from '../lib/toast';
 
-export function Interests({ topics }: { topics: Interest[] }) {
+export function Interests({ topics, onDone }: { topics: Interest[]; onDone?: () => void }) {
   const [saved, setSaved] = useState(() => readIds('interests'));
   const [editing, setEditing] = useState(saved === null);
   const [draft, setDraft] = useState(saved ?? []);
@@ -16,6 +16,7 @@ export function Interests({ topics }: { topics: Interest[] }) {
       setSaved(ids);
       setEditing(false);
       if (ids.length || saved !== null) toast('관심사를 저장했어요');
+      onDone?.();
     } catch {
       toast('저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요');
     }
@@ -40,7 +41,7 @@ export function Interests({ topics }: { topics: Interest[] }) {
 
   return (
     <section aria-labelledby="interest-title">
-      <h2 id="interest-title">무엇이 궁금한가요?</h2>
+      {onDone ? <h1 id="interest-title">무엇이 궁금한가요?</h1> : <h2 id="interest-title">무엇이 궁금한가요?</h2>}
       <p>여러 개를 골라도 돼요. 나중에 설정에서 바꿀 수 있어요.</p>
       <div className="choices" role="group" aria-labelledby="interest-title">
         {topics.map(({ id, name, line }) => {

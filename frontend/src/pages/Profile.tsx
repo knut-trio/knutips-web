@@ -1,14 +1,12 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
-import { Link, useLoaderData } from 'react-router';
+import { useState } from 'react';
+import { Link, useLoaderData, useNavigate } from 'react-router';
 import { Icon, LineIcon } from '../components/icons';
 import { PageBar } from '../components/PageBar';
 import { load } from '../lib/data';
 import type { Card } from '../lib/data';
-import { clientId, loadGoogle, verifyAccount } from '../lib/google';
 import { asset, tipUrl } from '../lib/links';
 import { usePage } from '../lib/page';
-import { currentAccount, setAccount } from '../lib/profile';
-import type { Account } from '../lib/profile';
+import { currentAccount, readIds, setAccount } from '../lib/profile';
 import { removeSaved, savedTips } from '../lib/saved';
 import { toast } from '../lib/toast';
 import { Interests } from './Interests';
@@ -17,42 +15,6 @@ export async function loadProfile() {
   const [categories, topics] = await Promise.all([load('categories'), load('interests')]);
   const cards = categories.flatMap((category) => category.topics).flatMap((topic) => topic.cards);
   return { cards, topics };
-}
-
-function GoogleLogin({ onLogin }: { onLogin: (account: Account) => void }) {
-  const button = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!clientId || failed) return;
-    const node = button.current!;
-    let active = true;
-    loadGoogle().then((google) => {
-      if (!active) return;
-      const nonce = crypto.randomUUID();
-      google.initialize({
-        client_id: clientId,
-        nonce,
-        callback: async ({ credential }) => {
-          try {
-            const account = await verifyAccount(credential, nonce);
-            if (active) onLogin(account);
-          } catch {
-            if (active) toast('구글 계정을 확인하지 못했어요. 다시 로그인해 주세요');
-          }
-        },
-      });
-      google.renderButton(node, { type: 'standard', size: 'large', shape: 'pill', locale: 'ko' });
-    }).catch(() => { if (active) setFailed(true); });
-    return () => {
-      active = false;
-      node.replaceChildren();
-    };
-  }, [onLogin, failed]);
-
-  if (!clientId) return <p className="login-note">구글 로그인은 준비 중이에요</p>;
-  if (failed) return <button type="button" className="edit" onClick={() => setFailed(false)}>구글 로그인 다시 불러오기</button>;
-  return <div className="google-login" ref={button} />;
 }
 
 function Bookmarks({ cards }: { cards: Card[] }) {
@@ -99,15 +61,27 @@ function Bookmarks({ cards }: { cards: Card[] }) {
 }
 
 export function Profile() {
-  usePage('profile', '내 프로필 · KNUTIPS');
   const { topics, cards } = useLoaderData<typeof loadProfile>();
-  const [account, showAccount] = useState(currentAccount);
+  const account = currentAccount();
+  const first = account && readIds('interests') === null;
+  const navigate = useNavigate();
+  usePage('profile', first ? '관심사 선택 · KNUTIPS' : '내 프로필 · KNUTIPS');
 
-  function changeAccount(next: Account | null) {
-    setAccount(next);
-    showAccount(next);
-    toast(next ? '로그인했어요' : '로그아웃했어요');
+  function showLogin() {
+    if (account) window.google?.accounts.id.disableAutoSelect();
+    setAccount(null);
+    navigate('/profile.html', { replace: true });
   }
+
+  if (first) return (
+    <main className="profile first-interests">
+      <header className="welcome-name">
+        <Icon name="topic/freshman-first-month" />
+        <strong>{account.name}님, 반가워요!</strong>
+      </header>
+      <Interests topics={topics} onDone={() => navigate('/', { replace: true })} />
+    </main>
+  );
 
   return (
     <>
@@ -119,19 +93,12 @@ export function Profile() {
             : <Icon name="topic/freshman-first-month" />}
           <div>
             <h1>{account ? `${account.name}님의 프로필` : '내 프로필'}</h1>
-            <p>{account ? '이 계정의 관심사와 찜은 이 브라우저에만 저장돼요.' : '로그인 없이도 이 브라우저에 관심사와 찜을 저장할 수 있어요.'}</p>
+            <p>{account ? '이 계정의 관심사와 찜은 이 브라우저에만 저장돼요.' : '로그인 없이 찜한 꿀팁은 이 브라우저에만 저장돼요.'}</p>
           </div>
-          {account ? (
-            <button type="button" className="edit" onClick={() => {
-              window.google?.accounts.id.disableAutoSelect();
-              changeAccount(null);
-            }}>로그아웃</button>
-          ) : <GoogleLogin onLogin={changeAccount} />}
+          <button type="button" className="edit" onClick={showLogin}>{account ? '로그아웃' : '로그인'}</button>
         </div>
-        <Fragment key={account?.sub ?? 'guest'}>
-          <Interests topics={topics} />
-          <Bookmarks cards={cards} />
-        </Fragment>
+        {account && <Interests topics={topics} />}
+        <Bookmarks cards={cards} />
       </main>
     </>
   );

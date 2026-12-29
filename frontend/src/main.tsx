@@ -9,20 +9,24 @@ import { Home, loadHome } from './pages/Home';
 import { LoadError } from './pages/LoadError';
 import { Profile, loadProfile } from './pages/Profile';
 import { Tip, loadTip } from './pages/Tip';
+import { Welcome } from './pages/Welcome';
+import { needsLogin } from './lib/profile';
 import './styles/tokens.css';
 import './styles/components.css';
 import './pages/home.css';
 import './pages/category.css';
 import './pages/tip.css';
 import './pages/profile.css';
+import './pages/welcome.css';
 
 function Layout() {
-  const { key } = useLocation();
+  const { key, pathname } = useLocation();
+  const welcome = (pathname === '/' || pathname === '/profile.html') && needsLogin();
   return (
     <>
       <Toast />
       {/* 같은 화면에서 다른 내용으로 옮겨도 새로 그린다 */}
-      <Fragment key={key}><Outlet /></Fragment>
+      <Fragment key={key}>{welcome ? <Welcome /> : <Outlet />}</Fragment>
       <ScrollRestoration />
     </>
   );
@@ -36,10 +40,10 @@ const router = createBrowserRouter([
       {
         ErrorBoundary: LoadError,
         children: [
-          { path: '/', loader: loadHome, Component: Home },
+          { path: '/', loader: () => needsLogin() ? null : loadHome(), Component: Home },
           { path: '/category.html', loader: loadCategory, Component: Category },
           { path: '/tip.html', loader: loadTip, Component: Tip },
-          { path: '/profile.html', loader: loadProfile, Component: Profile },
+          { path: '/profile.html', loader: () => needsLogin() ? null : loadProfile(), Component: Profile },
           { path: '*', element: <Navigate to="/" replace /> },
         ],
       },

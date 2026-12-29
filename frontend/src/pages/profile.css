@@ -8,8 +8,12 @@
   .account img[referrerpolicy] { border-radius: 50%; }
   .account h1 { font-size: var(--text-xl); line-height: 1.25; font-weight: 800; }
   .account > :last-child { grid-column: 1 / -1; justify-self: center; }
-  .account .login-note { margin: 0; font-weight: 600; color: var(--color-brand-text); }
-  .google-login { min-height: 44px; display: grid; align-items: center; }
+  &:has(.first-interests) { padding-bottom: 0; }
+  .first-interests { padding-top: max(var(--space-6), env(safe-area-inset-top)); }
+  .first-interests h1 { font-size: clamp(26px, 4vw, 34px); letter-spacing: -.04em; line-height: 1.25; }
+  .welcome-name { display: flex; align-items: center; gap: var(--space-2); color: var(--color-brand-text); background: var(--color-canvas); }
+  .welcome-name img { width: 48px; height: 48px; }
+  .first-interests .interest-actions { position: sticky; bottom: 0; padding: var(--space-3) 0 max(var(--space-3), env(safe-area-inset-bottom)); background: var(--color-canvas); }
   .profile section { margin-top: var(--space-6); }
   .profile h2 { font-size: var(--text-xl); font-weight: 800; letter-spacing: -.035em; }
   .profile h2 span { color: var(--color-brand-text); margin-left: var(--space-1); }

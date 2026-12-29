@@ -11,7 +11,6 @@ import type { Banner, Category, Notices as NoticesData, ScheduleEvent, Shortcut 
 import { useKept, useKeptScroll } from '../lib/kept';
 import { asset, categoryUrl } from '../lib/links';
 import { usePage } from '../lib/page';
-import { readIds } from '../lib/profile';
 import { soon, toast } from '../lib/toast';
 
 // 한 파일을 못 읽어도 나머지 구역은 보이도록 못 읽은 것만 null 로 둔다
@@ -204,7 +203,6 @@ export function Home() {
           <div className="topbar">
             <h1 className="logo" aria-label="KNUTIPS"><b>K</b>NUTIPS</h1>
             <div className="topbar-actions">
-              {readIds('interests') === null && <Link className="pick-interests" to="/profile.html">관심사 고르기</Link>}
               <button type="button" className="icon-button" aria-label="언어 바꾸기, 지금 한국어" onClick={() => soon('영어 화면은')}>KO</button>
               <ThemeButton />
             </div>
