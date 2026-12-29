@@ -1,5 +1,5 @@
 // 분류 화면: category.html?id=대분류. id 가 없거나 모르는 값이면 대분류 목록을 보여 준다.
-import { $, categoryUrl, el, icon, load, renderNav, setupTheme, toast } from './common.js';
+import { $, card, categoryUrl, el, icon, lineIcon, load, renderNav, savedTips, setupBack, setupTheme, toast } from './common.js';
 
 const cardCount = (category) => category.topics.reduce((sum, topic) => sum + topic.cards.length, 0);
 
@@ -8,16 +8,6 @@ function renderHead(title, iconName, count) {
   $('#category-title').textContent = title;
   $('.category-count').textContent = count;
   $('.category-head').prepend(icon(iconName));
-}
-
-const card = ({ title, image }) => el('li', { className: 'card' },
-  el('img', { className: 'card-image', src: `assets/cards/${image}.webp`, alt: '', width: 360, height: 420, loading: 'lazy' }),
-  el('span', { className: 'card-title', textContent: title }));
-
-function lineIcon(name) {
-  const node = el('span', { className: 'topic-icon' });
-  node.style.maskImage = `url("assets/icons/line/${name}.svg")`;
-  return node;
 }
 
 function renderTopic(topic) {
@@ -65,18 +55,17 @@ function renderAll(categories) {
       icon(category.icon),
       el('span', { className: 'tile-label', textContent: category.name }),
       el('span', { className: 'tile-count', textContent: `${cardCount(category)}개` })))));
+  const cards = categories.flatMap((category) => category.topics).flatMap((topic) => topic.cards);
+  const saved = savedTips().map((id) => cards.find((item) => item.image === id)).filter(Boolean);
+  if (saved.length) $('#topics').append(renderTopic({ name: '저장한 꿀팁', line: 'bookmark', cards: saved }));
   $('#topics').append(list);
+  // 상세 화면에서 저장을 바꾸고 뒤로 오면 저장한 꿀팁을 다시 그린다
+  window.addEventListener('pageshow', (event) => { if (event.persisted) location.reload(); });
 }
 
 renderNav('홈');
 setupTheme();
-
-// 앱 안에서 들어왔으면 보던 자리로, 링크로 바로 들어왔으면 홈으로 간다
-$('#back').addEventListener('click', (event) => {
-  if (!document.referrer.startsWith(location.origin)) return;
-  event.preventDefault();
-  history.back();
-});
+setupBack();
 
 try {
   const categories = await load('categories');

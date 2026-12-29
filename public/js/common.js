@@ -1,4 +1,4 @@
-// 모든 화면이 함께 쓰는 것: 요소 만들기, 자료 읽기, 안내, 메뉴, 어두운 화면
+// 모든 화면이 함께 쓰는 것: 요소 만들기, 자료 읽기, 안내, 꿀팁 카드, 저장, 메뉴, 어두운 화면
 export const $ = (selector) => document.querySelector(selector);
 
 export function el(tag, props = {}, ...children) {
@@ -26,6 +26,37 @@ export const soon = (name) => toast(`${name} 준비 중이에요`);
 export const icon = (name) => el('img', { src: `assets/icons/${name}.webp`, alt: '', width: 192, height: 192 });
 
 export const categoryUrl = (id) => `category.html?id=${id}`;
+export const tipUrl = (id) => `tip.html?id=${id}`;
+
+// 글자색을 따라가는 선 아이콘
+export function lineIcon(name) {
+  const node = el('span', { className: 'mask-icon' });
+  node.style.maskImage = `url("assets/icons/line/${name}.svg")`;
+  return node;
+}
+
+// 카드의 image 는 그림 파일 이름이자 상세 내용(tips.json)의 이름이다
+export const card = ({ title, image }) => el('li', {}, el('a', { href: tipUrl(image), className: 'card' },
+  el('img', { className: 'card-image', src: `assets/cards/${image}.webp`, alt: '', width: 360, height: 420, loading: 'lazy' }),
+  el('span', { className: 'card-title', textContent: title })));
+
+// 저장한 꿀팁은 이 기기에만 남는다. 최근에 저장한 것이 앞에 온다.
+export const savedTips = () => JSON.parse(localStorage.getItem('savedTips') ?? '[]');
+export function toggleSaved(id) {
+  const saved = savedTips();
+  const next = saved.includes(id) ? saved.filter((item) => item !== id) : [id, ...saved];
+  localStorage.setItem('savedTips', JSON.stringify(next));
+  return next.includes(id);
+}
+
+// 앱 안에서 들어왔으면 보던 자리로, 링크로 바로 들어왔으면 단추에 적힌 주소로 간다
+export function setupBack() {
+  $('#back').addEventListener('click', (event) => {
+    if (!document.referrer.startsWith(location.origin)) return;
+    event.preventDefault();
+    history.back();
+  });
+}
 
 // undecided: 무엇을 넣을지 아직 정하지 않은 메뉴. 화면이 생기면 url 로 바꾼다.
 const NAV = [
