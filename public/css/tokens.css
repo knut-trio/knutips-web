@@ -1,0 +1,69 @@
+/* 디자인 토큰: 색·글자·간격의 단일 기준. 화면 CSS 에는 색 코드를 직접 쓰지 않고 여기 이름만 쓴다. */
+:root {
+  /* 아이콘에서 뽑은 기본 색 */
+  --maroon-900: #4a1820;
+  --maroon-700: #7a2430;
+  --maroon-100: #f6e6e2;
+  --cream-50: #fffdf9;
+  --cream-100: #faf5ed;
+  --cream-200: #f3eadd;
+  --cream-300: #e8dccb;
+  --sage: #6f7c4f;
+  --sky: #5c84a3;
+  --mustard: #daa349;
+  --coral: #d9826b;
+  --ink-900: #2b2320;
+  --ink-500: #75685e;
+
+  /* 쓰임새 이름: 화면에서는 이 이름을 쓴다 */
+  --color-brand: var(--maroon-700);
+  --color-on-brand: #fff;
+  --color-brand-text: var(--maroon-700);
+  --color-brand-soft: var(--maroon-100);
+  --color-page: var(--cream-200);
+  --color-surface: var(--cream-50);
+  --color-icon-bg: var(--cream-200);
+  --color-line: var(--cream-300);
+  --color-text: var(--ink-900);
+  --color-text-sub: var(--ink-500);
+
+  /* 글자 */
+  --font: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+
+  /* 간격: 4의 배수 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  /* 모서리 */
+  --radius-md: 14px;
+  --radius-full: 999px;
+
+  /* 아이콘 크기 */
+  --icon-category: 52px;
+  --icon-shortcut: 38px;
+  --icon-shortcut-bg: 58px;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --color-brand: #5c1b25;
+  --color-brand-text: #f0a9a4;
+  --color-brand-soft: #3d2426;
+  --color-page: #14100f;
+  --color-surface: #1f1a18;
+  --color-icon-bg: #302824;
+  --color-line: #3a312c;
+  --color-text: #f5ede3;
+  --color-text-sub: #b5a89c;
+  color-scheme: dark;
+}
