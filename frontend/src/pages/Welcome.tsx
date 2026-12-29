@@ -1,3 +1,6 @@
+import { t, language } from '../lib/i18n';
+import type { Language } from '../lib/i18n';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { load } from '../lib/data';
@@ -8,7 +11,7 @@ import { browseAsGuest, readIds, setAccount } from '../lib/profile';
 import type { Account } from '../lib/profile';
 import { toast } from '../lib/toast';
 
-function GoogleLogin({ onLogin }: { onLogin: (account: Account) => void }) {
+function GoogleLogin({ onLogin, locale }: { locale: Language; onLogin: (account: Account) => void }) {
   const button = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
 
@@ -27,32 +30,33 @@ function GoogleLogin({ onLogin }: { onLogin: (account: Account) => void }) {
             const account = await verifyAccount(credential, nonce);
             if (active) onLogin(account);
           } catch {
-            if (active) toast('구글 계정을 확인하지 못했어요. 다시 로그인해 주세요');
+            if (active) toast(t('구글 계정을 확인하지 못했어요. 다시 로그인해 주세요'));
           }
         },
       });
-      google.renderButton(node, { type: 'standard', size: 'large', shape: 'pill', locale: 'ko', width: Math.min(320, node.clientWidth) });
+      google.renderButton(node, { type: 'standard', size: 'large', shape: 'pill', locale: locale === 'zh-CN' ? 'zh_CN' : locale, width: Math.min(320, node.clientWidth) });
     }).catch(() => { if (active) setFailed(true); });
     return () => {
       active = false;
       node.replaceChildren();
     };
-  }, [onLogin, failed]);
+  }, [onLogin, failed, locale]);
 
-  if (!clientId) return <p className="login-note">구글 로그인은 준비 중이에요</p>;
-  if (failed) return <button type="button" className="retry" onClick={() => setFailed(false)}>구글 로그인 다시 불러오기</button>;
-  return <div className="google-login" ref={button} />;
+  if (!clientId) return <p className="login-note">{t('구글 로그인은 준비 중이에요')}</p>;
+  if (failed) return <button type="button" className="retry" onClick={() => setFailed(false)}>{t('구글 로그인 다시 불러오기')}</button>;
+  return <div className="google-login" data-loading={t('로그인을 불러오고 있어요')} ref={button} />;
 }
 
 const introKey = 'knutips.introSeen';
 type Phase = 'intro' | 'revealing' | 'login' | 'leaving';
 
 export function Welcome() {
+  const [locale, setLocale] = useState(language);
   const [phase, setPhase] = useState<Phase>(() => sessionStorage.getItem(introKey) ? 'login' : 'intro');
   const intro = phase === 'intro' || phase === 'revealing';
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  usePage('welcome', '로그인 · KNUTIPS');
+  usePage('welcome', t('로그인 · KNUTIPS'));
 
   useEffect(() => {
     if (!intro) return;
@@ -90,17 +94,18 @@ export function Welcome() {
       <div className="welcome-content">
         <header>
           <h1>KNUTIPS</h1>
-          <p>한국교통대학교 충주캠퍼스</p>
+          <p>{t('한국교통대학교 충주캠퍼스')}</p>
         </header>
-        <section aria-label="로그인" inert={phase !== 'login'}>
+        <section aria-label={t('로그인')} inert={phase !== 'login'}>
           <img className="wave" src={asset('nuti-wave.webp')} alt="" />
-          <h2>누티와 함께 시작해요</h2>
-          <p>관심사를 고르고, 좋아하는 꿀팁을 모아 보세요.</p>
-          <GoogleLogin onLogin={login} />
+          <h2>{t('누티와 함께 시작해요')}</h2>
+          <p>{t('관심사를 고르고, 좋아하는 꿀팁을 모아 보세요.')}</p>
+          <LanguagePicker onChange={setLocale} />
+          <GoogleLogin key={locale} locale={locale} onLogin={login} />
           <button type="button" className="guest" onClick={() => {
             browseAsGuest();
             navigate(pathname, { replace: true });
-          }}>로그인 없이 둘러보기</button>
+          }}>{t('로그인 없이 둘러보기')}</button>
         </section>
       </div>
       {intro && <img className="peek" src={asset('nuti-welcome.webp')} alt="" fetchPriority="high" />}

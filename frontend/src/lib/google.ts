@@ -1,9 +1,10 @@
+import { t } from './i18n';
 import type { Account } from './profile';
 
 export const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
 type GoogleId = {
   initialize(options: { client_id: string; nonce: string; callback: (result: { credential: string }) => void }): void;
-  renderButton(element: HTMLElement, options: { type: 'standard'; size: 'large'; shape: 'pill'; locale: 'ko'; width: number }): void;
+  renderButton(element: HTMLElement, options: { type: 'standard'; size: 'large'; shape: 'pill'; locale: 'ko' | 'en' | 'zh_CN'; width: number }): void;
   disableAutoSelect(): void;
 };
 
@@ -62,7 +63,7 @@ export async function verifyAccount(credential: string, nonce: string): Promise<
     || typeof sub !== 'string' || !sub) throw new Error('claims');
   return {
     sub,
-    name: typeof name === 'string' && name ? name : 'Google 사용자',
+    name: typeof name === 'string' && name ? name : t('Google 사용자'),
     picture: typeof picture === 'string' && /^https:\/\/[\w.-]+\.googleusercontent\.com\//.test(picture) ? picture : undefined,
   };
 }

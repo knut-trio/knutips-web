@@ -124,3 +124,16 @@ body {
 }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 @media (hover: hover) { .tile:hover .tile-label, .card:hover .card-title, .list a:hover .list-title, .more-link:hover { text-decoration: underline; text-underline-offset: 3px; } }
+
+/* 표시 언어를 고른다. 홈의 좁은 상단 바는 기기의 선택 메뉴를 쓴다. */
+.language-picker { display: flex; align-items: center; width: min(100%, 320px); max-width: 320px; border-radius: var(--radius-full); border: 1px solid var(--color-line); padding: 3px; background: var(--color-surface); color: var(--color-text-sub); }
+.language-picker button { flex: 1; min-height: 44px; border-radius: inherit; font-size: var(--text-sm); font-weight: 600; }
+.language-picker [aria-pressed="true"] { background: var(--color-brand); color: var(--color-on-brand); font-weight: 800; }
+.language-menu { position: relative; }
+.language-menu select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.language-menu:focus-within { outline: 2px solid currentColor; border-radius: var(--radius-md); }
+.tile-label:not(:lang(ko)) { white-space: normal; text-wrap: balance; overflow-wrap: anywhere; padding-inline: 2px; }
+:lang(zh-CN):is(p, span, b, strong, h1, h2, h3, li, a, button) { word-break: normal; }
+.dday-name:lang(en) { display: grid; place-items: center; min-height: 3lh; padding-inline: var(--space-1); text-wrap: balance; }
+.tabs:lang(en) { justify-content: space-between; gap: var(--space-1); }
+.tab:lang(en) { padding-inline: var(--space-1); font-size: var(--text-sm); }

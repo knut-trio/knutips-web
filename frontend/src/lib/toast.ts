@@ -3,4 +3,3 @@ let listener: (message: string) => void = () => {};
 
 export const onToast = (next: typeof listener) => { listener = next; };
 export const toast = (message: string) => listener(message);
-export const soon = (name: string) => toast(`${name} 준비 중이에요`);

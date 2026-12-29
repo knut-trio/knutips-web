@@ -60,6 +60,7 @@
 |---|---|
 | `.page-bar` | 안쪽 화면의 상단 바 (뒤로, 로고, 메뉴, 어두운 화면). `<PageBar back="/" />`, 홈이 아닌 메뉴면 `current="지도"`처럼 적어요 |
 | `.nav` | 메뉴. `<Nav current="홈" />` |
+| `.language-picker`, `.language-menu` | 로그인과 프로필에는 `<LanguagePicker />`, 홈에는 `<LanguagePicker compact />`를 써요. 언어 이름은 해당 언어로 보여 줘요. |
 | `.card-row`, `.card` | 꿀팁 카드. `<TipCard title="…" image="…" />` |
 | `.tile`, `.tile-circle`, `.tile-row` | 아이콘과 이름. 대분류, 바로가기 |
 | `.button`, `.button.primary` | 단추. `.primary`는 한 화면에 하나만 써요 |
