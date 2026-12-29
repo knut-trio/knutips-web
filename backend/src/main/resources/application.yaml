@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: knutips
+  # 기본값은 compose.yaml 로 켠 개발용 DB 다. 다른 DB 를 쓸 때는 환경변수로 바꾼다
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3308/knutips}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    # 표는 Flyway 만 만든다. 코드와 표가 다르면 켜지지 않는다
+    hibernate:
+      ddl-auto: validate
+
+# 8080 은 화면(nginx)이 쓴다
+server:
+  port: 8081
