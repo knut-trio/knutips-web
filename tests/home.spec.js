@@ -53,9 +53,9 @@ test('어두운 화면과 퀘스트 닫기는 다시 열어도 그대로다', as
   await expect(page.locator('#quest')).toBeHidden();
 });
 
-test('아직 없는 화면은 준비 중이라고 알려 준다', async ({ page }) => {
+test('정하지 않은 메뉴는 미정이라고 알려 준다', async ({ page }) => {
   await page.getByRole('button', { name: '지도' }).click();
-  await expect(page.getByRole('status')).toHaveText('지도는 준비 중이에요');
+  await expect(page.getByRole('status')).toHaveText('지도는 아직 미정이에요');
 });
 
 test('화면이 옆으로 넘치지 않는다', async ({ page }) => {

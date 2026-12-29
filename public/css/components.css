@@ -35,6 +35,8 @@ body {
 /* 메뉴: 휴대폰은 화면 아래 탭, PC 는 머리 안의 글자 메뉴 */
 .nav { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(60px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text-sub); }
 .nav > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 500; }
+.nav button { position: relative; }
+.nav small { position: absolute; top: 5px; left: calc(50% + 7px); padding: 0 5px; border-radius: var(--radius-full); background: var(--color-icon-bg); color: var(--color-text-sub); font-size: 10px; font-weight: 600; line-height: 16px; white-space: nowrap; }
 .nav [aria-current] { color: var(--color-brand-text); font-weight: 700; }
 .nav [aria-current] path { fill: currentColor; }
 
@@ -91,6 +93,8 @@ body {
   body { padding-bottom: 0; }
   .nav { position: static; display: flex; height: 72px; padding: 0; border: 0; background: none; color: inherit; }
   .nav > * { padding: 0 var(--space-4); font-size: var(--text-md); opacity: .8; }
+  .nav > * { flex-direction: row; gap: 5px; }
+  .nav small { position: static; }
   .nav svg { display: none; }
   .nav [aria-current] { color: inherit; opacity: 1; }
   .card-row, .card-row.open { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-5) var(--space-4); overflow: visible; }
