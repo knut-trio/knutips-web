@@ -125,6 +125,8 @@
   --map-tag: #fffffff0;
   --map-tag-line: #d0d7ce;
   --map-tag-text: #32433e;
+  --map-route: #1f6fd6;
+  --map-route-edge: #fff;
 }
 
 [data-theme="dark"] {
@@ -176,4 +178,6 @@
   --map-tag: #2b2421f0;
   --map-tag-line: #4d423c;
   --map-tag-text: #f5ede3;
+  --map-route: #7db6ff;
+  --map-route-edge: #10233a;
 }

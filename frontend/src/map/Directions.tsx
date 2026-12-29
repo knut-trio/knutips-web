@@ -1,0 +1,48 @@
+// 길찾기 칸: 출발과 도착 건물, 걷는 시간. 고를 칸을 누른 뒤 지도나 목록에서 건물을 고른다.
+import { LineIcon } from '../components/icons';
+import type { Building } from '../lib/data';
+import { roundMetres, walkMinutes } from './route';
+import type { Route } from './route';
+
+export type End = 'from' | 'to';
+export const END_NAME: Record<End, string> = { from: '출발', to: '도착' };
+
+type Props = {
+  ends: Record<End, Building | undefined>;
+  picking: End;
+  route: Route | null;
+  onPick: (end: End) => void;
+  onSwap: () => void;
+  onClose: () => void;
+};
+
+export function Directions({ ends, picking, route, onPick, onSwap, onClose }: Props) {
+  return (
+    <div className="directions">
+      <div className="directions-head">
+        <h2>길찾기</h2>
+        <button type="button" className="icon-button" aria-label="길찾기 닫기" onClick={onClose}><LineIcon name="x" /></button>
+      </div>
+      <div className="ends">
+        {(['from', 'to'] as const).map((end) => (
+          <button key={end} type="button" className="end" aria-pressed={picking === end} onClick={() => onPick(end)}>
+            <small>{END_NAME[end]}</small>{ends[end] ? <b>{ends[end].name}</b> : <span className="sub">건물 고르기</span>}
+          </button>
+        ))}
+        <button type="button" className="icon-button swap" aria-label="출발과 도착 바꾸기" disabled={!ends.from && !ends.to} onClick={onSwap}><LineIcon name="arrow-up-down" /></button>
+      </div>
+      <div role="status">
+        {route && (
+          <p className="walk">
+            <b>걸어서 약 {walkMinutes(route.metres)}분</b>
+            {roundMetres(route.metres)}m{route.steps && ' · 계단이 있어요'}
+          </p>
+        )}
+        {ends.from && ends.to && !route && <p className="sub">두 건물을 잇는 길을 찾지 못했어요.</p>}
+      </div>
+      {route
+        ? <p className="caution"><LineIcon name="circle-alert" /><span>건물 입구 위치를 아직 몰라서 점선으로 가까운 길까지 이었어요. 오르막과 공사 구간은 반영하지 못했어요.</span></p>
+        : <p className="sub">지도나 건물 목록에서 출발할 건물과 도착할 건물을 차례로 눌러요.</p>}
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures.js';
 import data from '../public/data/buildings.json' with { type: 'json' };
 import campus from '../public/data/campus.json' with { type: 'json' };
+import { createRouteFinder } from '../src/map/route.ts';
 
 const { buildings } = data;
 const info = (page) => page.getByRole('region', { name: '건물 정보' });
@@ -155,4 +156,98 @@ test('지도 자료를 읽지 못하면 안내를 보여 준다', async ({ page 
   await page.route('**/data/campus.json', (route) => route.abort());
   await page.goto('/map.html');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('화면을 불러오지 못했어요');
+});
+
+// 두 점 사이의 실제 거리(m)
+const metres = (a, b) => Math.hypot((a[0] - b[0]) * campus.width, (a[1] - b[1]) * campus.height);
+
+// 점에서 가장 가까운 길까지의 거리(m)
+const segments = campus.roads.flatMap(({ points }) => points.slice(1).map((b, i) => [points[i], b]));
+const offRoad = (p) => segments.reduce((nearest, [a, b]) => {
+  const [dx, dy] = [(b[0] - a[0]) * campus.width, (b[1] - a[1]) * campus.height];
+  const t = Math.min(1, Math.max(0, ((p[0] - a[0]) * campus.width * dx + (p[1] - a[1]) * campus.height * dy) / (dx * dx + dy * dy || 1)));
+  return Math.min(nearest, metres(p, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]));
+}, Infinity);
+
+test('위치를 아는 건물 34곳은 어디서 어디로든 길이 있고, 자료에 있는 길로만 간다', () => {
+  const findRoute = createRouteFinder(campus);
+  const placed = Object.entries(campus.buildings);
+  const checked = new Set();
+  const wrong = []; // 하나씩 expect 하면 느려서 틀린 것만 모아 마지막에 본다
+  let count = 0;
+  for (const [i, [a, from]] of placed.entries()) {
+    for (const [b, to] of placed.slice(i + 1)) {
+      const route = findRoute(from.outline, to.outline);
+      count++;
+      if (!route) {
+        wrong.push(`${a}-${b}: 길이 없음`);
+        continue;
+      }
+      const { points } = route;
+      const length = points.slice(1).reduce((sum, p, k) => sum + metres(points[k], p), 0);
+      if (!(Math.abs(length - route.metres) < 0.5)) wrong.push(`${a}-${b}: 그린 길이와 거리가 다름`);
+      for (let k = 2; k < points.length - 1; k++) {
+        const middle = [(points[k - 1][0] + points[k][0]) / 2, (points[k - 1][1] + points[k][1]) / 2];
+        if (checked.has(middle.join())) continue;
+        checked.add(middle.join());
+        if (!(offRoad(middle) < 0.1)) wrong.push(`${a}-${b}: 길이 아닌 곳을 지남`);
+      }
+    }
+  }
+  expect(wrong).toEqual([]);
+  expect(count).toBe(561);
+});
+
+test('지도에서 건물 두 곳을 누르면 걷는 길과 시간이 나온다', async ({ page }) => {
+  await page.goto('/map.html');
+  await page.getByRole('button', { name: '2D' }).click();
+  await page.getByRole('button', { name: '길찾기', exact: true }).click();
+  const hint = page.locator('.map-hint');
+  const canvas = page.locator('canvas');
+  await expect(hint).toHaveText('출발할 건물을 눌러요');
+  await canvas.click({ position: await spotOf(page, 'w20') });
+  await expect(page).toHaveURL(/way=to&from=w20$/);
+  await expect(hint).toHaveText('도착할 건물을 눌러요');
+  await canvas.click({ position: await spotOf(page, 'w20') }); // 같은 건물은 도착이 되지 않는다
+  await expect(page).toHaveURL(/way=to&from=w20$/);
+  await canvas.click({ position: await spotOf(page, 'e5') });
+  await expect(page).toHaveURL(/way=to&from=w20&to=e5$/);
+  const result = info(page).getByRole('status');
+  await expect(result).toHaveText(/^걸어서 약 \d+분\d+m/);
+  await expect(hint).toHaveText(/^걸어서 약 \d+분 · \d+m$/);
+
+  // 다시 열어도 그대로고, 출발과 도착을 바꿔도 거리는 같다
+  const before = await result.textContent();
+  await page.reload();
+  await expect(result).toHaveText(before);
+  await page.getByRole('button', { name: '출발과 도착 바꾸기' }).click();
+  await expect(page).toHaveURL(/from=e5&to=w20$/);
+  await expect(result).toHaveText(before);
+  await page.getByRole('button', { name: '길찾기 닫기' }).click();
+  await expect(page).toHaveURL(/map\.html$/);
+  await expect(hint).toHaveCount(0);
+});
+
+test('보던 건물이 출발이 되고, 목록에서도 도착을 고른다', async ({ page }) => {
+  await page.goto('/map.html?b=e14');
+  await page.getByRole('button', { name: '길찾기', exact: true }).click();
+  await expect(info(page).locator('.end')).toHaveText(['출발인문사회관', '도착건물 고르기']);
+  await expect(list(page).getByRole('button', { name: /정문/ })).toBeDisabled(); // 위치를 모르는 건물
+  await list(page).getByRole('button', { name: /^E8 / }).click();
+  await expect(info(page).getByRole('status')).toHaveText('걸어서 약 8분510m');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('도착을 먼저 고르면 출발을 고르게 하고, 계단이 있으면 알려 준다', async ({ page }) => {
+  const findRoute = createRouteFinder(campus);
+  const placed = Object.entries(campus.buildings);
+  const [from, to] = placed.flatMap(([a, x]) => placed.filter(([b]) => b !== a).map(([b, y]) => [a, b, x, y])).find(([, , x, y]) => findRoute(x.outline, y.outline).steps);
+  const row = (id) => page.locator('.buildings button').nth(buildings.findIndex((building) => building.id === id));
+  await page.goto('/map.html');
+  await page.getByRole('button', { name: '길찾기', exact: true }).click();
+  await info(page).getByRole('button', { name: /^도착/ }).click();
+  await row(to).click();
+  await expect(page.locator('.map-hint')).toHaveText('출발할 건물을 눌러요');
+  await row(from).click();
+  await expect(info(page).getByRole('status')).toContainText('계단이 있어요');
 });

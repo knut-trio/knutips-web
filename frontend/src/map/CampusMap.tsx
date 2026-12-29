@@ -1,24 +1,41 @@
 // 손으로 움직이는 캠퍼스 지도와 그 위의 단추
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { Outside } from '../components/Outside';
 import { LineIcon } from '../components/icons';
 import type { Campus, Point } from '../lib/data';
-import { FLAT_ZOOM, clampZoom, createScene, drawScene, findHit, homeView, modeView, pan, prepare, readLook } from './scene';
+import { FLAT_ZOOM, clampZoom, createScene, drawScene, findHit, fitView, homeView, modeView, pan, prepare, readLook } from './scene';
 import type { Hit, Look, SceneBuilding, View } from './scene';
+
+// 길찾기. route 는 두 건물을 모두 골랐을 때 지나는 점들(자료의 0~1 좌표)이다.
+export type Trip = { from?: string; to?: string; route: Point[] | null };
 
 type Props = {
   campus: Campus;
   buildings: SceneBuilding[];
   selected: string | null;
   highlighted: Set<string> | null;
+  trip: Trip | null;
+  hint: string | null; // 지도 왼쪽 위에 보이는 안내
   onSelect: (id: string) => void;
   onReset: () => void;
+  children: ReactNode; // 지도 위쪽 줄에 놓는 단추
 };
 
-export function CampusMap({ campus, buildings, selected, highlighted, onSelect, onReset }: Props) {
+export function CampusMap({ campus, buildings, selected, highlighted, trip, hint, onSelect, onReset, children }: Props) {
   const [mode, setMode] = useState<2 | 3>(3);
   const scene = useMemo(() => createScene(campus, buildings), [campus, buildings]);
+  const route = useMemo(() => trip?.route?.map(scene.at) ?? null, [trip, scene]);
+  // 길이 나왔을 때 화면에 다 보여야 하는 점들: 길과 두 건물
+  const routeArea = useMemo(
+    () => route && [...route, ...scene.buildings.filter(({ id }) => id === trip?.from || id === trip?.to).flatMap(({ rings }) => rings.flat())],
+    [route, scene, trip],
+  );
+  const marked = useMemo(() => new Map(buildings.flatMap(({ id, name }): [string, string][] => {
+    if (id === trip?.from) return [[id, `출발 · ${name}`]];
+    if (id === trip?.to) return [[id, `도착 · ${name}`]];
+    return id === selected ? [[id, name]] : [];
+  })), [buildings, trip, selected]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const compass = useRef<HTMLSpanElement>(null);
   const look = useRef<Look>(null);
@@ -34,9 +51,9 @@ export function CampusMap({ campus, buildings, selected, highlighted, onSelect, 
     const tools = canvas.current && prepare(canvas.current);
     if (!tools) return;
     look.current ??= readLook(canvas.current!);
-    hits.current = drawScene(tools.ctx, tools.width, tools.height, view.current, scene, { selected, highlighted, look: look.current });
+    hits.current = drawScene(tools.ctx, tools.width, tools.height, view.current, scene, { marked, highlighted, route, look: look.current });
     compass.current!.style.transform = `rotate(${view.current.angle}rad)`;
-  }, [scene, selected, highlighted]);
+  }, [scene, marked, highlighted, route]);
   // 움직이는 도중에 고른 건물이 바뀌어도 늘 최신 내용으로 그린다
   const latest = useRef(draw);
 
@@ -71,6 +88,17 @@ export function CampusMap({ campus, buildings, selected, highlighted, onSelect, 
     if (building) animate({ x: building.center[0], y: building.center[1] - 12, zoom: 2 });
   }, [scene, selected, animate]);
 
+  // 길찾기를 시작하면 고르기 쉽게 캠퍼스 전체를, 길이 나오면 그 길이 다 보이게 한다
+  const planning = trip !== null;
+  const fit = useCallback((points: Point[], tilt: Pick<View, 'angle' | 'pitch'>) => {
+    animate(fitView(points, tilt, canvas.current!.clientWidth, canvas.current!.clientHeight));
+  }, [animate]);
+  useEffect(() => {
+    if (!planning) return;
+    if (routeArea) fit(routeArea, target.current);
+    else animate({ x: 0, y: 0, zoom: target.current.pitch > 0.95 ? FLAT_ZOOM : 1 });
+  }, [planning, routeArea, fit, animate]);
+
   useEffect(() => {
     const element = canvas.current!;
     const refresh = () => { look.current = null; latest.current(); };
@@ -103,7 +131,8 @@ export function CampusMap({ campus, buildings, selected, highlighted, onSelect, 
   function changeMode(next: 2 | 3) {
     if (next === mode) return;
     setMode(next);
-    animate({ ...modeView(next), zoom: clampZoom(target.current.zoom * (next === 2 ? FLAT_ZOOM : 1 / FLAT_ZOOM)) });
+    if (routeArea) fit(routeArea, modeView(next));
+    else animate({ ...modeView(next), zoom: clampZoom(target.current.zoom * (next === 2 ? FLAT_ZOOM : 1 / FLAT_ZOOM)) });
   }
 
   const spot = (event: PointerEvent): Point => {
@@ -173,6 +202,7 @@ export function CampusMap({ campus, buildings, selected, highlighted, onSelect, 
     <>
       <div className="map-head">
         <strong>충주캠퍼스</strong>
+        {children}
         <div className="map-mode" role="group" aria-label="지도 보기 방식">
           {([3, 2] as const).map((item) => <button key={item} type="button" aria-pressed={mode === item} onClick={() => changeMode(item)}>{item}D</button>)}
         </div>
@@ -183,6 +213,7 @@ export function CampusMap({ campus, buildings, selected, highlighted, onSelect, 
           aria-label="캠퍼스 지도. 방향키로 움직이고 +와 -로 확대·축소해요. 건물은 건물 목록에서도 고를 수 있어요."
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onKeyDown={onKeyDown}
         />
+        {hint && <span className="map-hint">{hint}</span>}
         <div className="map-controls">
           <button type="button" aria-label="지도 확대" onClick={() => zoomBy(1.27)}><LineIcon name="plus" /></button>
           <button type="button" aria-label="지도 축소" onClick={() => zoomBy(1 / 1.27)}><LineIcon name="minus" /></button>

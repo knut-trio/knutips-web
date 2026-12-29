@@ -1,4 +1,4 @@
-// 지도 화면: /map.html?b=건물&f=층&g=시설 종류. 건물 모양은 campus.json, 층과 시설은 buildings.json 에서 읽는다.
+// 지도 화면: /map.html?b=건물&f=층&g=시설 종류, 길찾기는 ?way=고르는 칸&from=출발&to=도착. 건물 모양은 campus.json, 층과 시설은 buildings.json 에서 읽는다.
 import { useMemo, useRef, useState } from 'react';
 import { useLoaderData, useSearchParams } from 'react-router';
 import { Outside } from '../components/Outside';
@@ -8,7 +8,10 @@ import { load } from '../lib/data';
 import type { Building, BuildingShape, Facility, FacilityKind } from '../lib/data';
 import { usePage } from '../lib/page';
 import { CampusMap } from '../map/CampusMap';
+import { Directions, END_NAME } from '../map/Directions';
+import type { End } from '../map/Directions';
 import { FloorStack } from '../map/FloorStack';
+import { createRouteFinder, roundMetres, walkMinutes } from '../map/route';
 
 export async function loadMap() {
   const [campus, { guide, buildings }] = await Promise.all([load('campus'), load('buildings')]);
@@ -90,7 +93,17 @@ export function MapPage() {
   usePage('map', '캠퍼스 지도 · KNUTIPS');
 
   const kind = params.get('g');
-  const selected = buildings.find(({ id }) => id === params.get('b'));
+  const way = params.get('way');
+  const picking: End | null = way === 'from' || way === 'to' ? way : null;
+  const selected = picking ? undefined : buildings.find(({ id }) => id === params.get('b'));
+  // 위치를 모르는 건물은 출발이나 도착이 될 수 없다
+  const placed = (key: End) => (picking ? buildings.find(({ id }) => id === params.get(key) && campus.buildings[id]) : undefined);
+  const from = placed('from');
+  const to = placed('to') === from ? undefined : placed('to');
+  const findRoute = useMemo(() => createRouteFinder(campus), [campus]);
+  const route = useMemo(() => (from && to ? findRoute(campus.buildings[from.id]!.outline, campus.buildings[to.id]!.outline) : null), [findRoute, campus, from, to]);
+  const trip = useMemo(() => (picking ? { from: from?.id, to: to?.id, route: route?.points ?? null } : null), [picking, from, to, route]);
+  const hint = route ? `걸어서 약 ${walkMinutes(route.metres)}분 · ${roundMetres(route.metres)}m` : picking && `${END_NAME[picking]}할 건물을 눌러요`;
   const drawn = useMemo(() => buildings.map(({ id, code, name, floors }) => ({ id, code, name, floors: floors.length })), [buildings]);
   const highlighted = useMemo(
     () => (kind ? new Set(buildings.filter((building) => facilitiesOf(building).some((item) => item.kind === kind)).map(({ id }) => id)) : null),
@@ -100,13 +113,27 @@ export function MapPage() {
   const listed = buildings.filter((building) => (!highlighted || highlighted.has(building.id))
     && plain([building.code, building.name, ...facilitiesOf(building).map((item) => item.name), ...building.floors.flatMap((floor) => floor.guide)].join(' ')).includes(plain(word)));
 
-  function select(id: string, from: 'map' | 'list') {
-    change({ b: id, f: null });
+  function openDirections() {
+    const start = selected && campus.buildings[selected.id] ? selected.id : null;
+    change({ way: start ? 'to' : 'from', from: start, to: null, b: null, f: null });
+  }
+  const closeDirections = () => change({ way: null, from: null, to: null });
+
+  // 길찾기에서 고른 칸을 채우고, 아직 빈 칸으로 넘어간다
+  function pickEnd(id: string) {
+    if (id === from?.id || id === to?.id) return;
+    const next = { from: from?.id ?? null, to: to?.id ?? null, [picking!]: id };
+    change({ ...next, way: next.from ? 'to' : 'from' });
+  }
+
+  function select(id: string, source: 'map' | 'list') {
+    if (picking) pickEnd(id);
+    else change({ b: id, f: null });
     // 휴대폰에서는 지도와 건물 정보가 한 화면에 다 들어가지 않는다
     if (window.innerWidth >= 900) return;
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    if (from === 'list') mapCard.current!.scrollIntoView({ behavior });
-    else window.scrollBy({ top: Math.max(0, infoCard.current!.getBoundingClientRect().top - window.innerHeight / 2), behavior });
+    if (source === 'list') mapCard.current!.scrollIntoView({ behavior });
+    else if (!picking) window.scrollBy({ top: Math.max(0, infoCard.current!.getBoundingClientRect().top - window.innerHeight / 2), behavior });
   }
 
   return (
@@ -118,11 +145,15 @@ export function MapPage() {
           <p>건물을 누르면 가까이 가서 층별 정보를 보여 줘요.</p>
         </div>
         <section className="panel map-card" aria-label="지도" ref={mapCard}>
-          <CampusMap campus={campus} buildings={drawn} selected={selected?.id ?? null} highlighted={highlighted} onSelect={(id) => select(id, 'map')} onReset={() => change({ b: null, f: null })} />
+          <CampusMap campus={campus} buildings={drawn} selected={selected?.id ?? null} highlighted={highlighted} trip={trip} hint={hint} onSelect={(id) => select(id, 'map')} onReset={() => change({ b: null, f: null })}>
+            <button type="button" className="chip" aria-pressed={picking !== null} onClick={picking ? closeDirections : openDirections}><LineIcon name="footprints" />길찾기</button>
+          </CampusMap>
         </section>
         <div className="side">
           <section className="panel info" aria-label="건물 정보" ref={infoCard}>
-            {selected
+            {picking
+              ? <Directions ends={{ from, to }} picking={picking} route={route} onPick={(end) => change({ way: end })} onSwap={() => change({ from: to?.id ?? null, to: from?.id ?? null, way: to ? 'to' : 'from' })} onClose={closeDirections} />
+              : selected
               ? <BuildingInfo building={selected} shape={campus.buildings[selected.id]} level={Number(params.get('f'))} onLevel={(level) => change({ f: String(level) })} />
               : <><h2>건물을 골라 주세요</h2><p className="sub">지도에서 건물을 누르거나 아래 목록에서 찾아요.</p></>}
           </section>
@@ -139,7 +170,7 @@ export function MapPage() {
                 const shape = campus.buildings[id];
                 return (
                   <li key={id}>
-                    <button type="button" aria-pressed={selected?.id === id} onClick={() => select(id, 'list')}>
+                    <button type="button" disabled={picking !== null && !shape} aria-pressed={[selected?.id, from?.id, to?.id].includes(id)} onClick={() => select(id, 'list')}>
                       <span className="code">{code ?? '-'}</span><b>{name}</b><small>{shape?.levels ? `${shape.levels}층` : shape ? '층수 확인 중' : '위치 확인 중'}</small>
                     </button>
                   </li>

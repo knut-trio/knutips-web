@@ -12,7 +12,7 @@ const COLORS = [
   'shade', 'trunk', 'leaf', 'leaf-light', 'wall-line', 'window', 'roof', 'roof-line',
   'dorm-left', 'dorm-right', 'dorm-rim', 'study-left', 'study-right', 'study-rim', 'office-left', 'office-right', 'office-rim',
   'life-left', 'life-right', 'life-rim', 'field', 'field-line', 'field-inside', 'field-mark',
-  'on-left', 'on-right', 'on-window', 'on-roof', 'on-rim', 'on-line', 'tag', 'tag-line', 'tag-text',
+  'on-left', 'on-right', 'on-window', 'on-roof', 'on-rim', 'on-line', 'tag', 'tag-line', 'tag-text', 'route', 'route-edge',
 ] as const;
 type Color = (typeof COLORS)[number];
 export type Look = { color: Record<Color, string>; tagOn: string; tagOnText: string; font: string };
@@ -47,6 +47,21 @@ export const FLAT_ZOOM = 0.8;
 export const homeView = (mode: 2 | 3): View => ({ x: 0, y: 0, zoom: mode === 2 ? FLAT_ZOOM : 1, ...modeView(mode) });
 
 const scaleOf = (view: View, width: number, height: number) => Math.min(width / 700, height / 530) * view.zoom;
+
+// 점들이 화면에 다 들어오는 위치와 배율
+export function fitView(points: Point[], { angle, pitch }: Pick<View, 'angle' | 'pitch'>, width: number, height: number): View {
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const xs = points.map(([x, y]) => x * cos - y * sin);
+  const ys = points.map(([x, y]) => (x * sin + y * cos) * pitch);
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // 건물 이름표와 지도 단추에 가리지 않게 가장자리를 비운다
+  const edge = { left: 45, right: 85, top: 110, bottom: 60 };
+  const unit = Math.min(width / 700, height / 530);
+  const zoom = clampZoom(Math.min((width - edge.left - edge.right) / (right - left + 1), (height - edge.top - edge.bottom) / (bottom - top + 1)) / unit);
+  const x = (left + right) / 2 + (edge.right - edge.left) / 2 / (unit * zoom);
+  const y = ((top + bottom) / 2 + (edge.bottom - edge.top) / 2 / (unit * zoom)) / pitch;
+  return { x: x * cos + y * sin, y: y * cos - x * sin, zoom, angle, pitch };
+}
 
 // 화면에서 끈 거리만큼 보는 위치를 옮긴다
 export function pan(view: View, dx: number, dy: number, width: number, height: number): View {
@@ -92,6 +107,7 @@ export function createScene(campus: Campus, buildings: SceneBuilding[]) {
   const at = (p: number[]): Point => [(p[0] - MIDDLE[0]) * campus.width * UNIT, (p[1] - MIDDLE[1]) * campus.height * UNIT];
   const greens = campus.greens.map((ring) => ring.map(at));
   return {
+    at,
     land: campus.land.map((ring) => ring.map(at)),
     water: campus.water.map((ring) => ring.map(at)),
     greens,
@@ -104,9 +120,10 @@ export function createScene(campus: Campus, buildings: SceneBuilding[]) {
   };
 }
 
-type Options = { selected: string | null; highlighted: Set<string> | null; look: Look };
+// marked: 강조할 건물과 그 위에 적을 말, route: 걷는 길(지도 단위의 점)
+type Options = { marked: Map<string, string>; highlighted: Set<string> | null; route: Point[] | null; look: Look };
 
-export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: number, view: View, scene: Scene, { selected, highlighted, look }: Options): Hit[] {
+export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: number, view: View, scene: Scene, { marked, highlighted, route, look }: Options): Hit[] {
   const { color } = look;
   const scale = scaleOf(view, width, height);
   const [cos, sin] = [Math.cos(view.angle), Math.sin(view.angle)];
@@ -178,6 +195,18 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
     for (const { kind, points } of cars) line(points, color.road, (kind === 'major' ? 10.5 : 5) * scale);
   }
 
+  // 처음과 마지막 구간은 건물과 길 사이라서 점선으로 그린다
+  function drawRoute() {
+    if (!route) return;
+    const points = flatten(route);
+    line(points.slice(1, -1), color['route-edge'], 9);
+    line(points.slice(1, -1), color.route, 5);
+    ctx.setLineDash([1, 7]);
+    line(points.slice(0, 2), color.route, 4);
+    line(points.slice(-2), color.route, 4);
+    ctx.setLineDash([]);
+  }
+
   function drawTrees() {
     for (const [x, y, size] of scene.trees) {
       const [base, top] = [project([x, y]), project([x, y], flat ? 0 : 6)];
@@ -203,7 +232,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
   }
 
   function drawBuilding({ id, floors, center, rings }: Scene['buildings'][number]) {
-    const on = id === selected;
+    const on = marked.has(id);
     const kind = KIND[id] ?? 'study';
     const tall = flat ? 0 : kind === 'field' ? 2 : Math.min(49, (floors || 1) * 4.2 + 4);
     const hit: Hit = { id, shapes: [] };
@@ -251,10 +280,16 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   drawGround();
+  drawRoute();
   drawTrees();
   const drawn = [...scene.buildings]
     .sort((a, b) => project(a.center)[1] - project(b.center)[1])
     .map((building) => ({ building, ...drawBuilding(building) }));
+
+  // 건물 뒤로 지나가는 길도 비쳐 보이게 한다
+  ctx.globalAlpha = 0.55;
+  drawRoute();
+  ctx.globalAlpha = 1;
 
   // 건물 번호. 겹치면 중요한 건물의 것만 남긴다.
   const size = Math.min(13, Math.max(10, 11 * scale));
@@ -274,10 +309,17 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
 
   // 고른 건물의 이름
   ctx.font = `700 14px ${look.font}`;
-  for (const { building: { name }, on, top } of drawn) {
-    if (!on) continue;
-    const w = Math.min(width - 14, ctx.measureText(name).width + 22);
-    tag(name, Math.max(7 + w / 2, Math.min(width - 7 - w / 2, top[0])), Math.max(45, top[1] - 27), w, 27, 9, true);
+  const names: { x: number; y: number; w: number }[] = [];
+  for (const { building: { id }, top } of drawn) {
+    const text = marked.get(id);
+    if (!text) continue;
+    const w = Math.min(width - 14, ctx.measureText(text).width + 22);
+    const x = Math.max(7 + w / 2, Math.min(width - 7 - w / 2, top[0]));
+    let y = Math.max(45, top[1] - 27);
+    // 가까운 두 건물의 이름이 겹치면 아래쪽 건물의 것을 더 내린다
+    if (names.some((other) => Math.abs(other.x - x) < (other.w + w) / 2 && Math.abs(other.y - y) < 29)) y = top[1] + 27;
+    names.push({ x, y, w });
+    tag(text, x, y, w, 27, 9, true);
   }
   return drawn.map(({ hit }) => hit);
 }
