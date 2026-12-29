@@ -1,3 +1,5 @@
+import { language } from './i18n';
+
 // 화면에 나오는 내용을 읽는다. 백엔드가 생기면 load() 의 주소만 바꾼다.
 export type Card = { title: string; image: string };
 export type Topic = { name: string | null; line?: string; cards: Card[] };
@@ -24,7 +26,7 @@ export type Shortcuts = { school: Shortcut[]; ask: Shortcut[] };
 export type ScheduleEvent = { name: string; date: string; source: string };
 export type Notices = {
   collectedOn: string;
-  boards: { name: string; url: string; items: { title: string; date: string; url: string }[] }[];
+  boards: { name: string; label?: string; url: string; items: { title: string; date: string; url: string }[] }[];
 };
 
 // 지도의 좌표는 왼쪽 위가 (0, 0), 오른쪽 아래가 (1, 1)이다. width 와 height 는 실제 길이(m).
@@ -48,6 +50,7 @@ export type Facility = { name: string; kind: FacilityKind; place?: string; time?
 export type Building = {
   id: string;
   code?: string;
+  localName?: string;
   name: string;
   floors: { level: number; facilities: Facility[]; guide: string[] }[];
   unknownFloor?: Facility[];
@@ -70,13 +73,28 @@ const loaded = new Map<string, Promise<unknown>>();
 
 // 한 번 읽은 내용은 다시 받지 않는다. 실패하면 다음에 다시 받는다.
 export function load<Name extends keyof Data>(name: Name): Promise<Data[Name]> {
-  if (!loaded.has(name)) {
-    const request = fetch(`${import.meta.env.BASE_URL}data/${name}.json`).then((response) => {
+  const locale = name === 'campus' ? 'ko' : language;
+  const key = `${locale}:${name}`;
+  if (!loaded.has(key)) {
+    const request = fetch(`${import.meta.env.BASE_URL}data/${name}.json`).then(async (response) => {
       if (!response.ok) throw new Error(`${name}.json ${response.status}`);
-      return response.json();
+      if (locale === 'ko') return response.json();
+
+      // 선택한 언어의 번역표만 받는다. 이름, 제목, 본문 등의 원문만 바꾸고 ID와 링크는 보존한다.
+      const { default: dictionary } = await (locale === 'en' ? import('../locales/en.json') : import('../locales/zh.json'));
+      const labels: Record<string, string> = dictionary;
+      return JSON.parse(await response.text(), function (field, value) {
+        if (typeof value !== 'string' || !Object.hasOwn(labels, value)) return value;
+        if (name === 'notices' && field === 'name') {
+          this.label = labels[value];
+          return value; // 탭 구분에 쓰는 원래 이름은 유지한다.
+        }
+        if (name === 'buildings' && field === 'name' && this.floors) this.localName = value;
+        return labels[value];
+      });
     });
-    request.catch(() => loaded.delete(name));
-    loaded.set(name, request);
+    request.catch(() => loaded.delete(key));
+    loaded.set(key, request);
   }
-  return loaded.get(name) as Promise<Data[Name]>;
+  return loaded.get(key) as Promise<Data[Name]>;
 }
