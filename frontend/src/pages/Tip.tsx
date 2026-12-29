@@ -47,7 +47,7 @@ function SaveButton({ id }: { id: string }) {
   function toggle() {
     const next = toggleSaved(id);
     setSaved(next);
-    toast(next ? '저장했어요. 꿀팁 전체보기에서 볼 수 있어요' : '저장을 풀었어요');
+    toast(next ? '저장했어요. 프로필과 꿀팁 전체보기에서 볼 수 있어요' : '저장을 풀었어요');
   }
 
   return (

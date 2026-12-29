@@ -49,6 +49,7 @@ test('건물 39곳의 자료가 서로 맞는다', () => {
 
 test('메뉴에서 지도를 열고 뒤로 가면 홈으로 돌아온다', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: '로그인 없이 둘러보기' }).click();
   await page.getByRole('link', { name: '지도', exact: true }).click();
   await expect(page).toHaveURL(/map\.html$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('캠퍼스 지도');
