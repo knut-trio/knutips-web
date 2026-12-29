@@ -11,6 +11,7 @@ test('꿀팁마다 자기 그림이 하나씩 있다', () => {
 
 test('홈에서 대분류를 누르면 소분류와 꿀팁 카드가 나온다', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: '로그인 없이 둘러보기' }).click();
   await page.getByRole('link', { name: '교내 편의시설' }).click();
   await expect(page).toHaveURL(/category\.html\?id=facility$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('교내 편의시설');
@@ -55,6 +56,7 @@ test('휴대폰에서는 전체 보기로 카드를 펼치고 접는다', async 
 
 test('전체보기와 없는 분류 주소는 대분류 목록을 보여 준다', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: '로그인 없이 둘러보기' }).click();
   await page.getByRole('link', { name: '꿀팁 전체보기' }).click();
   for (const url of [null, '/category.html?id=nothing']) {
     if (url) await page.goto(url);
@@ -68,6 +70,7 @@ test('전체보기와 없는 분류 주소는 대분류 목록을 보여 준다'
 
 test('어두운 화면은 분류 화면에서도 이어진다', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: '로그인 없이 둘러보기' }).click();
   await page.locator('#theme').click();
   await page.goto('/category.html?id=facility');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

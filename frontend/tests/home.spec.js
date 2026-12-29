@@ -4,6 +4,8 @@ import { test, expect } from './fixtures.js';
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-29T10:00:00+09:00'));
   await page.goto('/');
+  await page.getByRole('button', { name: '로그인 없이 둘러보기' }).click();
+  await expect(page.locator('#categories')).toBeVisible();
 });
 
 test('대분류가 분류표 순서대로 나오고 아이콘이 모두 뜬다', async ({ page }) => {
