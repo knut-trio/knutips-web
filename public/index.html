@@ -6,6 +6,7 @@
   <title>KNUTIPS · 교통대 꿀팁</title>
   <meta name="description" content="한국교통대 충주캠퍼스 학생들이 만든 비공식 꿀팁 웹앱">
   <meta name="theme-color" content="#7a2430">
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';</script>
   <link rel="icon" href="assets/app-192.png">
   <link rel="apple-touch-icon" href="assets/app-192.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -21,19 +22,13 @@
       <div class="topbar">
         <h1 class="logo" aria-label="KNUTIPS"><b>K</b>NUTIPS</h1>
         <div class="topbar-actions">
-          <button type="button" data-soon="영어 화면은" aria-label="언어 바꾸기, 지금 한국어">KO</button>
-          <button type="button" id="theme" aria-label="어두운 화면">
+          <button type="button" class="icon-button" data-soon="영어 화면은" aria-label="언어 바꾸기, 지금 한국어">KO</button>
+          <button type="button" class="icon-button" id="theme" aria-label="어두운 화면">
             <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg>
           </button>
         </div>
       </div>
-      <nav class="nav" aria-label="주요 메뉴">
-        <button type="button" aria-current="page"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
-        <button type="button" data-soon="MOA는"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/></svg>MOA</button>
-        <button type="button" data-soon="지도는"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.500 7-11.500A7 7 0 0 0 5 9.500C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>지도</button>
-        <button type="button" data-soon="피드는"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="4" width="17" height="16" rx="3"/><path d="m4 17 5-5 4 4 2.500-2.500L20 18"/><circle cx="15" cy="9" r="1.300"/></svg>피드</button>
-        <button type="button" data-soon="프로필은"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg>프로필</button>
-      </nav>
+      <nav class="nav" aria-label="주요 메뉴"></nav>
       <form class="search" id="search" role="search">
         <input type="search" name="q" placeholder="무엇이 궁금해요?" aria-label="꿀팁 검색" autocomplete="off">
         <button type="submit" aria-label="검색"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.500 16.500 4.500 4.500"/></svg></button>
@@ -50,7 +45,7 @@
     <section class="section tips" aria-label="꿀팁 분류">
       <ul class="tile-row two-rows" id="categories"></ul>
       <div class="scroll-bar" id="categories-bar" aria-hidden="true"><i></i></div>
-      <button type="button" class="all-tips" data-soon="꿀팁 전체보기는"><b>꿀팁</b> 전체보기 ›</button>
+      <a class="all-tips" href="category.html"><b>꿀팁</b> 전체보기 ›</a>
     </section>
 
     <section class="section shortcuts" aria-labelledby="shortcuts-title">

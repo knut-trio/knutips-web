@@ -1,29 +1,5 @@
 // 홈 화면: data/ 의 JSON 을 읽어 구역마다 채운다.
-const $ = (selector) => document.querySelector(selector);
-
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
-
-const load = async (name) => {
-  const response = await fetch(`data/${name}.json`);
-  if (!response.ok) throw new Error(`${name}.json ${response.status}`);
-  return response.json();
-};
-
-let toastTimer;
-function toast(message) {
-  const box = $('#toast');
-  box.textContent = message;
-  box.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => box.classList.remove('show'), 2200);
-}
-const soon = (name) => toast(`${name} 준비 중이에요`);
-
-const icon = (name) => el('img', { src: `assets/icons/${name}.webp`, alt: '', width: 192, height: 192 });
+import { $, categoryUrl, el, icon, load, renderNav, setupTheme, soon, toast } from './common.js';
 
 const externalLink = (url, className) => el('a', { href: url, target: '_blank', rel: 'noopener', className });
 
@@ -38,15 +14,15 @@ const shortDate = (date) => date.slice(5).replace('-', '.');
 function renderCategories(categories) {
   const tiles = [
     // 홈 타일 폭에 다 안 들어가는 이름만 짧게 쓴다
-    ...categories.map((c) => ({ label: c.name === '학생 지원 프로그램' ? '학생 지원' : c.name, icon: c.icon })),
-    { label: '전체보기', icon: 'category/all' },
+    ...categories.map((c) => ({ label: c.name === '학생 지원 프로그램' ? '학생 지원' : c.name, icon: c.icon, url: categoryUrl(c.id) })),
+    { label: '전체보기', icon: 'category/all', url: 'category.html' },
   ];
   const half = Math.ceil(tiles.length / 2);
   const row = $('#categories');
   tiles.forEach((tile, i) => {
-    const button = el('button', { type: 'button', className: 'tile', onclick: () => soon(`${tile.label} 화면은`) },
+    const link = el('a', { href: tile.url, className: 'tile' },
       icon(tile.icon), el('span', { className: 'tile-label', textContent: tile.label }));
-    const item = el('li', {}, button);
+    const item = el('li', {}, link);
     // 윗줄을 다 채운 뒤 아랫줄로 이어진다
     item.style.gridArea = `${i < half ? 1 : 2} / ${(i % half) + 1}`;
     row.append(item);
@@ -128,18 +104,8 @@ function renderNotices({ collectedOn, boards }) {
   select(0);
 }
 
-function setTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  $('#theme').setAttribute('aria-pressed', theme === 'dark');
-  $('meta[name="theme-color"]').content = theme === 'dark' ? '#5c1b25' : '#7a2430';
-}
-
-setTheme(localStorage.getItem('theme') === 'dark' ? 'dark' : 'light');
-$('#theme').addEventListener('click', () => {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  localStorage.setItem('theme', next);
-  setTheme(next);
-});
+renderNav('홈');
+setupTheme();
 
 $('#search').addEventListener('submit', (event) => { event.preventDefault(); soon('검색은'); });
 document.querySelectorAll('[data-soon]').forEach((button) => button.addEventListener('click', () => soon(button.dataset.soon)));

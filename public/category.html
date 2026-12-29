@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>꿀팁 · KNUTIPS</title>
+  <meta name="description" content="한국교통대 충주캠퍼스 학생들이 모은 꿀팁을 분류별로 봐요">
+  <meta name="theme-color" content="#faf5ed">
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';</script>
+  <link rel="icon" href="assets/app-192.png">
+  <link rel="apple-touch-icon" href="assets/app-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/category.css">
+  <script type="module" src="js/category.js"></script>
+</head>
+<body>
+  <header class="page-bar">
+    <div class="page-bar-inner">
+      <a class="icon-button" id="back" href="./" aria-label="뒤로"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></a>
+      <a class="logo" href="./" aria-label="KNUTIPS 홈">KNUTIPS</a>
+      <nav class="nav" aria-label="주요 메뉴"></nav>
+      <button type="button" class="icon-button" id="theme" aria-label="어두운 화면"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg></button>
+    </div>
+  </header>
+
+  <main class="category">
+    <div class="category-head">
+      <div>
+        <h1 id="category-title"></h1>
+        <p class="category-count"></p>
+      </div>
+    </div>
+    <div class="topics" id="topics"></div>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

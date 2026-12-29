@@ -7,11 +7,28 @@
       {
         "name": "때맞춰 챙길 것",
         "question": "언제까지 뭘 신고·신청해야 해?",
-        "tips": 4,
-        "icon": "topic/important-deadlines"
+        "icon": "topic/important-deadlines",
+        "line": "calendar-check",
+        "cards": [
+          {
+            "title": "출석인정 신청",
+            "image": "schedule-01"
+          },
+          {
+            "title": "신입생·복학생 예비군 신고",
+            "image": "schedule-02"
+          },
+          {
+            "title": "군휴학",
+            "image": "schedule-03"
+          },
+          {
+            "title": "가을 축제 국원대동제",
+            "image": "schedule-04"
+          }
+        ]
       }
-    ],
-    "tips": 4
+    ]
   },
   {
     "id": "scholar",
@@ -21,17 +38,44 @@
       {
         "name": "등록금 줄이기",
         "question": "등록금 부담을 어떻게 줄여?",
-        "tips": 4,
-        "icon": "topic/tuition-savings"
+        "icon": "topic/tuition-savings",
+        "line": "hand-coins",
+        "cards": [
+          {
+            "title": "국가장학금 1차 신청 놓치지 않기",
+            "image": "scholar-01"
+          },
+          {
+            "title": "인문100년 장학금",
+            "image": "scholar-02"
+          },
+          {
+            "title": "교내 장학금 평점 기준",
+            "image": "scholar-03"
+          },
+          {
+            "title": "등록금 나눠 내기",
+            "image": "scholar-04"
+          }
+        ]
       },
       {
         "name": "국가근로",
         "question": "학교에서 일하면서 돈 벌 수 있어?",
-        "tips": 2,
-        "icon": "topic/work-study"
+        "icon": "topic/work-study",
+        "line": "briefcase",
+        "cards": [
+          {
+            "title": "알바 대신 국가근로를 하는 이유",
+            "image": "scholar-05"
+          },
+          {
+            "title": "국가근로 신청 순서·자격·시급",
+            "image": "scholar-06"
+          }
+        ]
       }
-    ],
-    "tips": 6
+    ]
   },
   {
     "id": "course",
@@ -41,24 +85,71 @@
       {
         "name": "수강신청 당일",
         "question": "원하는 과목을 어떻게 잡아?",
-        "tips": 3,
-        "icon": "topic/registration-day"
+        "icon": "topic/registration-day",
+        "line": "mouse-pointer-click",
+        "cards": [
+          {
+            "title": "신청 전날까지 준비할 것",
+            "image": "course-01"
+          },
+          {
+            "title": "경쟁 센 교양 먼저 잡기",
+            "image": "course-02"
+          },
+          {
+            "title": "장바구니는 신청이 아니다",
+            "image": "course-03"
+          }
+        ]
       },
       {
         "name": "학점 관리",
         "question": "학점이 꼬이면 어떻게 해?",
-        "tips": 5,
-        "icon": "topic/credit-management"
+        "icon": "topic/credit-management",
+        "line": "graduation-cap",
+        "cards": [
+          {
+            "title": "수강 철회",
+            "image": "course-04"
+          },
+          {
+            "title": "재수강",
+            "image": "course-05"
+          },
+          {
+            "title": "계절학기",
+            "image": "course-06"
+          },
+          {
+            "title": "학사경고 피하기",
+            "image": "course-07"
+          },
+          {
+            "title": "졸업요건 확인",
+            "image": "course-08"
+          }
+        ]
       }
-    ],
-    "tips": 8
+    ]
   },
   {
     "id": "exchange",
     "name": "교환학생",
     "icon": "category/exchange",
-    "topics": [],
-    "tips": 1
+    "topics": [
+      {
+        "name": null,
+        "question": null,
+        "icon": "category/exchange",
+        "line": null,
+        "cards": [
+          {
+            "title": "일본 교환학생 준비",
+            "image": "exchange-01"
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "club",
@@ -68,18 +159,47 @@
       {
         "name": "동아리 들어가기",
         "question": "동아리는 어떻게 들어가?",
-        "tips": 4,
-        "icon": "topic/join-a-club"
+        "icon": "topic/join-a-club",
+        "line": "users",
+        "cards": [
+          {
+            "title": "가입 시기와 신청 방법",
+            "image": "club-01"
+          },
+          {
+            "title": "어떤 동아리가 있는지 보기",
+            "image": "club-02"
+          },
+          {
+            "title": "면접 예상 질문",
+            "image": "club-03"
+          },
+          {
+            "title": "연극 동아리 사랑방",
+            "image": "club-04"
+          }
+        ]
       }
-    ],
-    "tips": 4
+    ]
   },
   {
     "id": "career",
     "name": "취업 및 진로",
     "icon": "category/career",
-    "topics": [],
-    "tips": 1
+    "topics": [
+      {
+        "name": null,
+        "question": null,
+        "icon": "category/career",
+        "line": null,
+        "cards": [
+          {
+            "title": "학과별 취업률 보기",
+            "image": "career-01"
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "dorm",
@@ -89,17 +209,48 @@
       {
         "name": "생활관 규칙",
         "question": "뭘 하면 벌점이야?",
-        "tips": 3,
-        "icon": null
+        "icon": null,
+        "line": "clipboard-list",
+        "cards": [
+          {
+            "title": "벌점 몇 점이면 퇴사?",
+            "image": "dorm-01"
+          },
+          {
+            "title": "통금·외박 신청",
+            "image": "dorm-02"
+          },
+          {
+            "title": "남의 학생증으로 들어가면",
+            "image": "dorm-03"
+          }
+        ]
       },
       {
         "name": "생활관별 시설",
         "question": "어느 생활관이 나한테 맞아?",
-        "tips": 4,
-        "icon": null
+        "icon": null,
+        "line": "building",
+        "cards": [
+          {
+            "title": "국원생활관",
+            "image": "dorm-04"
+          },
+          {
+            "title": "대원생활관",
+            "image": "dorm-05"
+          },
+          {
+            "title": "생활관 독서실",
+            "image": "dorm-06"
+          },
+          {
+            "title": "중원생활관 휴게실",
+            "image": "dorm-07"
+          }
+        ]
       }
-    ],
-    "tips": 7
+    ]
   },
   {
     "id": "facility",
@@ -109,41 +260,176 @@
       {
         "name": "프린트·복사",
         "question": "지금 어디서 뽑아?",
-        "tips": 6,
-        "icon": "topic/print-copy"
+        "icon": "topic/print-copy",
+        "line": "printer",
+        "cards": [
+          {
+            "title": "종합강의관 1층 복사실",
+            "image": "facility-01"
+          },
+          {
+            "title": "종합강의관 무인프린터",
+            "image": "facility-02"
+          },
+          {
+            "title": "도서관 2층 정보검색 Zone",
+            "image": "facility-03"
+          },
+          {
+            "title": "인문사회관 카페 무인프린터",
+            "image": "facility-04"
+          },
+          {
+            "title": "테크노관 2층 프린터",
+            "image": "facility-05"
+          },
+          {
+            "title": "대학로 예서카피",
+            "image": "facility-06"
+          }
+        ]
       },
       {
         "name": "은행·우편·증명서",
         "question": "이 볼일은 어디서 봐?",
-        "tips": 5,
-        "icon": "topic/bank-mail-certificates"
+        "icon": "topic/bank-mail-certificates",
+        "line": "landmark",
+        "cards": [
+          {
+            "title": "종합강의관 1층에서 한 번에 끝내기",
+            "image": "facility-07"
+          },
+          {
+            "title": "택배·우편 보내기",
+            "image": "facility-08"
+          },
+          {
+            "title": "농협 은행 업무",
+            "image": "facility-09"
+          },
+          {
+            "title": "신한·국민 ATM은 대학원 앞",
+            "image": "facility-10"
+          },
+          {
+            "title": "증명서 무료로 떼기",
+            "image": "facility-11"
+          }
+        ]
       },
       {
         "name": "학식",
         "question": "오늘 학교에서 뭐 먹어?",
-        "tips": 5,
-        "icon": "topic/campus-meals"
+        "icon": "topic/campus-meals",
+        "line": "utensils",
+        "cards": [
+          {
+            "title": "학생식당",
+            "image": "facility-12"
+          },
+          {
+            "title": "교직원식당",
+            "image": "facility-13"
+          },
+          {
+            "title": "통학생도 되는 기숙사식당",
+            "image": "facility-14"
+          },
+          {
+            "title": "천 원의 아침밥",
+            "image": "facility-15"
+          },
+          {
+            "title": "오늘 학식 메뉴 보기",
+            "image": "facility-16"
+          }
+        ]
       },
       {
         "name": "교내 카페",
         "question": "지금 연 카페가 어디야?",
-        "tips": 6,
-        "icon": "topic/campus-cafe"
+        "icon": "topic/campus-cafe",
+        "line": "coffee",
+        "cards": [
+          {
+            "title": "교내 카페 운영시간 비교",
+            "image": "facility-17"
+          },
+          {
+            "title": "카페플로르 복지관점",
+            "image": "facility-18"
+          },
+          {
+            "title": "카페플로르 도서관점",
+            "image": "facility-19"
+          },
+          {
+            "title": "카페플로르 휴스퀘어관점",
+            "image": "facility-20"
+          },
+          {
+            "title": "블루포트 인문사회관점",
+            "image": "facility-21"
+          },
+          {
+            "title": "예성관리동 북카페",
+            "image": "facility-22"
+          }
+        ]
       },
       {
         "name": "교내 편의점",
         "question": "학교 안에서 간식 어디서 사?",
-        "tips": 3,
-        "icon": "topic/campus-convenience-store"
+        "icon": "topic/campus-convenience-store",
+        "line": "store",
+        "cards": [
+          {
+            "title": "24시간 여는 도서관 CU",
+            "image": "facility-23"
+          },
+          {
+            "title": "종합강의관 CU",
+            "image": "facility-24"
+          },
+          {
+            "title": "대원생활관 GS25",
+            "image": "facility-25"
+          }
+        ]
       },
       {
         "name": "빌려 쓰는 공간",
         "question": "이런 공간도 쓸 수 있어?",
-        "tips": 6,
-        "icon": "topic/borrowable-spaces"
+        "icon": "topic/borrowable-spaces",
+        "line": "armchair",
+        "cards": [
+          {
+            "title": "월 2만 원 국원피트니스클럽",
+            "image": "facility-26"
+          },
+          {
+            "title": "강의실·세미나실 빌리기",
+            "image": "facility-27"
+          },
+          {
+            "title": "SPACE-K 1인 스튜디오",
+            "image": "facility-28"
+          },
+          {
+            "title": "SPACE-K VR체험관",
+            "image": "facility-29"
+          },
+          {
+            "title": "SPACE-K 코딩아카데미센터",
+            "image": "facility-30"
+          },
+          {
+            "title": "소담스퀘어 충북",
+            "image": "facility-31"
+          }
+        ]
       }
-    ],
-    "tips": 31
+    ]
   },
   {
     "id": "life",
@@ -153,23 +439,72 @@
       {
         "name": "폰에 먼저 깔 것",
         "question": "입학하면 뭐부터 깔아?",
-        "tips": 3,
-        "icon": "topic/essential-apps"
+        "icon": "topic/essential-apps",
+        "line": "smartphone",
+        "cards": [
+          {
+            "title": "교내 와이파이 연결",
+            "image": "life-01"
+          },
+          {
+            "title": "모바일 학생증",
+            "image": "life-02"
+          },
+          {
+            "title": "페이코로 되는 것들",
+            "image": "life-03"
+          }
+        ]
       },
       {
         "name": "수업 준비",
         "question": "책이랑 자료는 어디서 구해?",
-        "tips": 4,
-        "icon": "topic/class-preparation"
+        "icon": "topic/class-preparation",
+        "line": "book-open",
+        "cards": [
+          {
+            "title": "교재 싸게 구하기",
+            "image": "life-04"
+          },
+          {
+            "title": "정문 옆 서점",
+            "image": "life-05"
+          },
+          {
+            "title": "도서관 책 빌리고 연장하기",
+            "image": "life-06"
+          },
+          {
+            "title": "도서관 사이트로 논문 보기",
+            "image": "life-07"
+          }
+        ]
       },
       {
         "name": "신입생 첫 달",
         "question": "처음 왔는데 뭐부터 알아야 해?",
-        "tips": 4,
-        "icon": "topic/freshman-first-month"
+        "icon": "topic/freshman-first-month",
+        "line": "backpack",
+        "cards": [
+          {
+            "title": "캠퍼스 한눈에 보기",
+            "image": "life-08"
+          },
+          {
+            "title": "통합정보시스템·UTRO 매일 확인",
+            "image": "life-09"
+          },
+          {
+            "title": "전화하기 전에 홈페이지 검색",
+            "image": "life-10"
+          },
+          {
+            "title": "술자리에서 무리 안 하기",
+            "image": "life-11"
+          }
+        ]
       }
-    ],
-    "tips": 11
+    ]
   },
   {
     "id": "support",
@@ -179,23 +514,60 @@
       {
         "name": "아플 때·힘들 때",
         "question": "아프거나 힘들면 어디로 가?",
-        "tips": 3,
-        "icon": "topic/wellbeing-support"
+        "icon": "topic/wellbeing-support",
+        "line": "heart-pulse",
+        "cards": [
+          {
+            "title": "보건실에서 무료로 약 받기",
+            "image": "support-01"
+          },
+          {
+            "title": "협약 병원 할인",
+            "image": "support-02"
+          },
+          {
+            "title": "무료 심리상담",
+            "image": "support-03"
+          }
+        ]
       },
       {
         "name": "무료 장비·소프트웨어",
         "question": "공짜로 쓸 수 있는 게 뭐야?",
-        "tips": 3,
-        "icon": "topic/free-equipment-software"
+        "icon": "topic/free-equipment-software",
+        "line": "laptop",
+        "cards": [
+          {
+            "title": "3D프린터·레이저커터",
+            "image": "support-04"
+          },
+          {
+            "title": "한글·V3·Office 365",
+            "image": "support-05"
+          },
+          {
+            "title": "통합정보시스템 AI 플랫폼",
+            "image": "support-06"
+          }
+        ]
       },
       {
         "name": "외국인 유학생",
         "question": "한국 생활 서류는 어떻게 해?",
-        "tips": 2,
-        "icon": "topic/international-student-support"
+        "icon": "topic/international-student-support",
+        "line": "globe",
+        "cards": [
+          {
+            "title": "통장·체크카드 만들기",
+            "image": "support-07"
+          },
+          {
+            "title": "외국인등록증·체류 연장",
+            "image": "support-08"
+          }
+        ]
       }
-    ],
-    "tips": 8
+    ]
   },
   {
     "id": "transport",
@@ -205,35 +577,132 @@
       {
         "name": "시내 나가기",
         "question": "시내 어떻게 나가?",
-        "tips": 7,
-        "icon": "topic/getting-downtown"
+        "icon": "topic/getting-downtown",
+        "line": "bus",
+        "cards": [
+          {
+            "title": "999번 버스로 시내·충주역·터미널 가기",
+            "image": "transport-01"
+          },
+          {
+            "title": "700번 타고 연수동 바로 가기",
+            "image": "transport-02"
+          },
+          {
+            "title": "교내 버스 정류장 4곳 위치",
+            "image": "transport-03"
+          },
+          {
+            "title": "999번 없을 때, 정문 경유 시내버스",
+            "image": "transport-04"
+          },
+          {
+            "title": "주말·방학에 학교에서 나가는 법",
+            "image": "transport-05"
+          },
+          {
+            "title": "1,000원 콜버스 부르기",
+            "image": "transport-06"
+          },
+          {
+            "title": "버스 시간은 카카오맵으로 보기",
+            "image": "transport-07"
+          }
+        ]
       },
       {
         "name": "셔틀·통학버스",
         "question": "학교 버스는 언제 어디서 타?",
-        "tips": 4,
-        "icon": "topic/shuttle-commuter-bus"
+        "icon": "topic/shuttle-commuter-bus",
+        "line": "bus-front",
+        "cards": [
+          {
+            "title": "충주역·터미널 무료 셔틀",
+            "image": "transport-08"
+          },
+          {
+            "title": "셔틀 타는 곳",
+            "image": "transport-09"
+          },
+          {
+            "title": "청주·이천 통학버스 PAYCO로 타기",
+            "image": "transport-10"
+          },
+          {
+            "title": "통학버스 전체 시간표",
+            "image": "transport-11"
+          }
+        ]
       },
       {
         "name": "서울·타지역 가기",
         "question": "본가나 다른 도시엔 어떻게 가?",
-        "tips": 5,
-        "icon": "topic/intercity-travel"
+        "icon": "topic/intercity-travel",
+        "line": "train-front",
+        "cards": [
+          {
+            "title": "학교 앞 정류소에서 서울·수도권 가기",
+            "image": "transport-12"
+          },
+          {
+            "title": "터미널에서 동서울 가기",
+            "image": "transport-13"
+          },
+          {
+            "title": "KTX-이음으로 판교 가기",
+            "image": "transport-14"
+          },
+          {
+            "title": "대전·청주는 주덕역이 빠르다",
+            "image": "transport-15"
+          },
+          {
+            "title": "인천공항 한 번에 가기",
+            "image": "transport-16"
+          }
+        ]
       },
       {
         "name": "택시·렌트·주차",
         "question": "차로 다닐 때 뭘 알아야 해?",
-        "tips": 3,
-        "icon": "topic/taxi-rental-parking"
+        "icon": "topic/taxi-rental-parking",
+        "line": "car",
+        "cards": [
+          {
+            "title": "학생증으로 택시 시외할증 면제받기",
+            "image": "transport-17"
+          },
+          {
+            "title": "공강에 차 렌트하기",
+            "image": "transport-18"
+          },
+          {
+            "title": "주차 자리 나는 시간",
+            "image": "transport-19"
+          }
+        ]
       },
       {
         "name": "오르막 안 걷는 지름길",
         "question": "언덕 위 건물 편하게 가는 길은?",
-        "tips": 3,
-        "icon": "topic/easy-shortcuts"
+        "icon": "topic/easy-shortcuts",
+        "line": "route",
+        "cards": [
+          {
+            "title": "ICT관 계단 없이 올라가기",
+            "image": "transport-20"
+          },
+          {
+            "title": "인문사회관은 건축관 엘리베이터로",
+            "image": "transport-21"
+          },
+          {
+            "title": "경영항공관은 하늘다리로",
+            "image": "transport-22"
+          }
+        ]
       }
-    ],
-    "tips": 22
+    ]
   },
   {
     "id": "living",
@@ -243,23 +712,84 @@
       {
         "name": "원룸 구하기",
         "question": "방은 어떻게 골라?",
-        "tips": 5,
-        "icon": "topic/find-a-studio"
+        "icon": "topic/find-a-studio",
+        "line": "house",
+        "cards": [
+          {
+            "title": "원룸 고르는 기준",
+            "image": "living-01"
+          },
+          {
+            "title": "계약 전 체크리스트",
+            "image": "living-02"
+          },
+          {
+            "title": "청년월세 지원",
+            "image": "living-03"
+          },
+          {
+            "title": "금빛원룸",
+            "image": "living-04"
+          },
+          {
+            "title": "아이파크원룸",
+            "image": "living-05"
+          }
+        ]
       },
       {
         "name": "빨래·장보기",
         "question": "빨래랑 장보기는 어디서 해?",
-        "tips": 6,
-        "icon": "topic/laundry-groceries"
+        "icon": "topic/laundry-groceries",
+        "line": "washing-machine",
+        "cards": [
+          {
+            "title": "빨래방·세탁소 모음",
+            "image": "living-06"
+          },
+          {
+            "title": "대학로 편의점 지도",
+            "image": "living-07"
+          },
+          {
+            "title": "하나로마트",
+            "image": "living-08"
+          },
+          {
+            "title": "터미널 롯데마트",
+            "image": "living-09"
+          },
+          {
+            "title": "24시간 무인 하이24",
+            "image": "living-10"
+          },
+          {
+            "title": "로켓프레시, 이제 충주도 된다",
+            "image": "living-11"
+          }
+        ]
       },
       {
         "name": "생활비 아끼기",
         "question": "생활비 어떻게 줄여?",
-        "tips": 3,
-        "icon": "topic/save-living-costs"
+        "icon": "topic/save-living-costs",
+        "line": "piggy-bank",
+        "cards": [
+          {
+            "title": "배달비 줄이기",
+            "image": "living-12"
+          },
+          {
+            "title": "충주사랑상품권 10%",
+            "image": "living-13"
+          },
+          {
+            "title": "대학로 물가와 주말 분위기",
+            "image": "living-14"
+          }
+        ]
       }
-    ],
-    "tips": 14
+    ]
   },
   {
     "id": "hidden",
@@ -269,53 +799,288 @@
       {
         "name": "공부 자리",
         "question": "어디서 공부해?",
-        "tips": 8,
-        "icon": "topic/study-spots"
+        "icon": "topic/study-spots",
+        "line": "lamp-desk",
+        "cards": [
+          {
+            "title": "도서관 3층 열람실·밤샘",
+            "image": "hidden-01"
+          },
+          {
+            "title": "1인 캐럴실",
+            "image": "hidden-02"
+          },
+          {
+            "title": "그룹스터디실",
+            "image": "hidden-03"
+          },
+          {
+            "title": "디지털정보센터",
+            "image": "hidden-04"
+          },
+          {
+            "title": "G-Square",
+            "image": "hidden-05"
+          },
+          {
+            "title": "시험기간엔 5층 강의실",
+            "image": "hidden-06"
+          },
+          {
+            "title": "올탑스터디카페",
+            "image": "hidden-07"
+          },
+          {
+            "title": "중앙도서관 전체 안내",
+            "image": "hidden-08"
+          }
+        ]
       },
       {
         "name": "공강 쉼터·실내",
         "question": "비 오는 공강엔 어디 있어?",
-        "tips": 10,
-        "icon": "topic/indoor-break-spots"
+        "icon": "topic/indoor-break-spots",
+        "line": "sofa",
+        "cards": [
+          {
+            "title": "도서관 2층 휴식 공간",
+            "image": "hidden-09"
+          },
+          {
+            "title": "도서관 DVD 감상석",
+            "image": "hidden-10"
+          },
+          {
+            "title": "인문사회관 1층 휴게실",
+            "image": "hidden-11"
+          },
+          {
+            "title": "인문사회관 소극장",
+            "image": "hidden-12"
+          },
+          {
+            "title": "종합강의관 휴게라운지",
+            "image": "hidden-13"
+          },
+          {
+            "title": "학생회관 3·4층 로비",
+            "image": "hidden-14"
+          },
+          {
+            "title": "휴스퀘어관",
+            "image": "hidden-15"
+          },
+          {
+            "title": "대학 라운지",
+            "image": "hidden-16"
+          },
+          {
+            "title": "대학본부 3층 전시공간",
+            "image": "hidden-17"
+          },
+          {
+            "title": "국원쉼터",
+            "image": "hidden-18"
+          }
+        ]
       },
       {
         "name": "공강 쉼터·야외",
         "question": "날 좋은 공강엔 어디 있어?",
-        "tips": 5,
-        "icon": "topic/outdoor-break-spots"
+        "icon": "topic/outdoor-break-spots",
+        "line": "trees",
+        "cards": [
+          {
+            "title": "국원노천극장",
+            "image": "hidden-19"
+          },
+          {
+            "title": "대학본부 앞 잔디광장",
+            "image": "hidden-20"
+          },
+          {
+            "title": "ICT관 가는 길 쉼터",
+            "image": "hidden-21"
+          },
+          {
+            "title": "인문사회관 옥상",
+            "image": "hidden-22"
+          },
+          {
+            "title": "IT관 앞 흡연장",
+            "image": "hidden-23"
+          }
+        ]
       },
       {
         "name": "교내 산책길",
         "question": "학교 안에서 어디 걸어?",
-        "tips": 5,
-        "icon": "topic/campus-walking-paths"
+        "icon": "topic/campus-walking-paths",
+        "line": "footprints",
+        "cards": [
+          {
+            "title": "교통대 둘레길",
+            "image": "hidden-24"
+          },
+          {
+            "title": "대원생활관 뒷길",
+            "image": "hidden-25"
+          },
+          {
+            "title": "대학본부 뒤 산책길",
+            "image": "hidden-26"
+          },
+          {
+            "title": "인문사회관 옆 숲길",
+            "image": "hidden-27"
+          },
+          {
+            "title": "ICT관 뒤 숲길과 고가길",
+            "image": "hidden-28"
+          }
+        ]
       },
       {
         "name": "벚꽃 명당",
         "question": "벚꽃은 어디서 봐?",
-        "tips": 4,
-        "icon": "topic/cherry-blossom-spots"
+        "icon": "topic/cherry-blossom-spots",
+        "line": "flower",
+        "cards": [
+          {
+            "title": "건설환경관 앞 벚꽃길",
+            "image": "hidden-29"
+          },
+          {
+            "title": "인문사회관 벚꽃길",
+            "image": "hidden-30"
+          },
+          {
+            "title": "교내 벚꽃길",
+            "image": "hidden-31"
+          },
+          {
+            "title": "하방마을 벚꽃길",
+            "image": "hidden-32"
+          }
+        ]
       },
       {
         "name": "사진·동물 스팟",
         "question": "사진 찍을 만한 데 있어?",
-        "tips": 5,
-        "icon": "topic/photo-animal-spots"
+        "icon": "topic/photo-animal-spots",
+        "line": "camera",
+        "cards": [
+          {
+            "title": "사진 찍기 좋은 곳",
+            "image": "hidden-33"
+          },
+          {
+            "title": "교내 야경",
+            "image": "hidden-34"
+          },
+          {
+            "title": "검단리 충주 야경",
+            "image": "hidden-35"
+          },
+          {
+            "title": "청설모 나무",
+            "image": "hidden-36"
+          },
+          {
+            "title": "고양이 출몰지",
+            "image": "hidden-37"
+          }
+        ]
       },
       {
         "name": "러닝·산책 코스",
         "question": "어디서 뛰어?",
-        "tips": 9,
-        "icon": "topic/running-walking-routes"
+        "icon": "topic/running-walking-routes",
+        "line": "timer",
+        "cards": [
+          {
+            "title": "대운동장 트랙",
+            "image": "hidden-38"
+          },
+          {
+            "title": "창동리 러닝코스",
+            "image": "hidden-39"
+          },
+          {
+            "title": "달천 러닝코스",
+            "image": "hidden-40"
+          },
+          {
+            "title": "요도천변길",
+            "image": "hidden-41"
+          },
+          {
+            "title": "단월동 하천길",
+            "image": "hidden-42"
+          },
+          {
+            "title": "종합운동장 보조경기장",
+            "image": "hidden-43"
+          },
+          {
+            "title": "철도 뒤편 산책로",
+            "image": "hidden-44"
+          },
+          {
+            "title": "원룸촌 뒤 산책길",
+            "image": "hidden-45"
+          },
+          {
+            "title": "검단리 산책로",
+            "image": "hidden-46"
+          }
+        ]
       },
       {
         "name": "충주 나들이",
         "question": "주말에 충주에서 어디 가?",
-        "tips": 9,
-        "icon": "topic/chungju-outings"
+        "icon": "topic/chungju-outings",
+        "line": "mountain",
+        "cards": [
+          {
+            "title": "호암지",
+            "image": "hidden-47"
+          },
+          {
+            "title": "중앙탑·칠층석탑",
+            "image": "hidden-48"
+          },
+          {
+            "title": "탄금호 무지개길",
+            "image": "hidden-49"
+          },
+          {
+            "title": "탄금대교",
+            "image": "hidden-50"
+          },
+          {
+            "title": "수주팔봉",
+            "image": "hidden-51"
+          },
+          {
+            "title": "호수가 아름다운 전망대",
+            "image": "hidden-52"
+          },
+          {
+            "title": "악어봉",
+            "image": "hidden-53"
+          },
+          {
+            "title": "캠핑808 드라이브",
+            "image": "hidden-54"
+          },
+          {
+            "title": "칠금동 낚시 스팟",
+            "image": "hidden-55"
+          }
+        ]
       }
-    ],
-    "tips": 55
+    ]
   },
   {
     "id": "food",
@@ -325,16 +1090,63 @@
       {
         "name": "대학로에서 놀기",
         "question": "수업 끝나고 어디서 놀아?",
-        "tips": 5,
-        "icon": "topic/university-street-fun"
+        "icon": "topic/university-street-fun",
+        "line": "beer",
+        "cards": [
+          {
+            "title": "대학로 술집 모음",
+            "image": "food-01"
+          },
+          {
+            "title": "또래오래 소주 서비스",
+            "image": "food-02"
+          },
+          {
+            "title": "코인노래방 비교",
+            "image": "food-03"
+          },
+          {
+            "title": "PC방 모음",
+            "image": "food-04"
+          },
+          {
+            "title": "학교 근처 카페",
+            "image": "food-05"
+          }
+        ]
       },
       {
         "name": "충주 시내에서 놀기",
         "question": "시내 나가면 뭐 하고 놀아?",
-        "tips": 6,
-        "icon": "topic/downtown-chungju-fun"
+        "icon": "topic/downtown-chungju-fun",
+        "line": "popcorn",
+        "cards": [
+          {
+            "title": "충주 번화가 지도",
+            "image": "food-06"
+          },
+          {
+            "title": "리클라이너 영화관 고르기",
+            "image": "food-07"
+          },
+          {
+            "title": "모다아울렛에서 영화·쇼핑",
+            "image": "food-08"
+          },
+          {
+            "title": "한스타워 볼링장",
+            "image": "food-09"
+          },
+          {
+            "title": "고사양 PC방 본PC",
+            "image": "food-10"
+          },
+          {
+            "title": "시내 카페·빵집",
+            "image": "food-11"
+          }
+        ]
       }
-    ],
-    "tips": 11
+    ]
   }
 ]
