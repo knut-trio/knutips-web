@@ -143,10 +143,8 @@ public class SearchService {
 		}
 
 		SearchResult toResult(double score) {
-			boolean targetUnknown = labels != null && labels.statuses().isEmpty() && labels.grades().isEmpty()
-					&& labels.departments().isEmpty();
-			return new SearchResult(type, id, title, url, labels == null ? null : labels.deadline(), targetUnknown,
-					score);
+			return new SearchResult(type, id, title, url, labels == null ? null : labels.deadline(),
+					labels != null && labels.targetUnknown(), score);
 		}
 
 	}

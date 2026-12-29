@@ -1,14 +1,14 @@
 // 챗봇 화면: 모아 둔 꿀팁과 학교 공지에서 찾아 답한다. 답은 백엔드가 만든다.
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link } from 'react-router';
-import { Outside } from '../components/Outside';
 import { PageBar } from '../components/PageBar';
 import { LineIcon, Svg } from '../components/icons';
 import { MAX_QUESTION, ask, readStudent, useTurns, writeStudent } from '../lib/chat';
-import type { Answer, Source, Student, Turn } from '../lib/chat';
-import { asset, tipUrl } from '../lib/links';
+import type { Answer, Student, Turn } from '../lib/chat';
+import { asset } from '../lib/links';
 import { usePage } from '../lib/page';
+import { Picks } from './Picks';
+import { SourceLink } from './SourceLink';
 
 const STATUSES = { ENROLLED: '재학생', ON_LEAVE: '휴학생', RETURNING: '복학생', NEW: '신입생·편입생', GRADUATING: '졸업예정자' };
 const EXAMPLES = ['지금 신청할 수 있는 장학금 알려줘', '복수전공 언제까지 신청해?', '밤새 공부할 곳 있어?', '충주역까지 어떻게 가?'];
@@ -57,13 +57,12 @@ function StudentForm({ student, onDone }: { student: Student | null; onDone: (st
   );
 }
 
-function StudentInfo() {
-  const [student, setStudent] = useState(readStudent);
+function StudentInfo({ student, onChange }: { student: Student | null; onChange: (student: Student) => void }) {
   const [editing, setEditing] = useState(student === null);
 
   function done(next: Student) {
     writeStudent(next);
-    setStudent(next);
+    onChange(next);
     setEditing(false);
   }
 
@@ -75,20 +74,6 @@ function StudentInfo() {
       <button type="button" onClick={() => setEditing(true)}>{text ? '바꾸기' : '내 정보 넣기'}</button>
     </p>
   );
-}
-
-function deadlineText(date: string) {
-  const [year, month, day] = date.split('-').map(Number);
-  return `${year}년 ${month}월 ${day}일 마감`;
-}
-
-function SourceLink({ source }: { source: Source }) {
-  const text = (
-    <span>{source.title}<small>{source.type === 'TIP' ? '꿀팁' : '학교 공지 원문'}{source.deadline && ` · ${deadlineText(source.deadline)}`}</small></span>
-  );
-  return source.url
-    ? <Outside href={source.url}><LineIcon name="external-link" />{text}</Outside>
-    : <Link to={tipUrl(source.id)}><LineIcon name="lightbulb" />{text}</Link>;
 }
 
 const Reply = ({ answer }: { answer: Answer }) => (
@@ -124,6 +109,7 @@ function TurnView({ turn: { id, question, answer }, waiting }: { turn: Turn; wai
 
 export function Chat() {
   const turns = useTurns();
+  const [student, setStudent] = useState(readStudent);
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLDivElement>(null);
   const waiting = turns.some((turn) => !turn.answer);
@@ -155,7 +141,8 @@ export function Chat() {
             <p>모아 둔 꿀팁과 학교 공지에서 찾아 답해요.</p>
           </div>
         </div>
-        <StudentInfo />
+        <StudentInfo student={student} onChange={setStudent} />
+        {turns.length === 0 && <Picks student={student} />}
         {turns.length === 0 && (
           <ul className="examples" aria-label="예시 질문">
             {EXAMPLES.map((example) => <li key={example}><button type="button" onClick={() => ask(example)}>{example}</button></li>)}

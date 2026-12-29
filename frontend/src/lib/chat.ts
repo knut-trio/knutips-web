@@ -9,7 +9,7 @@ export const MAX_QUESTION = 200;
 const TIMEOUT = 180_000;
 
 export type Student = { status?: string; grade?: number; department?: string };
-export type Source = { type: 'TIP' | 'NOTICE'; id: string; title: string; url: string | null; deadline: string | null };
+export type Source = { type: 'TIP' | 'NOTICE'; id: string; title: string; url: string | null; deadline: string | null; targetUnknown: boolean };
 export type Answer = { status: 'ANSWERED' | 'LINKS_ONLY' | 'NOT_FOUND'; answer: string; sources: Source[] };
 // answer 가 없으면 기다리는 중이다
 export type Turn = { id: number; question: string; answer?: Answer | 'failed' };
@@ -55,6 +55,18 @@ function snapshot() {
 }
 
 export const useTurns = () => useSyncExternalStore(subscribe, snapshot);
+
+// 묻지 않아도 보여 줄 공지. 마감이 남았고 이 학생에게 해당하는 것만 온다.
+export async function readPicks(student: Student | null): Promise<Source[]> {
+  if (!chatReady) return [];
+  const response = await fetch('/api/picks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(student ?? {}),
+  });
+  if (!response.ok) throw new Error(`picks ${response.status}`);
+  return response.json();
+}
 
 export async function ask(question: string, retry?: number) {
   const id = retry ?? ++lastId;
