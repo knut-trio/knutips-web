@@ -31,11 +31,35 @@
   .intro, .revealing { height: 100dvh; grid-template-rows: minmax(0, 1fr); overflow: hidden; }
   .intro .welcome-content { transform: translateY(calc(50% - .5em)); }
   .intro :is(header p, section) { opacity: 0; }
-  .peek { position: absolute; left: 50%; bottom: 0; width: min(52vw, 30svh, 264px); translate: -50% 16%; transform: translateY(105%); }
-  .revealing .peek { transform: translateY(0); }
+  .peek { position: absolute; left: 50%; bottom: 0; width: min(52vw, 30svh, 264px); transform: translate(-50%, 105%); }
+  .revealing .peek { transform: translate(-50%, 8%); }
   .leaving { opacity: 0; }
+  .journey { padding: 0; }
+  .journey video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  @media (max-aspect-ratio: 9/16) {
+    .journey video { object-fit: cover; }
+  }
+  .journey-actions {
+    position: absolute;
+    top: max(var(--space-4), env(safe-area-inset-top));
+    width: min(100% - 32px, 56.25dvh - 32px);
+    display: flex;
+    justify-content: space-between;
+  }
+  .journey-actions button {
+    min-height: 44px;
+    padding: 0 var(--space-5);
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--knut-burgundy) 80%, transparent);
+    font-weight: 700;
+    font-size: var(--text-sm);
+  }
 
   @media (prefers-reduced-motion: no-preference) {
+    .journey video { transition: opacity .4s ease-in-out; }
+    @starting-style {
+      .journey video { opacity: 0; }
+    }
     /* 올라오는 0.5초 뒤 1초 동안 로고와 누티를 그대로 보여 줘요. */
     .revealing .peek { transition: transform .5s ease-in-out, opacity .3s ease-in-out 1.5s; opacity: 0; }
     .revealing .welcome-content { transition: transform .65s ease-in-out 1.5s; }

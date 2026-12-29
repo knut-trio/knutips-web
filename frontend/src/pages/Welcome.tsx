@@ -7,6 +7,7 @@ import { usePage } from '../lib/page';
 import { browseAsGuest, readIds, setAccount } from '../lib/profile';
 import type { Account } from '../lib/profile';
 import { toast } from '../lib/toast';
+import { Journey } from './Journey';
 
 function GoogleLogin({ onLogin }: { onLogin: (account: Account) => void }) {
   const button = useRef<HTMLDivElement>(null);
@@ -45,7 +46,7 @@ function GoogleLogin({ onLogin }: { onLogin: (account: Account) => void }) {
 }
 
 const introKey = 'knutips.introSeen';
-type Phase = 'intro' | 'revealing' | 'login' | 'leaving';
+type Phase = 'intro' | 'revealing' | 'login' | 'journey' | 'leaving';
 
 export function Welcome() {
   const [phase, setPhase] = useState<Phase>(() => sessionStorage.getItem(introKey) ? 'login' : 'intro');
@@ -73,17 +74,24 @@ export function Welcome() {
       navigate(pathname, { replace: true });
       return;
     }
-    setPhase('leaving');
+    void Promise.allSettled([load('categories'), load('interests')]);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      navigate('/profile.html', { replace: true });
+      return;
+    }
+    setPhase('journey');
   }, [navigate, pathname]);
 
+  const finish = useCallback(() => setPhase('leaving'), []);
   useEffect(() => {
     if (phase !== 'leaving') return;
-    // 로그인 화면이 사라지는 동안 다음 화면의 데이터를 미리 받아요.
-    void Promise.allSettled([load('categories'), load('interests')]);
-    const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
-    const timer = window.setTimeout(() => navigate('/profile.html', { replace: true }), delay);
+    const timer = window.setTimeout(() => navigate('/profile.html', { replace: true }), 500);
     return () => window.clearTimeout(timer);
   }, [phase, navigate]);
+
+  if (phase === 'journey' || phase === 'leaving') {
+    return <Journey leaving={phase === 'leaving'} onDone={finish} />;
+  }
 
   return (
     <main className={`welcome ${phase}`}>

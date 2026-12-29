@@ -72,7 +72,8 @@ test('휴대폰과 PC에서 어두운 화면도 가로로 넘치지 않는다', 
 });
 
 // 테스트용 키로 서명하고 공개 키 요청도 가로챈다. 실제 Google 계정이나 토큰을 쓰지 않는다.
-test('구글 로그인 검증과 로그아웃, 계정별 관심사와 찜 분리', async ({ page }) => {
+test('구글 로그인 검증과 열차 여행, 로그아웃, 계정별 관심사와 찜 분리', async ({ page, isMobile }) => {
+  test.setTimeout(60000);
   test.skip(!process.env.VITE_GOOGLE_CLIENT_ID, '구글 클라이언트 ID를 지정한 테스트 빌드에서 실행');
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -107,7 +108,23 @@ test('구글 로그인 검증과 로그아웃, 계정별 관심사와 찜 분리
   await login('오류');
   await expect(page.getByRole('status')).toContainText('구글 계정을 확인하지 못했어요');
   await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.locator('video')).toHaveCount(0);
   await login('A');
+  const train = page.locator('.journey video');
+  await expect(train).toBeVisible();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(train).toHaveJSProperty('muted', true);
+  await expect.poll(() => train.evaluate((player) => player.currentTime)).toBeGreaterThan(0);
+  expect(await train.evaluate((player) => player.duration)).toBeCloseTo(10, 1);
+  expect(await train.evaluate((player) => player.videoWidth / player.videoHeight)).toBeCloseTo(9 / 16);
+  await page.getByRole('button', { name: '소리 켜기' }).click();
+  await expect(train).toHaveJSProperty('muted', false);
+  await page.getByRole('button', { name: '소리 끄기' }).click();
+  if (isMobile) {
+    await train.evaluate((player) => new Promise((resolve) => player.addEventListener('ended', () => resolve(), { once: true })));
+  } else {
+    await page.getByRole('button', { name: '건너뛰기' }).click();
+  }
   await expect(page.locator('.welcome.leaving')).toHaveCSS('transition-duration', '0.5s');
   await expect(page.locator('.first-interests')).toHaveCSS('transition-duration', '0.5s');
   await expect(page.getByRole('heading', { name: '무엇이 궁금하세요?' })).toBeVisible();
@@ -128,6 +145,7 @@ test('구글 로그인 검증과 로그아웃, 계정별 관심사와 찜 분리
   await expect(page.locator('.bookmarks a')).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await login('B');
+  await expect(page.locator('video')).toHaveCount(0);
   await expect(page.locator('.first-interests')).toHaveCSS('transition-duration', '0s');
   await expect(page.getByText('테스트B님, 반가워요!')).toBeVisible();
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0);
@@ -136,7 +154,9 @@ test('구글 로그인 검증과 로그아웃, 계정별 관심사와 찜 분리
   await expect(page.getByRole('heading', { name: '테스트B님의 프로필' })).toBeVisible();
   await expect(page.locator('.bookmarks a')).toHaveCount(0);
   await logout();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await login('A');
   await expect(page.locator('.chosen li')).toHaveText(['장학금']);
+  await expect(page.locator('video')).toHaveCount(0);
   await expect(page.locator('.bookmarks a')).toHaveText(['종합강의관 1층 복사실']);
 });
