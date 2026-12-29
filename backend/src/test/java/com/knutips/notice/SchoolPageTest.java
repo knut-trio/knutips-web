@@ -36,7 +36,7 @@ class SchoolPageTest {
 	@Test
 	void 본문은_줄을_살리고_빈_줄은_뺀다() throws Exception {
 		assertThat(SchoolPage.readNotice(page("article.html"), NoticeBoard.ACADEMIC, 101).getContent())
-			.isEqualTo("1. 신청 기간\n2. 대상\n4학년\n학점 130\n평점 4.0");
+			.isEqualTo("1. 신청 기간: 2027. 1. 25. ~ 2. 5.\n2. 신청 대상\n4학년 재학생\n학점 130\n평점 4.0");
 	}
 
 	@Test
