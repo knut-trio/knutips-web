@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 // 디데이와 배너는 날짜에 따라 바뀌므로 오늘을 고정한다
 test.beforeEach(async ({ page }) => {
