@@ -1,3 +1,4 @@
+# 학교 컴퓨터에서 쓴다. 바깥에는 화면(8080)만 열고, 서버·DB·AI 는 안에서만 서로 부른다
 name: knutips
 services:
   web:
@@ -5,3 +6,49 @@ services:
     restart: unless-stopped
     ports:
       - "8080:80"
+
+  server:
+    image: ghcr.io/knut-trio/knutips-web:backend
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:mysql://db:3306/knutips
+      DB_USERNAME: knutips
+      DB_PASSWORD: ${DB_PASSWORD:?install.sh 가 만드는 .env 에 있어요}
+      OLLAMA_URL: http://ollama:11434
+      CHAT_MODEL: qwen3.6:27b
+      # 학교 전산 담당자에게 확인하기 전에는 공지를 저절로 모으지 않는다
+      NOTICE_CRON: "-"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: knutips
+      MYSQL_USER: knutips
+      # DB 를 처음 만들 때만 쓰인다. 나중에 .env 만 바꾸면 서버가 DB 에 들어가지 못한다
+      MYSQL_PASSWORD: ${DB_PASSWORD:?install.sh 가 만드는 .env 에 있어요}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 2s
+      retries: 60
+
+  ollama:
+    image: ollama/ollama:0.40.26
+    restart: unless-stopped
+    gpus: all
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  db:
+  ollama:

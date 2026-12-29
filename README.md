@@ -47,7 +47,7 @@ docker compose up -d --build
 
 끌 때는 `docker compose down`을 실행해요.
 
-챗봇 화면(http://localhost:5180/chat.html)은 `/api`로 보낸 질문을 8081로 넘겨요. 학교 서버에 백엔드를 올리기 전까지, 배포된 앱에서는 챗봇이 "준비 중"으로 나와요. 백엔드를 올린 뒤 `.github/workflows/deploy.yml`과 `frontend/Dockerfile`의 `VITE_CHAT` 줄을 지우고, `/api`를 백엔드로 잇는 설정을 넣으면 켜져요.
+챗봇 화면(http://localhost:5180/chat.html)은 `/api`로 보낸 질문을 8081로 넘겨요. 학교 서버에서도 화면이 `/api`를 백엔드로 넘겨요(`frontend/nginx.conf`). 앱 주소(GitHub Pages)에는 백엔드가 없어서 챗봇이 "준비 중"으로 나와요.
 
 학교 공지는 저절로 모으지 않아서 처음에는 목록이 비어 있어요. 켜면서 한 번 모으려면 `NOTICE_COLLECT_ON_START=true docker compose up -d --build`로 켜요. 게시판마다 첫 쪽만 1초 간격으로 읽고, 1분쯤 걸려요. 이미 저장한 글은 다시 열지 않아서, 학교가 나중에 고친 내용은 반영되지 않아요.
 
@@ -129,7 +129,9 @@ docker compose up -d db
 
 `main`에 합치면 GitHub가 테스트하고 Docker 이미지를 만들어요. 학교 컴퓨터는 1분마다 새 이미지를 확인하고 받아서 다시 켜요.
 
-학교 컴퓨터에서 처음 한 번만 실행해요. Docker가 있어야 해요.
+화면, 백엔드, DB, AI가 함께 켜져요. 바깥에는 화면(8080)만 열려요. DB와 AI 버전은 저절로 바뀌지 않아요.
+
+학교 컴퓨터에서 처음 한 번만 실행해요. Docker와 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)(Docker가 그래픽카드를 쓰게 해 주는 도구)이 있어야 해요. AI 모델을 18GB쯤 받아서 처음에는 오래 걸려요.
 
 ```bash
 git clone https://github.com/knut-trio/knutips-web.git
@@ -138,6 +140,10 @@ sudo ./deploy/install.sh
 ```
 
 http://localhost:8080 을 열면 돼요. `deploy/`를 고쳤을 때는 `git pull` 뒤에 `install.sh`를 다시 실행해요.
+
+- DB 비밀번호는 `install.sh`가 만들어서 `/opt/knutips/.env`에 넣어요. 이 파일을 지우면 서버가 DB에 들어가지 못해요. GitHub에 올리지 않아요.
+- 학교 공지는 저절로 모으지 않아요. 학교 전산 담당자에게 확인한 뒤 `deploy/compose.yaml`의 `NOTICE_CRON`에 시각을 적어요. 예: `"0 0 8,18 * * *"`(매일 8시와 18시)
+- 문제가 생기면 `cd /opt/knutips` 뒤에 `sudo docker compose ps`와 `sudo docker compose logs server`를 봐요.
 
 ## 함께 작업하기
 
