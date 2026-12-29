@@ -5,36 +5,55 @@
 - 앱: https://knut-trio.github.io/knutips-web/
 - 디자인 시스템: https://knut-trio.github.io/knutips-web/design-system/ (쓰는 법: [docs/design-system.md](docs/design-system.md))
 
+## 기술
+
+React + TypeScript + Vite로 만들어요. 백엔드와 DB는 나중에 `backend/`에 넣을 예정이에요.
+
 ## 내 컴퓨터에서 열기
 
+Node.js 22.22 이상이 필요해요.
+
 ```bash
+cd frontend
 npm install
 npm start
 ```
 
-http://localhost:5180 을 열면 돼요. 빌드 과정은 없어요. 파일을 고치고 새로고침하면 바로 보여요.
+http://localhost:5180 을 열면 돼요. 파일을 고치면 화면이 바로 바뀌어요.
+
+| 명령 | 하는 일 |
+|---|---|
+| `npm start` | 개발용 서버를 켜요 |
+| `npm test` | 빌드한 뒤 휴대폰·PC 크기로 화면을 시험해요 (`npm start`는 끄고 돌려요) |
+| `npm run build` | 타입을 검사하고 배포용 파일을 `dist/`에 만들어요 |
 
 ## 폴더
 
+아래 위치는 모두 `frontend/` 안이에요.
+
 | 위치 | 내용 |
 |---|---|
-| `public/css/tokens.css` | 색·글자·간격 기준. 값은 여기서만 바꿔요 |
-| `public/css/components.css` | 여러 화면에서 함께 쓰는 부품 |
-| `docs/design-system.md` | 디자인 시스템 쓰는 법. 화면을 만들기 전에 읽어요 |
-| `public/js/common.js` | 모든 화면이 함께 쓰는 메뉴·안내·어두운 화면 |
-| `public/index.html`, `css/home.css`, `js/home.js` | 홈 화면 |
-| `public/category.html`, `css/category.css`, `js/category.js` | 분류 화면 (`category.html?id=facility`) |
-| `public/tip.html`, `css/tip.css`, `js/tip.js` | 상세 화면 (`tip.html?id=facility-01`) |
-| `public/data/` | 화면에 나오는 내용 (분류, 바로가기, 일정, 공지, 배너) |
+| `src/main.tsx` | 주소마다 어떤 화면을 보여 줄지 정해요 |
+| `src/pages/` | 화면. `Home`(홈), `Category`(분류), `Tip`(상세)과 화면마다 CSS가 있어요 |
+| `src/components/` | 여러 화면이 함께 쓰는 부품 (메뉴, 상단 바, 카드, 아이콘, 안내) |
+| `src/lib/` | 함께 쓰는 기능 (내용 읽기, 저장, 안내 띄우기, 보던 자리 되살리기) |
+| `src/styles/tokens.css` | 색·글자·간격 기준. 값은 여기서만 바꿔요 |
+| `src/styles/components.css` | 여러 화면에서 함께 쓰는 부품의 모양 |
+| `design-system/` | 디자인 시스템 페이지 |
+| `public/data/` | 화면에 나오는 내용 (분류, 꿀팁, 바로가기, 일정, 공지, 배너) |
 | `public/assets/icons/category` | 대분류 아이콘 |
 | `public/assets/icons/topic` | 소분류 그림 아이콘 |
-| `public/assets/icons/line` | 소분류 제목 옆 선 아이콘 ([Lucide](https://lucide.dev), ISC 라이선스) |
+| `public/assets/icons/line` | 선 아이콘 ([Lucide](https://lucide.dev), ISC 라이선스) |
 | `public/assets/cards` | 꿀팁 카드 그림 (360×420) |
 | `tests/` | 화면 테스트 |
 
+화면을 만들기 전에 [docs/design-system.md](docs/design-system.md)를 읽어요.
+
 ## 내용 바꾸기
 
-- 꿀팁: `categories.json`에 대분류 → 소분류(`topics`) → 카드(`cards`) 순서로 들어 있어요. 카드의 `image`는 `assets/cards`의 파일 이름이면서 상세 내용의 이름이에요. 화면의 개수는 저절로 세요.
+`frontend/public/data/`에 있어요.
+
+- 꿀팁: `categories.json`에 대분류 → 소분류(`topics`) → 카드(`cards`) 순서로 들어 있어요. 카드의 `image`는 `public/assets/cards`의 파일 이름이면서 상세 내용의 이름이에요. 화면의 개수는 저절로 세요.
 - 상세 내용: `tips.json`에서 카드 이름(예: `facility-01`)을 찾아 고쳐요. `content`(내용)는 꼭 있어야 하고, 나머지는 있을 때만 화면에 나와요. 고친 날을 `checked`에 적어요. 아직 모르는 건 지어내지 말고 `caution`에 적어요.
 - 일정: `schedule.json`에 날짜 순서대로 넣어요. 지난 일정은 저절로 사라져요.
 - 배너: `banners.json`에 넣어요. `until` 날짜가 지나면 사라져요.
@@ -43,7 +62,7 @@ http://localhost:5180 을 열면 돼요. 빌드 과정은 없어요. 파일을 �
 
 ## 함께 작업하기
 
-1. `main`에서 브랜치를 만들어요. (예: `feat/tip-list`)
-2. 고친 뒤 `npm test`를 돌려요.
+1. `main`에서 브랜치를 만들어요. (예: `feature/search`)
+2. 고친 뒤 `frontend/`에서 `npm test`를 돌려요.
 3. PR을 올리고 팀원이 확인하면 `main`에 합쳐요.
 4. `main`에 합치면 테스트를 거쳐 앱 주소에 자동으로 올라가요.
