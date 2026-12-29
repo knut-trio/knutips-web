@@ -7,7 +7,7 @@
 
 ## 기술
 
-React + TypeScript + Vite로 만들어요. 백엔드와 DB는 나중에 `backend/`에 넣을 예정이에요.
+화면(`frontend/`)은 React + TypeScript + Vite로, 백엔드(`backend/`)는 Spring Boot + MySQL로 만들어요. 화면은 아직 백엔드를 쓰지 않아서, 화면만 고칠 때는 백엔드를 켜지 않아도 돼요.
 
 ## 내 컴퓨터에서 열기
 
@@ -27,9 +27,39 @@ http://localhost:5180 을 열면 돼요. 파일을 고치면 화면이 바로 �
 | `npm test` | 빌드한 뒤 휴대폰·PC 크기로 화면을 시험해요 (`npm start`는 끄고 돌려요) |
 | `npm run build` | 타입을 검사하고 배포용 파일을 `dist/`에 만들어요 |
 
+## 백엔드 켜기
+
+Docker만 있으면 서버와 DB가 함께 켜져요.
+
+```bash
+cd backend
+docker compose up -d --build
+```
+
+| 주소 | 내용 |
+|---|---|
+| http://localhost:8081/api/tips | 꿀팁 목록 |
+| http://localhost:8081/api/tips/facility-01 | 꿀팁 하나의 상세 내용. 없으면 404예요 |
+
+끌 때는 `docker compose down`을 실행해요.
+
+코드를 고치면서 볼 때는 Java 21이 필요해요. DB만 Docker로 켜고 서버는 직접 실행해요.
+
+```bash
+docker compose up -d db
+./gradlew bootRun
+```
+
+`./gradlew test`는 시험용 MySQL을 따로 켜서 시험해요. Docker가 켜져 있어야 해요.
+
+| 위치 (`backend/` 안) | 내용 |
+|---|---|
+| `src/main/java/com/knutips/tip/` | 꿀팁 넣기(`TipImporter`)와 조회 주소(`TipController`) |
+| `src/main/resources/db/migration/` | DB 표를 만드는 파일. 이미 합친 파일은 고치지 말고 `V2__`처럼 새로 만들어요 |
+
 ## 폴더
 
-아래 위치는 모두 `frontend/` 안이에요.
+화면 코드의 위치예요. 모두 `frontend/` 안이에요.
 
 | 위치 | 내용 |
 |---|---|
@@ -52,7 +82,7 @@ http://localhost:5180 을 열면 돼요. 파일을 고치면 화면이 바로 �
 
 ## 내용 바꾸기
 
-`frontend/public/data/`에 있어요.
+`frontend/public/data/`에 있어요. 꿀팁은 백엔드도 이 파일을 읽어서, 여기만 고치면 서버를 다시 만들 때 DB에도 들어가요.
 
 - 꿀팁: `categories.json`에 대분류 → 소분류(`topics`) → 카드(`cards`) 순서로 들어 있어요. 카드의 `image`는 `public/assets/cards`의 파일 이름이면서 상세 내용의 이름이에요. 화면의 개수는 저절로 세요.
 - 상세 내용: `tips.json`에서 카드 이름(예: `facility-01`)을 찾아 고쳐요. `content`(내용)는 꼭 있어야 하고, 나머지는 있을 때만 화면에 나와요. 고친 날을 `checked`에 적어요. 아직 모르는 건 지어내지 말고 `caution`에 적어요.
@@ -80,6 +110,6 @@ http://localhost:8080 을 열면 돼요. `deploy/`를 고쳤을 때는 `git pull
 ## 함께 작업하기
 
 1. `main`에서 브랜치를 만들어요. (예: `feature/search`)
-2. 고친 뒤 `frontend/`에서 `npm test`를 돌려요.
+2. 고친 뒤 `frontend/`에서 `npm test`를 돌려요. 백엔드를 고쳤으면 `backend/`에서 `./gradlew test`를 돌려요.
 3. PR을 올리고 팀원이 확인하면 `main`에 합쳐요.
 4. `main`에 합치면 테스트를 거쳐 앱 주소에 자동으로 올라가요.

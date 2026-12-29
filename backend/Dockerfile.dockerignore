@@ -1,0 +1,7 @@
+*
+!backend/gradlew
+!backend/build.gradle
+!backend/settings.gradle
+!backend/gradle
+!backend/src
+!frontend/public/data
