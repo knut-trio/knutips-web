@@ -42,6 +42,7 @@ docker compose up -d --build
 | http://localhost:8081/api/tips/facility-01 | 꿀팁 하나의 상세 내용. 없으면 404예요 |
 | http://localhost:8081/api/notices | 모아 둔 학교 공지 중 최근 100개. `?board=ACADEMIC`(학사), `SCHOLARSHIP`(장학), `GENERAL`(일반)로 골라요. `labels`에 마감일과 대상(학생 상태, 학년, 학과)이 있어요 |
 | http://localhost:8081/api/search | 질문과 뜻이 가까운 꿀팁과 공지를 5개까지 찾아요. 주소창에서는 안 되고 아래처럼 보내요 |
+| http://localhost:8081/api/picks | 묻지 않아도 먼저 보여 줄 공지 3개. 마감이 남고 학생에게 해당하는 것만, 마감이 가까운 순서로 줘요. 대상을 읽지 못한 공지는 뒤에 와요. 학생 정보만 보내고(없으면 `{}`) AI는 쓰지 않아요 |
 | http://localhost:8081/api/chat | 찾은 자료만 보고 답해요. 보내는 방법은 찾기와 같아요 |
 
 끌 때는 `docker compose down`을 실행해요.
@@ -83,7 +84,7 @@ docker compose up -d db
 |---|---|
 | `src/main/java/com/knutips/tip/` | 꿀팁 넣기(`TipImporter`)와 조회 주소(`TipController`) |
 | `src/main/java/com/knutips/notice/` | 학교 공지 모으기(`NoticeCollector`), 학교 화면 읽기(`SchoolPage`), 본문에서 이름표 읽기(`NoticeLabels`), 조회 주소(`NoticeController`) |
-| `src/main/java/com/knutips/search/` | 대상이 아닌 공지 거르기(`Student`), 뜻이 가까운 자료 찾기(`SearchService`) |
+| `src/main/java/com/knutips/search/` | 대상이 아닌 공지 거르기(`Student`), 뜻이 가까운 자료 찾기(`SearchService`), 먼저 보여 줄 공지 고르기(`PickController`) |
 | `src/main/java/com/knutips/chat/` | 자료로 답하기(`ChatService`), 답의 날짜·숫자 확인(`AnswerChecker`) |
 | `src/main/java/com/knutips/ai/` | AI 부르기(`OllamaClient`) |
 | `src/main/resources/db/migration/` | DB 표를 만드는 파일. 이미 합친 파일은 고치지 말고 `V2__`처럼 새로 만들어요 |

@@ -57,6 +57,11 @@ public record NoticeLabels(LocalDate deadline, String target, Set<StudentStatus>
 
 	private static final Pattern NOT_DEPARTMENT_NAME = Pattern.compile("^(?:소속|해당|개설|모든|계약|전체|타|본인|지원|희망|관련|대상|전략).*");
 
+	// 누구에게 하는 공지인지 읽지 못해서 원문을 확인해야 하는지
+	public boolean targetUnknown() {
+		return statuses.isEmpty() && grades.isEmpty() && departments.isEmpty();
+	}
+
 	static NoticeLabels read(String content, LocalDate postedOn) {
 		List<String> lines = content.lines().toList();
 		String target = readTarget(lines);

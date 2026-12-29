@@ -4,6 +4,9 @@ const notice = { type: 'NOTICE', id: '1', title: '고래 장학금 신청 안내
 const tip = { type: 'TIP', id: 'facility-05', title: '테크노관 2층 프린터', url: null, deadline: null, targetUnknown: false, score: 0.6 };
 const answered = { status: 'ANSWERED', answer: '1월 13일까지 신청해요.\n통합정보시스템에서 해요.', sources: [notice, tip] };
 
+// 추천은 따로 정하지 않으면 비워 둔다
+test.beforeEach(({ page }) => page.route('**/api/picks', (route) => route.fulfill({ json: [] })));
+
 // 실제 AI 대신 정해 둔 답을 준다. 보낸 내용은 sent 에 모은다
 async function answerWith(page, reply, status = 200) {
   const sent = [];
@@ -121,4 +124,57 @@ test('빈 질문은 보내지 않고, 긴 내용도 화면을 넘치지 않는�
   await expect(page.getByRole('log')).toContainText(long);
   expect(sent[0].question).toHaveLength(200);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+// 오늘의 추천에 나올 공지를 정해 둔다
+async function pickWith(page, reply, status = 200) {
+  const sent = [];
+  await page.route('**/api/picks', async (route) => {
+    sent.push(route.request().postDataJSON());
+    await route.fulfill({ status, json: reply });
+  });
+  return sent;
+}
+
+test('묻지 않아도 마감이 가까운 공지와 오늘의 꿀팁을 보여 준다', async ({ page }) => {
+  await pickWith(page, [{ ...notice, targetUnknown: true }]);
+  await page.goto('/chat.html');
+  const picks = page.getByRole('region', { name: '오늘의 추천' });
+  await expect(picks.getByRole('link', { name: '고래 장학금 신청 안내' })).toHaveAttribute('href', notice.url);
+  await expect(picks).toContainText('2027년 1월 13일 마감');
+  await expect(picks).toContainText('대상은 원문에서 확인해요');
+  await expect(picks.getByRole('link')).toHaveCount(2);
+  await picks.getByRole('link').last().click();
+  await expect(page).toHaveURL(/tip\.html\?id=/);
+});
+
+test('내 정보를 넣으면 추천도 다시 고르고, 질문하면 추천이 비켜 준다', async ({ page }) => {
+  const sent = await pickWith(page, [notice]);
+  await answerWith(page, answered);
+  await page.goto('/chat.html');
+  await page.getByLabel('학년').selectOption({ label: '3학년' });
+  await page.getByRole('button', { name: '저장' }).click();
+  await expect.poll(() => sent.at(-1)).toEqual({ grade: 3 });
+  await ask(page, '장학금?');
+  await expect(page.getByRole('region', { name: '오늘의 추천' })).toHaveCount(0);
+});
+
+test('오늘의 꿀팁은 고른 관심사에서 날마다 다르게 나온다', async ({ page }) => {
+  await pickWith(page, []);
+  await page.addInitScript(() => localStorage.setItem('knutips.guest.interests', '["dorm","hackathon"]'));
+  const seen = [];
+  for (const day of ['2027-01-04', '2027-01-05']) {
+    await page.clock.setFixedTime(new Date(`${day}T09:00:00+09:00`));
+    await page.goto('/chat.html');
+    const link = page.getByRole('region', { name: '오늘의 추천' }).getByRole('link');
+    await expect(link).toHaveAttribute('href', /tip\.html\?id=dorm-/);
+    seen.push(await link.getAttribute('href'));
+  }
+  expect(seen[0]).not.toBe(seen[1]);
+});
+
+test('공지를 받지 못해도 꿀팁은 추천한다', async ({ page }) => {
+  await pickWith(page, {}, 500);
+  await page.goto('/chat.html');
+  await expect(page.getByRole('region', { name: '오늘의 추천' }).getByRole('link')).toHaveCount(1);
 });
