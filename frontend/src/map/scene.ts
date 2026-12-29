@@ -8,7 +8,7 @@ export type Hit = { id: string; shapes: Point[][]; label?: [number, number, numb
 
 // 색 값은 tokens.css 의 --map-이름 에 있다
 const COLORS = [
-  'ground', 'grid', 'water', 'water-line', 'bank', 'land', 'land-line', 'green', 'green-line', 'walk', 'road', 'road-line',
+  'ground', 'grid', 'water', 'water-line', 'bank', 'land', 'land-line', 'green', 'green-line', 'parking', 'walk', 'road', 'road-line',
   'shade', 'trunk', 'leaf', 'leaf-light', 'wall-line', 'window', 'roof', 'roof-line',
   'dorm-left', 'dorm-right', 'dorm-rim', 'study-left', 'study-right', 'study-rim', 'office-left', 'office-right', 'office-rim',
   'life-left', 'life-right', 'life-rim', 'field', 'field-line', 'field-inside', 'field-mark',
@@ -41,7 +41,7 @@ const UNIT = 0.68;
 const MIDDLE = [0.523, 0.455];
 
 export const clampZoom = (zoom: number) => Math.min(3.5, Math.max(0.65, zoom));
-export const modeView = (mode: 2 | 3) => (mode === 3 ? { angle: -0.28, pitch: 0.61 } : { angle: 0, pitch: 1 });
+export const modeView = (mode: 2 | 3) => (mode === 3 ? { angle: -0.28, pitch: 0.68 } : { angle: 0, pitch: 1 });
 // 2D 는 세로로 눌리지 않아 더 길다. 조금 멀리서 봐야 캠퍼스가 다 들어온다.
 export const FLAT_ZOOM = 0.8;
 export const homeView = (mode: 2 | 3): View => ({ x: 0, y: 0, zoom: mode === 2 ? FLAT_ZOOM : 1, ...modeView(mode) });
@@ -83,8 +83,33 @@ function inside([x, y]: Point, ring: Point[]) {
   return hit;
 }
 
+// 찻길의 너비(지도 단위)
+const ROAD_WIDTH = { major: 10.5, street: 7.5, minor: 5, lane: 3.4 };
+const TREE_HEIGHT = 6;
+type Road = Campus['roads'][number];
+type CarRoad = Road & { kind: keyof typeof ROAD_WIDTH };
+const isCarRoad = (road: Road): road is CarRoad => road.kind in ROAD_WIDTH;
+
+function gapTo([x, y]: Point, line: Point[]) {
+  let least = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, ay] = line[i - 1];
+    const [dx, dy] = [line[i][0] - ax, line[i][1] - ay];
+    const size = dx * dx + dy * dy;
+    const t = size ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / size)) : 0;
+    least = Math.min(least, Math.hypot(ax + dx * t - x, ay + dy * t - y));
+  }
+  return least;
+}
+
 // 녹지 안에 심는 장식용 나무. 실제 나무 위치가 아니며 늘 같은 자리에 그린다.
-function plant(greens: Point[][]) {
+// 회전교차로 같은 찻길이 나무에 가리지 않게, 길 위와 길 바로 앞에는 심지 않는다.
+function plant(greens: Point[][], roads: CarRoad[]) {
+  const { angle, pitch } = modeView(3);
+  const hidesRoad = ([x, y]: Point, size: number) => [0, TREE_HEIGHT / pitch].some((up) => {
+    const spot: Point = [x - Math.sin(angle) * up, y - Math.cos(angle) * up];
+    return roads.some(({ kind, points }) => gapTo(spot, points) < ROAD_WIDTH[kind] / 2 + size + 1);
+  });
   let seed = 61;
   const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   const trees: [number, number, number][] = [];
@@ -92,9 +117,12 @@ function plant(greens: Point[][]) {
     const [xs, ys] = [green.map((p) => p[0]), green.map((p) => p[1])];
     const [left, top] = [Math.min(...xs), Math.min(...ys)];
     const [width, height] = [Math.max(...xs) - left, Math.max(...ys) - top];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0, planted = 0; i < 40 && planted < 8; i++) {
       const spot: Point = [left + random() * width, top + random() * height];
-      if (inside(spot, green)) trees.push([spot[0], spot[1], 3 + random() * 3]);
+      const size = 3 + random() * 3;
+      if (!inside(spot, green) || hidesRoad(spot, size)) continue;
+      trees.push([...spot, size]);
+      planted++;
     }
   }
   return trees.sort((a, b) => a[1] - b[1]);
@@ -106,13 +134,15 @@ export type Scene = ReturnType<typeof createScene>;
 export function createScene(campus: Campus, buildings: SceneBuilding[]) {
   const at = (p: number[]): Point => [(p[0] - MIDDLE[0]) * campus.width * UNIT, (p[1] - MIDDLE[1]) * campus.height * UNIT];
   const greens = campus.greens.map((ring) => ring.map(at));
+  const roads = campus.roads.map((road) => ({ ...road, points: road.points.map(at) }));
   return {
     at,
     land: campus.land.map((ring) => ring.map(at)),
     water: campus.water.map((ring) => ring.map(at)),
     greens,
-    trees: plant(greens),
-    roads: campus.roads.map(({ kind, points }) => ({ kind, points: points.map(at) })),
+    parking: campus.parking.map((ring) => ring.map(at)),
+    trees: plant(greens, roads.filter(isCarRoad)),
+    roads,
     buildings: buildings.flatMap((building) => {
       const shape = campus.buildings[building.id];
       return shape ? [{ ...building, center: at([shape.x, shape.y]), rings: shape.outline.map((ring) => ring.map(at)) }] : [];
@@ -188,13 +218,16 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
     }
     for (const ring of scene.land) poly(flatten(ring), color.land, color['land-line'], 1.3 * scale);
     for (const ring of scene.greens) poly(flatten(ring), color.green, color['green-line'], 0.5 * scale);
+    for (const ring of scene.parking) poly(flatten(ring), color.parking, color['green-line'], 0.5 * scale);
 
-    const roads = scene.roads.map(({ kind, points }) => ({ kind, points: flatten(points) }));
+    const roads = scene.roads.map((road) => ({ ...road, points: flatten(road.points) }));
+    // 회전교차로 가운데 섬
+    for (const { round, points } of roads) if (round) poly(points, color.green, color['green-line'], 0.5 * scale);
     const walks = roads.filter(({ kind }) => kind === 'path' || kind === 'steps');
-    const cars = roads.filter(({ kind }) => kind === 'major' || kind === 'minor');
+    const cars = roads.filter(isCarRoad);
     for (const { points } of walks) line(points, color.walk, 1.6 * scale);
-    for (const { kind, points } of cars) line(points, color['road-line'], (kind === 'major' ? 14 : 7.5) * scale);
-    for (const { kind, points } of cars) line(points, color.road, (kind === 'major' ? 10.5 : 5) * scale);
+    for (const { kind, points } of cars) line(points, color['road-line'], (ROAD_WIDTH[kind] + 2.4) * scale);
+    for (const { kind, points } of cars) line(points, color.road, ROAD_WIDTH[kind] * scale);
   }
 
   // 처음과 마지막 구간은 건물과 길 사이라서 점선으로 그린다
@@ -214,7 +247,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
 
   function drawTrees() {
     for (const [x, y, size] of scene.trees) {
-      const [base, top] = [project([x, y]), project([x, y], flat ? 0 : 6)];
+      const [base, top] = [project([x, y]), project([x, y], flat ? 0 : TREE_HEIGHT)];
       disc(base[0] + 2 * scale, base[1] + 2 * scale, size * 1.1 * scale, size * 0.55 * scale, color.shade);
       line([base, top], color.trunk, 1.3 * scale);
       disc(top[0], top[1] - scale, size * scale, size * scale, color.leaf);
@@ -239,7 +272,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
   function drawBuilding({ id, floors, center, rings }: Scene['buildings'][number]) {
     const on = marked.has(id);
     const kind = KIND[id] ?? 'study';
-    const tall = flat ? 0 : kind === 'field' ? 2 : Math.min(49, (floors || 1) * 4.2 + 4);
+    const tall = flat ? 0 : kind === 'field' ? 2 : (floors || 1) * 2.6 + 3;
     const hit: Hit = { id, shapes: [] };
     ctx.globalAlpha = highlighted && !highlighted.has(id) && !on ? 0.35 : 1;
     for (const ring of rings) {

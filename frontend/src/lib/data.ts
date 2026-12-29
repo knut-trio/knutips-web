@@ -36,7 +36,9 @@ export type Campus = {
   land: Point[][];
   greens: Point[][];
   water: Point[][];
-  roads: { kind: 'major' | 'minor' | 'path' | 'steps'; points: Point[] }[];
+  parking: Point[][];
+  // major: 학교 밖 큰길, street: 학교 큰길(대학로), minor: 그 밖의 찻길, lane: 주차장 안길. round 는 회전교차로다.
+  roads: { kind: 'major' | 'street' | 'minor' | 'lane' | 'path' | 'steps'; round?: true; points: Point[] }[];
   buildings: Record<string, BuildingShape | undefined>;
 };
 export type FacilityKind = 'amenity' | 'study' | 'rest' | 'food' | 'admin' | 'etc';

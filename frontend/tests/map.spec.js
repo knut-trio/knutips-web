@@ -2,6 +2,7 @@ import { test, expect } from './fixtures.js';
 import data from '../public/data/buildings.json' with { type: 'json' };
 import campus from '../public/data/campus.json' with { type: 'json' };
 import { createRouteFinder } from '../src/map/route.ts';
+import { createScene, modeView } from '../src/map/scene.ts';
 
 const { buildings } = data;
 const info = (page) => page.getByRole('region', { name: '건물 정보' });
@@ -198,6 +199,25 @@ test('위치를 아는 건물 34곳은 어디서 어디로든 길이 있고, 자
   }
   expect(wrong).toEqual([]);
   expect(count).toBe(561);
+});
+
+test('회전교차로가 3D 지도에서 나무와 건물에 가리지 않는다', () => {
+  const { roads, trees, buildings: drawn } = createScene(campus, buildings.map(({ id, code, name, floors }) => ({ id, code, name, floors: floors.length })));
+  const [ring, ...others] = roads.filter(({ round }) => round);
+  expect(others).toEqual([]);
+  const { angle, pitch } = modeView(3);
+  // 지도 단위의 점이 화면에서 놓이는 자리. z 는 높이
+  const project = ([x, y], z = 0) => [x * Math.cos(angle) - y * Math.sin(angle), (x * Math.sin(angle) + y * Math.cos(angle)) * pitch - z];
+  const spots = ring.points.map((p) => project(p));
+  const middle = [0, 1].map((k) => (Math.min(...spots.map((p) => p[k])) + Math.max(...spots.map((p) => p[k]))) / 2);
+  for (const [x, y, size] of trees) {
+    const [left, top] = project([x, y], 7);
+    expect(Math.hypot(left - middle[0], top - middle[1])).toBeGreaterThan(size + 5);
+  }
+  // 바로 앞에 있는 W9 건물의 지붕이 가운데 섬보다 아래에 있다
+  const w9 = drawn.find(({ id }) => id === 'w9');
+  const roof = Math.min(...w9.rings.flat().map((p) => project(p, w9.floors * 2.6 + 3)[1]));
+  expect(roof).toBeGreaterThan(middle[1] + 5);
 });
 
 test('지도에서 건물 두 곳을 누르면 걷는 길과 시간이 나온다', async ({ page }) => {

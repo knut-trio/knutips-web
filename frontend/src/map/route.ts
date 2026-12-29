@@ -12,7 +12,7 @@ type Exit = { edge: number; t: number; at: Point; wall: Point; gap: number };
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const mix = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 // 차도보다 걷는 길을 조금 더 고른다
-const WEIGHT = { path: 1, steps: 1, minor: 1.05, major: 1.25 };
+const WEIGHT = { path: 1, steps: 1, lane: 1.05, minor: 1.05, street: 1.05, major: 1.25 };
 
 // 점에서 가장 가까운 선분 위의 위치(0~1)
 function along(p: Point, a: Point, b: Point) {
