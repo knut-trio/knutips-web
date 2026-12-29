@@ -11,8 +11,14 @@
   &:has(.first-interests) { padding-bottom: 0; }
   .first-interests { padding-top: max(var(--space-6), env(safe-area-inset-top)); }
   .first-interests h1 { font-size: clamp(26px, 4vw, 34px); letter-spacing: -.04em; line-height: 1.25; }
-  .welcome-name { display: flex; align-items: center; gap: var(--space-2); color: var(--color-brand-text); background: var(--color-canvas); }
-  .welcome-name img { width: 48px; height: 48px; }
+  .welcome-name { display: flex; align-items: center; gap: var(--space-3); color: var(--color-brand-text); background: var(--color-canvas); }
+  .welcome-name img { width: clamp(76px, 16vw, 104px); height: auto; object-fit: contain; }
+  @media (prefers-reduced-motion: no-preference) {
+    .first-interests { transition: opacity .5s ease-in-out; }
+    @starting-style {
+      .first-interests { opacity: 0; }
+    }
+  }
   .first-interests .interest-actions { position: sticky; bottom: 0; padding: var(--space-3) 0 max(var(--space-3), env(safe-area-inset-bottom)); background: var(--color-canvas); }
   .profile section { margin-top: var(--space-6); }
   .profile h2 { font-size: var(--text-xl); font-weight: 800; letter-spacing: -.035em; }

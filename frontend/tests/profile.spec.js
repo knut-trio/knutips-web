@@ -65,7 +65,7 @@ test('휴대폰과 PC에서 어두운 화면도 가로로 넘치지 않는다', 
       await page.reload();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     }
-    await expect(page.getByRole('heading', { name: '무엇이 궁금한가요?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '무엇이 궁금하세요?' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect(await page.locator('.choices label').evaluateAll((items) => items.every((el) => el.clientHeight >= 44))).toBe(true);
   }
@@ -103,11 +103,17 @@ test('구글 로그인 검증과 로그아웃, 계정별 관심사와 찜 분리
   const login = (sub) => page.getByRole('button', { name: '테스트 로그인 ' + sub }).click();
   const logout = () => page.getByRole('button', { name: '로그아웃' }).click();
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: '무엇이 궁금한가요?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '무엇이 궁금하세요?' })).toHaveCount(0);
   await login('오류');
   await expect(page.getByRole('status')).toContainText('구글 계정을 확인하지 못했어요');
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await login('A');
+  await expect(page.locator('.welcome.leaving')).toHaveCSS('transition-duration', '0.5s');
+  await expect(page.locator('.first-interests')).toHaveCSS('transition-duration', '0.5s');
+  await expect(page.getByRole('heading', { name: '무엇이 궁금하세요?' })).toBeVisible();
+  const map = page.locator('.welcome-name img');
+  await expect(map).toHaveAttribute('src', /nuti-map.webp$/);
+  await expect.poll(() => map.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByText('테스트A님, 반가워요!')).toBeVisible();
   await expect(page.getByRole('button', { name: '테스트 로그인 A' })).toHaveCount(0);
   await page.getByText('장학금', { exact: true }).click();
@@ -120,7 +126,9 @@ test('구글 로그인 검증과 로그아웃, 계정별 관심사와 찜 분리
   await logout();
   await expect(page.getByRole('button', { name: '테스트 로그인 B' })).toBeVisible();
   await expect(page.locator('.bookmarks a')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await login('B');
+  await expect(page.locator('.first-interests')).toHaveCSS('transition-duration', '0s');
   await expect(page.getByText('테스트B님, 반가워요!')).toBeVisible();
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0);
   await page.getByRole('button', { name: '나중에 할게요' }).click();

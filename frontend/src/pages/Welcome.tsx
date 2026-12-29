@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { load } from '../lib/data';
 import { clientId, loadGoogle, verifyAccount } from '../lib/google';
 import { asset } from '../lib/links';
 import { usePage } from '../lib/page';
@@ -44,42 +45,56 @@ function GoogleLogin({ onLogin }: { onLogin: (account: Account) => void }) {
 }
 
 const introKey = 'knutips.introSeen';
+type Phase = 'intro' | 'revealing' | 'login' | 'leaving';
 
 export function Welcome() {
-  const [intro, setIntro] = useState(() => !sessionStorage.getItem(introKey));
-  const [peek, setPeek] = useState(false);
+  const [phase, setPhase] = useState<Phase>(() => sessionStorage.getItem(introKey) ? 'login' : 'intro');
+  const intro = phase === 'intro' || phase === 'revealing';
   const { pathname } = useLocation();
   const navigate = useNavigate();
   usePage('welcome', '로그인 · KNUTIPS');
 
   useEffect(() => {
     if (!intro) return;
-    const mascot = window.setTimeout(() => setPeek(true), 500);
+    const mascot = window.setTimeout(() => setPhase('revealing'), 1000);
     const timer = window.setTimeout(() => {
       sessionStorage.setItem(introKey, '1');
-      setIntro(false);
-    }, 1000);
+      setPhase('login');
+    }, 2000);
     return () => {
       window.clearTimeout(mascot);
       window.clearTimeout(timer);
     };
   }, [intro]);
 
-  function login(account: Account) {
+  const login = useCallback((account: Account) => {
     setAccount(account);
-    navigate(readIds('interests') === null ? '/profile.html' : pathname, { replace: true });
-  }
+    if (readIds('interests') !== null) {
+      navigate(pathname, { replace: true });
+      return;
+    }
+    setPhase('leaving');
+  }, [navigate, pathname]);
+
+  useEffect(() => {
+    if (phase !== 'leaving') return;
+    // 로그인 화면이 사라지는 동안 다음 화면의 데이터를 미리 받아요.
+    void Promise.allSettled([load('categories'), load('interests')]);
+    const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
+    const timer = window.setTimeout(() => navigate('/profile.html', { replace: true }), delay);
+    return () => window.clearTimeout(timer);
+  }, [phase, navigate]);
 
   return (
-    <main className={intro ? 'welcome intro' : 'welcome login'}>
-      <header>
-        <h1>KNUTIPS</h1>
-        {!intro && <p>한국교통대학교 충주캠퍼스</p>}
-        <img className={peek ? 'peek' : ''} src={asset('nuti-welcome.webp')} alt="" fetchPriority="high" />
-      </header>
-      {!intro && (
-        <section aria-labelledby="login-title">
-          <h2 id="login-title">누티와 함께 시작해요</h2>
+    <main className={`welcome ${phase}`}>
+      <div className="welcome-content">
+        <header>
+          <h1>KNUTIPS</h1>
+          <p>한국교통대학교 충주캠퍼스</p>
+        </header>
+        <section aria-label="로그인" inert={phase !== 'login'}>
+          <img className="wave" src={asset('nuti-wave.webp')} alt="" />
+          <h2>누티와 함께 시작해요</h2>
           <p>관심사를 고르고, 좋아하는 꿀팁을 모아 보세요.</p>
           <GoogleLogin onLogin={login} />
           <button type="button" className="guest" onClick={() => {
@@ -87,7 +102,8 @@ export function Welcome() {
             navigate(pathname, { replace: true });
           }}>로그인 없이 둘러보기</button>
         </section>
-      )}
+      </div>
+      {intro && <img className="peek" src={asset('nuti-welcome.webp')} alt="" fetchPriority="high" />}
     </main>
   );
 }

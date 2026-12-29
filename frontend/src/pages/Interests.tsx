@@ -41,7 +41,7 @@ export function Interests({ topics, onDone }: { topics: Interest[]; onDone?: () 
 
   return (
     <section aria-labelledby="interest-title">
-      {onDone ? <h1 id="interest-title">무엇이 궁금한가요?</h1> : <h2 id="interest-title">무엇이 궁금한가요?</h2>}
+      {onDone ? <h1 id="interest-title">무엇이 궁금하세요?</h1> : <h2 id="interest-title">무엇이 궁금하세요?</h2>}
       <p>여러 개를 골라도 돼요. 나중에 설정에서 바꿀 수 있어요.</p>
       <div className="choices" role="group" aria-labelledby="interest-title">
         {topics.map(({ id, name, line }) => {

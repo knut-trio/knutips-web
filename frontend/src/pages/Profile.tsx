@@ -76,7 +76,7 @@ export function Profile() {
   if (first) return (
     <main className="profile first-interests">
       <header className="welcome-name">
-        <Icon name="topic/freshman-first-month" />
+        <img src={asset('nuti-map.webp')} alt="" width={104} height={104} />
         <strong>{account.name}님, 반가워요!</strong>
       </header>
       <Interests topics={topics} onDone={() => navigate('/', { replace: true })} />
