@@ -60,6 +60,20 @@ http://localhost:5180 을 열면 돼요. 파일을 고치면 화면이 바로 �
 - 바로가기: `shortcuts.json`에서 `url`이 `null`이면 "준비 중"으로 나와요.
 - 공지: `notices.json`은 `collectedOn` 날짜에 모은 목록이에요. 저절로 바뀌지 않아요.
 
+## 학교 서버에 배포하기
+
+`main`에 합치면 GitHub가 테스트하고 Docker 이미지를 만들어요. 학교 컴퓨터는 1분마다 새 이미지를 확인하고 받아서 다시 켜요.
+
+학교 컴퓨터에서 처음 한 번만 실행해요. Docker가 있어야 해요.
+
+```bash
+git clone https://github.com/knut-trio/knutips-web.git
+cd knutips-web
+sudo ./deploy/install.sh
+```
+
+http://localhost:8080 을 열면 돼요. `deploy/`를 고쳤을 때는 `git pull` 뒤에 `install.sh`를 다시 실행해요.
+
 ## 함께 작업하기
 
 1. `main`에서 브랜치를 만들어요. (예: `feature/search`)
