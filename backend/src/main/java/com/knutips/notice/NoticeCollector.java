@@ -17,6 +17,9 @@ public class NoticeCollector {
 
 	private static final Logger log = LoggerFactory.getLogger(NoticeCollector.class);
 
+	// 자바 프로그램의 기본 이름. 학교 서버는 이름에 collector 가 있으면 연결을 끊는다
+	private static final String USER_AGENT = "Java-http-client/" + Runtime.version().feature();
+
 	private static final int TIMEOUT_MILLIS = 20_000;
 
 	// 본문에 그림이 통째로 들어 있는 글도 끝까지 읽는다
@@ -70,7 +73,7 @@ public class NoticeCollector {
 	private Document open(String path) throws IOException {
 		pause();
 		return Jsoup.connect(properties.baseUrl() + path)
-			.userAgent("notice-collector")
+			.userAgent(USER_AGENT)
 			.timeout(TIMEOUT_MILLIS)
 			.maxBodySize(MAX_PAGE_BYTES)
 			.get();

@@ -142,6 +142,11 @@ class NoticeCollectorTest {
 	}
 
 	private static void answer(HttpExchange exchange) throws IOException {
+		// 실제 학교 서버는 프로그램 이름에 collector 가 있으면 답 없이 연결을 끊는다
+		if (exchange.getRequestHeaders().getFirst("User-Agent").contains("collector")) {
+			exchange.close();
+			return;
+		}
 		String uri = exchange.getRequestURI().toString();
 		requests.add(uri);
 		String board = uri.replaceAll(".*BBSMSTR_000000000(\\d{3}).*", "$1");

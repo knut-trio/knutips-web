@@ -44,7 +44,7 @@ docker compose up -d --build
 
 끌 때는 `docker compose down`을 실행해요.
 
-학교 공지는 저절로 모으지 않아서 처음에는 목록이 비어 있어요. 켜면서 한 번 모으려면 `NOTICE_COLLECT_ON_START=true docker compose up -d --build`로 켜요. 지금은 학교 서버가 수집 프로그램(`notice-collector`)의 접속을 끊어서 실제 공지는 아직 모이지 않아요.
+학교 공지는 저절로 모으지 않아서 처음에는 목록이 비어 있어요. 켜면서 한 번 모으려면 `NOTICE_COLLECT_ON_START=true docker compose up -d --build`로 켜요. 게시판마다 첫 쪽만 1초 간격으로 읽고, 1분쯤 걸려요. 이미 저장한 글은 다시 열지 않아서, 학교가 나중에 고친 내용은 반영되지 않아요.
 
 코드를 고치면서 볼 때는 Java 21이 필요해요. DB만 Docker로 켜고 서버는 직접 실행해요.
 
