@@ -4,11 +4,11 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { Outside } from '../components/Outside';
 import { LineIcon } from '../components/icons';
 import type { Campus, Point } from '../lib/data';
-import { FLAT_ZOOM, clampZoom, createScene, drawScene, findHit, fitView, homeView, modeView, pan, prepare, readLook } from './scene';
-import type { Hit, Look, SceneBuilding, View } from './scene';
+import { FLAT_ZOOM, clampZoom, createScene, drawScene, findHit, findPath, fitView, homeView, modeView, pan, prepare, readLook } from './scene';
+import type { Drawn, Look, SceneBuilding, View } from './scene';
 
-// 길찾기. route 는 두 건물을 모두 골랐을 때 지나는 점들(자료의 0~1 좌표)이다.
-export type Trip = { from?: string; to?: string; route: Point[] | null };
+// 길찾기. routes 는 두 건물을 모두 골랐을 때 갈 수 있는 길들이고, 길마다 지나는 점들(자료의 0~1 좌표)이다.
+export type Trip = { from?: string; to?: string; routes: Point[][] };
 
 type Props = {
   campus: Campus;
@@ -16,20 +16,22 @@ type Props = {
   selected: string | null;
   highlighted: Set<string> | null;
   trip: Trip | null;
+  chosen: number; // trip.routes 가운데 고른 길의 차례
   hint: string | null; // 지도 왼쪽 위에 보이는 안내
   onSelect: (id: string) => void;
+  onRoute: (index: number) => void;
   onReset: () => void;
   children: ReactNode; // 지도 위쪽 줄에 놓는 단추
 };
 
-export function CampusMap({ campus, buildings, selected, highlighted, trip, hint, onSelect, onReset, children }: Props) {
+export function CampusMap({ campus, buildings, selected, highlighted, trip, chosen, hint, onSelect, onRoute, onReset, children }: Props) {
   const [mode, setMode] = useState<2 | 3>(3);
   const scene = useMemo(() => createScene(campus, buildings), [campus, buildings]);
-  const route = useMemo(() => trip?.route?.map(scene.at) ?? null, [trip, scene]);
+  const routes = useMemo(() => trip?.routes.map((points) => points.map(scene.at)) ?? [], [trip, scene]);
   // 길이 나왔을 때 화면에 다 보여야 하는 점들: 길과 두 건물
   const routeArea = useMemo(
-    () => route && [...route, ...scene.buildings.filter(({ id }) => id === trip?.from || id === trip?.to).flatMap(({ rings }) => rings.flat())],
-    [route, scene, trip],
+    () => (routes.length ? [...routes.flat(), ...scene.buildings.filter(({ id }) => id === trip?.from || id === trip?.to).flatMap(({ rings }) => rings.flat())] : null),
+    [routes, scene, trip],
   );
   const marked = useMemo(() => new Map(buildings.flatMap(({ id, name }): [string, string][] => {
     if (id === trip?.from) return [[id, `출발 · ${name}`]];
@@ -42,7 +44,7 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, hint
   const view = useRef<View>(homeView(3));
   const target = useRef<View>(homeView(3));
   const frame = useRef(0);
-  const hits = useRef<Hit[]>([]);
+  const hits = useRef<Drawn>({ buildings: [], routes: [] });
   const pointers = useRef(new Map<number, Point>());
   const drag = useRef<{ start: Point; last: Point; moved: boolean }>(null);
   const pinch = useRef<{ distance: number; zoom: number }>(null);
@@ -51,9 +53,9 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, hint
     const tools = canvas.current && prepare(canvas.current);
     if (!tools) return;
     look.current ??= readLook(canvas.current!);
-    hits.current = drawScene(tools.ctx, tools.width, tools.height, view.current, scene, { marked, highlighted, route, look: look.current });
+    hits.current = drawScene(tools.ctx, tools.width, tools.height, view.current, scene, { marked, highlighted, routes, chosen, look: look.current });
     compass.current!.style.transform = `rotate(${view.current.angle}rad)`;
-  }, [scene, marked, highlighted, route]);
+  }, [scene, marked, highlighted, routes, chosen]);
   // 움직이는 도중에 고른 건물이 바뀌어도 늘 최신 내용으로 그린다
   const latest = useRef(draw);
 
@@ -184,8 +186,11 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, hint
     }
     const tapped = event.type === 'pointerup' && drag.current && !drag.current.moved;
     drag.current = null;
-    const id = tapped ? findHit(hits.current, spot(event)) : null;
-    if (id) onSelect(id);
+    if (!tapped) return;
+    const path = findPath(hits.current.routes, spot(event), chosen);
+    const id = findHit(hits.current.buildings, spot(event));
+    if (path !== null && path !== chosen) onRoute(path);
+    else if (id) onSelect(id);
   }
 
   function onKeyDown(event: KeyboardEvent) {

@@ -63,9 +63,82 @@ function buildNetwork(campus: Campus) {
   return { nodes, links, edges: edges.filter((edge) => group[edge.a] === main) };
 }
 
-export type FindRoute = (from: Point[][], to: Point[][]) => Route | null;
+// 가장 빠른 길이 맨 앞에 오고, 그 뒤로 다른 쪽으로 가는 길이 온다. 길이 없으면 빈 목록이다.
+export type FindRoutes = (from: Point[][], to: Point[][]) => Route[];
 
-export function createRouteFinder(campus: Campus): FindRoute {
+const MOST = 3; // 보여 줄 길의 수
+const LONGEST = 1.6; // 가장 빠른 길보다 이만큼 넘게 멀면 보여 주지 않는다
+const NEAR = 18; // 이 거리(m) 안에서 나란히 가면 같은 길로 본다
+const DIFFERENT = 0.45; // 이만큼은 다른 곳을 지나야 다른 길이다
+
+// 점이 path 가까이에 있는지 알려 주는 함수를 만든다. 아주 많이 불러서, 몇 구간씩 묶은 네모 밖이면 바로 넘어간다.
+type Near = (p: Point) => boolean;
+function nearTo(path: Point[]): Near {
+  const groups: { left: number; right: number; top: number; bottom: number; points: Point[] }[] = [];
+  for (let i = 0; i < path.length - 1; i += 6) {
+    const points = path.slice(i, i + 7);
+    const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+    groups.push({ left: Math.min(...xs) - NEAR, right: Math.max(...xs) + NEAR, top: Math.min(...ys) - NEAR, bottom: Math.max(...ys) + NEAR, points });
+  }
+  return ([x, y]) => {
+    for (const { left, right, top, bottom, points } of groups) {
+      if (x < left || x > right || y < top || y > bottom) continue;
+      for (let i = 1; i < points.length; i++) {
+        const [ax, ay] = points[i - 1];
+        const [dx, dy] = [points[i][0] - ax, points[i][1] - ay];
+        const size = dx * dx + dy * dy;
+        const t = size ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / size)) : 0;
+        const [gx, gy] = [ax + dx * t - x, ay + dy * t - y];
+        if (gx * gx + gy * gy < NEAR * NEAR) return true;
+      }
+    }
+    return false;
+  };
+}
+
+// path 가운데 others 의 어느 길과도 떨어져 있는 부분의 비율. 5m 마다 재어 본다.
+function newShare(path: Point[], others: Near[]) {
+  let [count, apart] = [0, 0];
+  path.forEach((b, i) => {
+    if (!i) return;
+    const parts = Math.ceil(distance(path[i - 1], b) / 5);
+    for (let k = 0; k < parts; k++) {
+      const p = mix(path[i - 1], b, (k + 0.5) / parts);
+      count++;
+      if (!others.some((near) => near(p))) apart++;
+    }
+  });
+  return count ? apart / count : 0;
+}
+
+// 값이 가장 작은 것부터 꺼내는 줄
+function createQueue() {
+  const heap: [number, number][] = [];
+  const swap = (i: number, j: number) => { [heap[i], heap[j]] = [heap[j], heap[i]]; };
+  return {
+    push(cost: number, node: number) {
+      let i = heap.push([cost, node]) - 1;
+      for (let up = (i - 1) >> 1; i > 0 && heap[i][0] < heap[up][0]; up = (i - 1) >> 1) {
+        swap(i, up);
+        i = up;
+      }
+    },
+    pop() {
+      if (!heap.length) return undefined;
+      swap(0, heap.length - 1);
+      const [, node] = heap.pop()!;
+      for (let i = 0; ;) {
+        let least = i;
+        for (const child of [2 * i + 1, 2 * i + 2]) if (child < heap.length && heap[child][0] < heap[least][0]) least = child;
+        if (least === i) return node;
+        swap(i, least);
+        i = least;
+      }
+    },
+  };
+}
+
+export function createRouteFinder(campus: Campus): FindRoutes {
   const { nodes, links, edges } = buildNetwork(campus);
   const metre = (p: Point): Point => [p[0] * campus.width, p[1] * campus.height];
 
@@ -122,35 +195,71 @@ export function createRouteFinder(campus: Campus): FindRoute {
       }
     }
 
-    const cost = new Map([[start, 0]]);
-    const back = new Map<number, { from: number; link: Link }>();
-    const done = new Set<number>();
-    for (;;) {
-      let node = -1;
-      for (const [id, value] of cost) if (!done.has(id) && (node < 0 || value < cost.get(node)!)) node = id;
-      if (node < 0) return null;
-      if (node === end) break;
-      done.add(node);
-      for (const link of [...(links[node] ?? []), ...(extra.get(node) ?? [])]) {
-        const next = cost.get(node)! + link.weight;
-        if (next >= (cost.get(link.to) ?? Infinity)) continue;
-        cost.set(link.to, next);
-        back.set(link.to, { from: node, link });
+    const placeOf = (node: number): Point | undefined => nodes[node] ?? spots[node - end - 1];
+    // 도착 건물까지 아무리 짧아도 이만큼은 남았다. 엉뚱한 쪽을 덜 뒤지게 해 준다.
+    const walls = to.flat().map(metre);
+    const goal = mix([Math.min(...walls.map(([x]) => x)), Math.min(...walls.map(([, y]) => y))], [Math.max(...walls.map(([x]) => x)), Math.max(...walls.map(([, y]) => y))], 0.5);
+    const reach = Math.max(...walls.map((wall) => distance(wall, goal)));
+    const remaining = (node: number) => {
+      const place = placeOf(node);
+      return place ? Math.max(0, distance(place, goal) - reach) : 0;
+    };
+    // 구간마다 나란한 길이 몇 개인지. 다시 찾을 때는 새로 생긴 길만 더 센다.
+    const beside = new Map<Link, { seen: number; count: number }>();
+    function countBeside(link: Link, middle: Point, used: Near[]) {
+      const known = beside.get(link) ?? { seen: 0, count: 0 };
+      for (; known.seen < used.length; known.seen++) if (used[known.seen](middle)) known.count++;
+      beside.set(link, known);
+      return known.count;
+    }
+    // used 의 길과 나란한 곳은 멀게 쳐서 다른 쪽으로 돌아가게 한다
+    function search(used: Near[]) {
+      const cost = new Map([[start, 0]]);
+      const back = new Map<number, { from: number; link: Link }>();
+      const done = new Set<number>();
+      const queue = createQueue();
+      queue.push(0, start);
+      for (let node = queue.pop(); node !== end; node = queue.pop()) {
+        if (node === undefined) return null;
+        if (done.has(node)) continue;
+        done.add(node);
+        const here = placeOf(node);
+        for (const link of [...(links[node] ?? []), ...(extra.get(node) ?? [])]) {
+          if (done.has(link.to)) continue;
+          const there = placeOf(link.to);
+          const middle = here && there && mix(here, there, 0.5);
+          const times = middle ? countBeside(link, middle, used) : 0;
+          const next = cost.get(node)! + link.weight * (1 + times * 0.7);
+          if (next >= (cost.get(link.to) ?? Infinity)) continue;
+          cost.set(link.to, next);
+          back.set(link.to, { from: node, link });
+          queue.push(next + remaining(link.to), link.to);
+        }
       }
+      const found = { path: [] as Point[], metres: 0, steps: false };
+      for (let node = end; node !== start;) {
+        const { from: previous, link } = back.get(node)!;
+        found.metres += link.metres;
+        found.steps ||= link.steps && link.metres > 0;
+        if (node !== end) found.path.unshift(placeOf(node)!);
+        node = previous;
+      }
+      return found;
     }
 
-    const route: Route = { points: [], metres: 0, steps: false };
-    for (let node = end; node !== start;) {
-      const { from: previous, link } = back.get(node)!;
-      route.metres += link.metres;
-      route.steps ||= link.steps && link.metres > 0;
-      if (node !== end) {
-        const [x, y] = nodes[node] ?? spots[node - end - 1];
-        route.points.unshift([x / campus.width, y / campus.height]);
-      }
-      node = previous;
+    const kept: (NonNullable<ReturnType<typeof search>> & { near: Near })[] = [];
+    const used: Near[] = [];
+    for (let tries = 0; tries < 6 && kept.length < MOST; tries++) {
+      const found = search(used);
+      if (!found) break;
+      const near = nearTo(found.path);
+      used.push(near);
+      const fits = !kept.length || (found.metres <= kept[0].metres * LONGEST && newShare(found.path, kept.map((route) => route.near)) >= DIFFERENT);
+      if (fits) kept.push({ ...found, near });
     }
-    return route;
+    return kept
+      .sort((a, b) => a.metres - b.metres)
+      .map(({ path, metres, steps }) => ({ points: path.map(([x, y]): Point => [x / campus.width, y / campus.height]), metres, steps }));
   };
 }
 

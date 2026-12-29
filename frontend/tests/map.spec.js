@@ -9,9 +9,11 @@ const list = (page) => page.getByRole('region', { name: '건물 목록' });
 
 // 2D 전체 보기에서 건물이 있는 자리 (src/map/scene.ts 의 계산과 같다)
 async function spotOf(page, id) {
+  return placeOf(page, campus.buildings[id]);
+}
+async function placeOf(page, { x, y }) {
   const { width, height } = await page.locator('canvas').boundingBox();
   const scale = Math.min(width / 700, height / 530) * 0.8 * 0.68;
-  const { x, y } = campus.buildings[id];
   return { x: width / 2 + (x - 0.523) * campus.width * scale, y: height / 2 + (y - 0.455) * campus.height * scale };
 }
 
@@ -170,27 +172,27 @@ const offRoad = (p) => segments.reduce((nearest, [a, b]) => {
 }, Infinity);
 
 test('위치를 아는 건물 34곳은 어디서 어디로든 길이 있고, 자료에 있는 길로만 간다', () => {
-  const findRoute = createRouteFinder(campus);
+  const findRoutes = createRouteFinder(campus);
   const placed = Object.entries(campus.buildings);
   const checked = new Set();
   const wrong = []; // 하나씩 expect 하면 느려서 틀린 것만 모아 마지막에 본다
   let count = 0;
   for (const [i, [a, from]] of placed.entries()) {
     for (const [b, to] of placed.slice(i + 1)) {
-      const route = findRoute(from.outline, to.outline);
+      const routes = findRoutes(from.outline, to.outline);
       count++;
-      if (!route) {
-        wrong.push(`${a}-${b}: 길이 없음`);
-        continue;
-      }
-      const { points } = route;
-      const length = points.slice(1).reduce((sum, p, k) => sum + metres(points[k], p), 0);
-      if (!(Math.abs(length - route.metres) < 0.5)) wrong.push(`${a}-${b}: 그린 길이와 거리가 다름`);
-      for (let k = 2; k < points.length - 1; k++) {
-        const middle = [(points[k - 1][0] + points[k][0]) / 2, (points[k - 1][1] + points[k][1]) / 2];
-        if (checked.has(middle.join())) continue;
-        checked.add(middle.join());
-        if (!(offRoad(middle) < 0.1)) wrong.push(`${a}-${b}: 길이 아닌 곳을 지남`);
+      if (!routes.length || routes.length > 3) wrong.push(`${a}-${b}: 길이 ${routes.length}개`);
+      if (routes.some((route, k) => k && route.metres < routes[k - 1].metres)) wrong.push(`${a}-${b}: 빠른 길이 앞에 있지 않음`);
+      for (const route of routes) {
+        const { points } = route;
+        const length = points.slice(1).reduce((sum, p, k) => sum + metres(points[k], p), 0);
+        if (!(Math.abs(length - route.metres) < 0.5)) wrong.push(`${a}-${b}: 그린 길이와 거리가 다름`);
+        for (let k = 2; k < points.length - 1; k++) {
+          const middle = [(points[k - 1][0] + points[k][0]) / 2, (points[k - 1][1] + points[k][1]) / 2];
+          if (checked.has(middle.join())) continue;
+          checked.add(middle.join());
+          if (!(offRoad(middle) < 0.1)) wrong.push(`${a}-${b}: 길이 아닌 곳을 지남`);
+        }
       }
     }
   }
@@ -239,9 +241,9 @@ test('보던 건물이 출발이 되고, 목록에서도 도착을 고른다', a
 });
 
 test('도착을 먼저 고르면 출발을 고르게 하고, 계단이 있으면 알려 준다', async ({ page }) => {
-  const findRoute = createRouteFinder(campus);
+  const findRoutes = createRouteFinder(campus);
   const placed = Object.entries(campus.buildings);
-  const [from, to] = placed.flatMap(([a, x]) => placed.filter(([b]) => b !== a).map(([b, y]) => [a, b, x, y])).find(([, , x, y]) => findRoute(x.outline, y.outline).steps);
+  const [from, to] = placed.flatMap(([a, x]) => placed.filter(([b]) => b !== a).map(([b, y]) => [a, b, x, y])).find(([, , x, y]) => findRoutes(x.outline, y.outline)[0].steps);
   const row = (id) => page.locator('.buildings button').nth(buildings.findIndex((building) => building.id === id));
   await page.goto('/map.html');
   await page.getByRole('button', { name: '길찾기', exact: true }).click();
@@ -250,4 +252,43 @@ test('도착을 먼저 고르면 출발을 고르게 하고, 계단이 있으면
   await expect(page.locator('.map-hint')).toHaveText('출발할 건물을 눌러요');
   await row(from).click();
   await expect(info(page).getByRole('status')).toContainText('계단이 있어요');
+});
+
+test('가장 빠른 길 말고 다른 길도 고를 수 있다', async ({ page }) => {
+  await page.goto('/map.html?way=to&from=e14&to=w18');
+  const ways = page.getByRole('group', { name: '갈 수 있는 길' }).getByRole('button');
+  const result = info(page).getByRole('status');
+  await expect(ways).toHaveCount(2);
+  await expect(ways.first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(result).toContainText('600m');
+  await ways.nth(1).click(); // 서쪽 큰길로 돌아가는 길
+  await expect(page).toHaveURL(/from=e14&to=w18&r=1$/);
+  await expect(result).toHaveText('걸어서 약 11분740m');
+  await expect(page.locator('.map-hint')).toHaveText('걸어서 약 11분 · 740m');
+  await page.reload();
+  await expect(ways.nth(1)).toHaveAttribute('aria-pressed', 'true');
+
+  // 출발과 도착을 바꾸면 다시 가장 빠른 길부터 보여 준다
+  await page.getByRole('button', { name: '출발과 도착 바꾸기' }).click();
+  await expect(page).toHaveURL(/from=w18&to=e14$/);
+  await expect(ways.first()).toHaveAttribute('aria-pressed', 'true');
+
+  // 없는 차례가 주소에 있으면 가장 빠른 길을 보여 준다
+  await page.goto('/map.html?way=to&from=e14&to=w18&r=9');
+  await expect(ways.first()).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('지도에서 다른 길을 누르면 그 길로 바뀐다', async ({ page }) => {
+  const [fast, other] = createRouteFinder(campus)(campus.buildings.e14.outline, campus.buildings.w18.outline);
+  // 다른 길에서 가장 빠른 길과 제일 멀리 떨어진 점
+  const gap = (p) => Math.min(...fast.points.map((q) => metres(p, q)));
+  const [x, y] = other.points.toSorted((a, b) => gap(b) - gap(a))[0];
+  await page.goto('/map.html?way=to&from=e14&to=w18');
+  await page.getByRole('button', { name: '2D' }).click();
+  await page.getByRole('button', { name: '전체 캠퍼스 보기' }).click();
+  await expect(async () => {
+    await page.locator('canvas').click({ position: await placeOf(page, { x, y }) });
+    await expect(page).toHaveURL(/from=e14&to=w18&r=1$/, { timeout: 500 });
+  }).toPass();
+  await expect(info(page).getByRole('status')).toHaveText('걸어서 약 11분740m');
 });

@@ -12,7 +12,7 @@ const COLORS = [
   'shade', 'trunk', 'leaf', 'leaf-light', 'wall-line', 'window', 'roof', 'roof-line',
   'dorm-left', 'dorm-right', 'dorm-rim', 'study-left', 'study-right', 'study-rim', 'office-left', 'office-right', 'office-rim',
   'life-left', 'life-right', 'life-rim', 'field', 'field-line', 'field-inside', 'field-mark',
-  'on-left', 'on-right', 'on-window', 'on-roof', 'on-rim', 'on-line', 'tag', 'tag-line', 'tag-text', 'route', 'route-edge',
+  'on-left', 'on-right', 'on-window', 'on-roof', 'on-rim', 'on-line', 'tag', 'tag-line', 'tag-text', 'route', 'route-edge', 'route-other',
 ] as const;
 type Color = (typeof COLORS)[number];
 export type Look = { color: Record<Color, string>; tagOn: string; tagOnText: string; font: string };
@@ -120,10 +120,12 @@ export function createScene(campus: Campus, buildings: SceneBuilding[]) {
   };
 }
 
-// marked: 강조할 건물과 그 위에 적을 말, route: 걷는 길(지도 단위의 점)
-type Options = { marked: Map<string, string>; highlighted: Set<string> | null; route: Point[] | null; look: Look };
+// marked: 강조할 건물과 그 위에 적을 말, routes: 걷는 길들(지도 단위의 점), chosen: 그 가운데 고른 길의 차례
+type Options = { marked: Map<string, string>; highlighted: Set<string> | null; routes: Point[][]; chosen: number; look: Look };
+// 눌린 곳을 찾을 때 쓰는, 화면에 그린 자리
+export type Drawn = { buildings: Hit[]; routes: Point[][] };
 
-export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: number, view: View, scene: Scene, { marked, highlighted, route, look }: Options): Hit[] {
+export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: number, view: View, scene: Scene, { marked, highlighted, routes, chosen, look }: Options): Drawn {
   const { color } = look;
   const scale = scaleOf(view, width, height);
   const [cos, sin] = [Math.cos(view.angle), Math.sin(view.angle)];
@@ -196,15 +198,18 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
   }
 
   // 처음과 마지막 구간은 건물과 길 사이라서 점선으로 그린다
-  function drawRoute() {
-    if (!route) return;
-    const points = flatten(route);
-    line(points.slice(1, -1), color['route-edge'], 9);
-    line(points.slice(1, -1), color.route, 5);
-    ctx.setLineDash([1, 7]);
-    line(points.slice(0, 2), color.route, 4);
-    line(points.slice(-2), color.route, 4);
-    ctx.setLineDash([]);
+  const paths = routes.map((route) => flatten(route));
+  function drawRoutes() {
+    // 고른 길이 다른 길 위에 오게 마지막에 그린다
+    for (const points of [...paths.filter((_, index) => index !== chosen), ...paths.slice(chosen, chosen + 1)]) {
+      const tone = points === paths[chosen] ? color.route : color['route-other'];
+      line(points.slice(1, -1), color['route-edge'], 9);
+      line(points.slice(1, -1), tone, 5);
+      ctx.setLineDash([1, 7]);
+      line(points.slice(0, 2), tone, 4);
+      line(points.slice(-2), tone, 4);
+      ctx.setLineDash([]);
+    }
   }
 
   function drawTrees() {
@@ -280,7 +285,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   drawGround();
-  drawRoute();
+  drawRoutes();
   drawTrees();
   const drawn = [...scene.buildings]
     .sort((a, b) => project(a.center)[1] - project(b.center)[1])
@@ -288,7 +293,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
 
   // 건물 뒤로 지나가는 길도 비쳐 보이게 한다
   ctx.globalAlpha = 0.55;
-  drawRoute();
+  drawRoutes();
   ctx.globalAlpha = 1;
 
   // 건물 번호. 겹치면 중요한 건물의 것만 남긴다.
@@ -321,7 +326,21 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
     names.push({ x, y, w });
     tag(text, x, y, w, 27, 9, true);
   }
-  return drawn.map(({ hit }) => hit);
+  return { buildings: drawn.map(({ hit }) => hit), routes: paths };
+}
+
+// 누른 자리에서 가장 가까운 길의 차례. 손가락으로 누르기 쉽게 선보다 넓게 보고, 겹친 곳은 이미 고른 길로 본다.
+export function findPath(paths: Point[][], [x, y]: Point, chosen: number): number | null {
+  const gaps = paths.map((path) => Math.min(...path.slice(1).map(([bx, by], i) => {
+    const [ax, ay] = path[i];
+    const [dx, dy] = [bx - ax, by - ay];
+    const size = dx * dx + dy * dy;
+    const t = size ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / size)) : 0;
+    return Math.hypot(ax + dx * t - x, ay + dy * t - y);
+  })));
+  const least = Math.min(...gaps);
+  if (!(least <= 14)) return null;
+  return gaps[chosen] < least + 3 ? chosen : gaps.indexOf(least);
 }
 
 // 이름표를 먼저 보고, 없으면 앞에 있는 건물부터 찾는다

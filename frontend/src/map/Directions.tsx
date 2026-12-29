@@ -10,13 +10,16 @@ export const END_NAME: Record<End, string> = { from: '출발', to: '도착' };
 type Props = {
   ends: Record<End, Building | undefined>;
   picking: End;
-  route: Route | null;
+  routes: Route[]; // 가장 빠른 길이 맨 앞
+  chosen: number;
   onPick: (end: End) => void;
+  onRoute: (index: number) => void;
   onSwap: () => void;
   onClose: () => void;
 };
 
-export function Directions({ ends, picking, route, onPick, onSwap, onClose }: Props) {
+export function Directions({ ends, picking, routes, chosen, onPick, onRoute, onSwap, onClose }: Props) {
+  const route = routes[chosen];
   return (
     <div className="directions">
       <div className="directions-head">
@@ -40,6 +43,16 @@ export function Directions({ ends, picking, route, onPick, onSwap, onClose }: Pr
         )}
         {ends.from && ends.to && !route && <p className="sub">두 건물을 잇는 길을 찾지 못했어요.</p>}
       </div>
+      {routes.length > 1 && (
+        <div className="ways" role="group" aria-label="갈 수 있는 길">
+          {routes.map(({ metres, steps }, index) => (
+            <button key={index} type="button" className="way" aria-pressed={index === chosen} onClick={() => onRoute(index)}>
+              <b>{index === 0 ? '가장 빠른 길' : `다른 길 ${index}`}</b>
+              <span className="sub">약 {walkMinutes(metres)}분 · {roundMetres(metres)}m{steps && ' · 계단'}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {route
         ? <p className="caution"><LineIcon name="circle-alert" /><span>건물 입구 위치를 아직 몰라서 점선으로 가까운 길까지 이었어요. 오르막과 공사 구간은 반영하지 못했어요.</span></p>
         : <p className="sub">지도나 건물 목록에서 출발할 건물과 도착할 건물을 차례로 눌러요.</p>}
