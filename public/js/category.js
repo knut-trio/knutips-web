@@ -10,19 +10,28 @@ function renderHead(title, iconName, count) {
   $('.category-head').prepend(icon(iconName));
 }
 
-// 소분류 아이콘이 아직 없으면 대분류 아이콘을 쓴다
-function renderTopic(topic, categoryIcon) {
-  const row = el('ul', { className: 'card-row' }, ...topic.cards.map((title) =>
-    el('li', { className: 'card' }, el('span', { className: 'card-image' }, icon(topic.icon ?? categoryIcon)), el('span', { className: 'card-title', textContent: title }))));
-  const section = el('section', { className: 'section topic' });
+const card = ({ title, image }) => el('li', { className: 'card' },
+  el('img', { className: 'card-image', src: `assets/cards/${image}.webp`, alt: '', width: 360, height: 420, loading: 'lazy' }),
+  el('span', { className: 'card-title', textContent: title }));
+
+function lineIcon(name) {
+  const node = el('span', { className: 'topic-icon' });
+  node.style.maskImage = `url("assets/icons/line/${name}.svg")`;
+  return node;
+}
+
+function renderTopic(topic) {
+  const row = el('ul', { className: 'card-row' }, ...topic.cards.map(card));
+  const section = el('section', { className: 'topic' });
 
   if (topic.name) {
-    const head = el('div', { className: 'section-head' },
+    const head = el('div', { className: 'topic-head' },
+      lineIcon(topic.line),
       el('div', {},
-        el('h2', { className: 'section-title', textContent: topic.name }),
-        el('p', { className: 'topic-question', textContent: topic.question })));
-    // 휴대폰에서 한 줄에 다 안 보일 때만 펼치기 단추를 둔다
-    if (topic.cards.length > 2) head.append(expandButton(topic, row));
+        el('h2', { className: 'topic-title', textContent: topic.name }),
+        el('p', { className: 'topic-count', textContent: `꿀팁 ${topic.cards.length}개` })));
+    // 휴대폰 한 줄에 세 장까지 들어간다
+    if (topic.cards.length > 3) head.append(expandButton(topic, row));
     section.append(head);
   }
   section.append(row);
@@ -30,21 +39,22 @@ function renderTopic(topic, categoryIcon) {
 }
 
 function expandButton(topic, row) {
-  const button = el('button', { type: 'button', className: 'more-link expand', textContent: '전체 보기 ›' });
-  button.setAttribute('aria-label', `${topic.name} 전체 보기`);
-  button.setAttribute('aria-expanded', 'false');
-  button.addEventListener('click', () => {
-    const open = row.classList.toggle('open');
+  const button = el('button', { type: 'button', className: 'expand' });
+  const show = (open) => {
+    row.classList.toggle('open', open);
     button.setAttribute('aria-expanded', open);
-    button.textContent = open ? '접기' : '전체 보기 ›';
-  });
+    button.innerHTML = `${open ? '접기' : '전체 보기'}<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>`;
+  };
+  button.setAttribute('aria-label', `${topic.name} 전체 보기`);
+  button.addEventListener('click', () => show(!row.classList.contains('open')));
+  show(false);
   return button;
 }
 
 function renderCategory(category) {
   const topicCount = category.topics.filter((topic) => topic.name).length;
-  renderHead(category.name, category.icon, `${topicCount ? `소분류 ${topicCount}개 · ` : ''}꿀팁 ${cardCount(category)}개`);
-  $('#topics').append(...category.topics.map((topic) => renderTopic(topic, category.icon)));
+  renderHead(category.name, category.icon, `${topicCount ? `시리즈 ${topicCount}개 · ` : ''}꿀팁 ${cardCount(category)}개`);
+  $('#topics').append(...category.topics.map(renderTopic));
 }
 
 function renderAll(categories) {
@@ -55,7 +65,7 @@ function renderAll(categories) {
       icon(category.icon),
       el('span', { className: 'tile-label', textContent: category.name }),
       el('span', { className: 'tile-count', textContent: `${cardCount(category)}개` })))));
-  $('#topics').append(el('section', { className: 'section' }, list));
+  $('#topics').append(list);
 }
 
 renderNav('홈');

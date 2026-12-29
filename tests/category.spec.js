@@ -1,12 +1,20 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
+const fs = require('node:fs');
+const path = require('node:path');
 const categories = require('../public/data/categories.json');
+
+test('꿀팁마다 자기 그림이 하나씩 있다', () => {
+  const images = categories.flatMap((category) => category.topics).flatMap((topic) => topic.cards).map((card) => card.image);
+  expect(new Set(images).size).toBe(183);
+  expect(images.filter((image) => !fs.existsSync(path.join(__dirname, `../public/assets/cards/${image}.webp`)))).toEqual([]);
+});
 
 test('홈에서 대분류를 누르면 소분류와 꿀팁 카드가 나온다', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: '교내 편의시설' }).click();
   await expect(page).toHaveURL(/category\.html\?id=facility$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('교내 편의시설');
-  await expect(page.locator('.category-count')).toHaveText('소분류 6개 · 꿀팁 31개');
+  await expect(page.locator('.category-count')).toHaveText('시리즈 6개 · 꿀팁 31개');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(['프린트·복사', '은행·우편·증명서', '학식', '교내 카페', '교내 편의점', '빌려 쓰는 공간']);
   await expect(page.locator('.card')).toHaveCount(31);
   await expect(page.locator('.card').first()).toHaveText('종합강의관 1층 복사실');
@@ -20,7 +28,7 @@ test('모든 대분류가 열리고 깨진 그림이 없다', async ({ page }) =
     await page.goto(`/category.html?id=${category.id}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(category.name);
     await expect(page.locator('.card')).toHaveCount(category.topics.flatMap((topic) => topic.cards).length);
-    await expect.poll(() => page.locator('img').evaluateAll((all) => all.filter((img) => !img.complete || !img.naturalWidth).map((img) => img.src))).toEqual([]);
+    await expect.poll(() => page.locator('img').evaluateAll((all) => all.filter((img) => img.complete ? !img.naturalWidth : img.loading !== 'lazy').map((img) => img.src))).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), category.name).toBeLessThanOrEqual(0);
   }
 });
@@ -48,8 +56,8 @@ test('휴대폰에서는 전체 보기로 카드를 펼치고 접는다', async 
 test('전체보기와 없는 분류 주소는 대분류 목록을 보여 준다', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: '꿀팁 전체보기' }).click();
-  for (const path of [null, '/category.html?id=nothing']) {
-    if (path) await page.goto(path);
+  for (const url of [null, '/category.html?id=nothing']) {
+    if (url) await page.goto(url);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('꿀팁 전체보기');
     await expect(page.locator('.category-count')).toHaveText('대분류 14개 · 꿀팁 183개');
     await expect(page.locator('.all-categories a')).toHaveCount(14);

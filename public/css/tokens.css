@@ -21,12 +21,10 @@
   --color-brand-text: var(--maroon-700);
   --color-brand-soft: var(--maroon-100);
   --color-page: var(--cream-200);
+  --color-canvas: var(--cream-100);
   --color-surface: var(--cream-50);
+  --color-card: #fffefb;
   --color-icon-bg: var(--cream-200);
-  --color-tint-sage: #dfe5d2;
-  --color-tint-sky: #d9e5ec;
-  --color-tint-mustard: #f7e6c2;
-  --color-tint-coral: #f5dbd2;
   --color-line: var(--cream-300);
   --color-text: var(--ink-900);
   --color-text-sub: var(--ink-500);
@@ -51,6 +49,9 @@
   --radius-md: 14px;
   --radius-full: 999px;
 
+  /* 그림자 */
+  --shadow-card: 0 1px 2px rgb(74 24 32 / 6%), 0 3px 8px rgb(74 24 32 / 9%);
+
   /* 아이콘 크기 */
   --icon-category: 52px;
   --icon-shortcut: 38px;
@@ -64,12 +65,10 @@
   --color-brand-text: #f0a9a4;
   --color-brand-soft: #3d2426;
   --color-page: #14100f;
+  --color-canvas: #1a1614;
   --color-surface: #1f1a18;
+  --color-card: #2b2421;
   --color-icon-bg: #302824;
-  --color-tint-sage: #343a29;
-  --color-tint-sky: #28363f;
-  --color-tint-mustard: #42351d;
-  --color-tint-coral: #452d26;
   --color-line: #3a312c;
   --color-text: #f5ede3;
   --color-text-sub: #b5a89c;

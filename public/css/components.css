@@ -57,16 +57,12 @@ body {
 .tile-row.two-rows { grid-template-rows: auto auto; }
 
 /* 꿀팁 카드: 휴대폰은 옆으로 밀고, .open 이거나 PC 면 여러 줄 */
-.card-row { display: grid; grid-auto-flow: column; grid-auto-columns: 140px; gap: var(--space-3); padding: 0 var(--space-4) var(--space-1); overflow-x: auto; scrollbar-width: none; }
+.card-row { display: grid; grid-auto-flow: column; grid-auto-columns: 114px; gap: 9px; padding: 2px var(--space-4) 6px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 var(--space-4); scrollbar-width: none; }
 .card-row::-webkit-scrollbar { display: none; }
-.card-row.open { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-surface); }
-.card-image { display: grid; place-items: center; height: 116px; background: var(--color-tint-sage); }
-.card-image img { width: 78px; height: 78px; }
-.card:nth-child(4n + 2) .card-image { background: var(--color-tint-sky); }
-.card:nth-child(4n + 3) .card-image { background: var(--color-tint-mustard); }
-.card:nth-child(4n) .card-image { background: var(--color-tint-coral); }
-.card-title { display: grid; flex: 1; place-items: center; min-height: 60px; padding: var(--space-2) 10px; font-size: 14px; font-weight: 600; line-height: 1.4; text-align: center; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+.card-row.open { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) 9px; }
+.card { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-md); background: var(--color-card); box-shadow: var(--shadow-card); scroll-snap-align: start; }
+.card-image { width: 100%; height: auto; aspect-ratio: 6 / 7; object-fit: cover; background: var(--color-icon-bg); }
+.card-title { display: grid; flex: 1; place-items: center; min-height: 54px; padding: 7px 6px 8px; font-size: 14px; font-weight: 700; line-height: 1.35; letter-spacing: -0.04em; text-align: center; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
 
 /* 디데이 카드 */
 .dday { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 var(--space-4); padding: var(--space-4) 0; border-radius: var(--radius-md); background: var(--color-brand-soft); text-align: center; }
@@ -97,8 +93,8 @@ body {
   .nav > * { padding: 0 var(--space-4); font-size: var(--text-md); opacity: .8; }
   .nav svg { display: none; }
   .nav [aria-current] { color: inherit; opacity: 1; }
-  .card-row, .card-row.open { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-  .expand { display: none; }
+  .card-row, .card-row.open { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-5) var(--space-4); overflow: visible; }
+  .card-title { min-height: 62px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 @media (hover: hover) { .tile:hover .tile-label, .list a:hover .list-title, .more-link:hover { text-decoration: underline; text-underline-offset: 3px; } }
