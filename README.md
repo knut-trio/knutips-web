@@ -40,8 +40,11 @@ docker compose up -d --build
 |---|---|
 | http://localhost:8081/api/tips | 꿀팁 목록 |
 | http://localhost:8081/api/tips/facility-01 | 꿀팁 하나의 상세 내용. 없으면 404예요 |
+| http://localhost:8081/api/notices | 모아 둔 학교 공지 중 최근 100개. `?board=ACADEMIC`(학사), `SCHOLARSHIP`(장학), `GENERAL`(일반)로 골라요 |
 
 끌 때는 `docker compose down`을 실행해요.
+
+학교 공지는 저절로 모으지 않아서 처음에는 목록이 비어 있어요. 켜면서 한 번 모으려면 `NOTICE_COLLECT_ON_START=true docker compose up -d --build`로 켜요. 지금은 학교 서버가 수집 프로그램(`notice-collector`)의 접속을 끊어서 실제 공지는 아직 모이지 않아요.
 
 코드를 고치면서 볼 때는 Java 21이 필요해요. DB만 Docker로 켜고 서버는 직접 실행해요.
 
@@ -55,6 +58,7 @@ docker compose up -d db
 | 위치 (`backend/` 안) | 내용 |
 |---|---|
 | `src/main/java/com/knutips/tip/` | 꿀팁 넣기(`TipImporter`)와 조회 주소(`TipController`) |
+| `src/main/java/com/knutips/notice/` | 학교 공지 모으기(`NoticeCollector`), 학교 화면 읽기(`SchoolPage`), 조회 주소(`NoticeController`) |
 | `src/main/resources/db/migration/` | DB 표를 만드는 파일. 이미 합친 파일은 고치지 말고 `V2__`처럼 새로 만들어요 |
 
 ## 폴더
