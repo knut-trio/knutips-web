@@ -1,0 +1,7 @@
+name: knutips
+services:
+  web:
+    image: ghcr.io/knut-trio/knutips-web:latest
+    restart: unless-stopped
+    ports:
+      - "8080:80"
