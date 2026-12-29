@@ -29,6 +29,17 @@
   --color-line: var(--cream-300);
   --color-text: var(--ink-900);
   --color-text-sub: var(--ink-500);
+  --color-text-soft: #333333;
+
+  /* 고른 탭: 옅은 바탕(soft)과 진한 글자(text) */
+  --color-sage-soft: #e9ecdc;
+  --color-sage-text: #4c5733;
+  --color-gold-soft: #f8ebcf;
+  --color-gold-text: #74500f;
+  --color-blue-soft: #e2ebf1;
+  --color-blue-text: #365770;
+  --color-purple-soft: #ece6f1;
+  --color-purple-text: #5d4b75;
 
   /* 글자 */
   --font: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
@@ -73,6 +84,15 @@
   --color-line: #3a312c;
   --color-text: #f5ede3;
   --color-text-sub: #b5a89c;
+  --color-text-soft: #e3dad0;
+  --color-sage-soft: #2d3323;
+  --color-sage-text: #c6d2a5;
+  --color-gold-soft: #3a2f1b;
+  --color-gold-text: #ecc886;
+  --color-blue-soft: #22303a;
+  --color-blue-text: #a9cbe2;
+  --color-purple-soft: #312a3b;
+  --color-purple-text: #cdbbe2;
   color-scheme: dark;
 }
 
