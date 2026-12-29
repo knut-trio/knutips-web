@@ -124,6 +124,9 @@ class NoticeCollectorTest {
 			.andExpect(jsonPath("$[0].attachments[1]").value("붙임2. 졸업요건.hwp"))
 			.andExpect(jsonPath("$[0].url").value("http://localhost:" + school.getAddress().getPort()
 					+ "/cop/bbs/BBSMSTR_000000000060/selectBoardArticle.do?nttId=102060"))
+			.andExpect(jsonPath("$[0].labels.deadline").value("2027-02-05"))
+			.andExpect(jsonPath("$[0].labels.statuses[0]").value("ENROLLED"))
+			.andExpect(jsonPath("$[0].labels.grades[0]").value(4))
 			// 글 전체는 옮기지 않고 원문 링크로 보낸다
 			.andExpect(jsonPath("$[0].content").doesNotExist());
 		mockMvc.perform(get("/api/notices").param("board", "none")).andExpect(status().isBadRequest());

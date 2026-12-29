@@ -40,11 +40,13 @@ docker compose up -d --build
 |---|---|
 | http://localhost:8081/api/tips | 꿀팁 목록 |
 | http://localhost:8081/api/tips/facility-01 | 꿀팁 하나의 상세 내용. 없으면 404예요 |
-| http://localhost:8081/api/notices | 모아 둔 학교 공지 중 최근 100개. `?board=ACADEMIC`(학사), `SCHOLARSHIP`(장학), `GENERAL`(일반)로 골라요 |
+| http://localhost:8081/api/notices | 모아 둔 학교 공지 중 최근 100개. `?board=ACADEMIC`(학사), `SCHOLARSHIP`(장학), `GENERAL`(일반)로 골라요. `labels`에 마감일과 대상(학생 상태, 학년, 학과)이 있어요 |
 
 끌 때는 `docker compose down`을 실행해요.
 
 학교 공지는 저절로 모으지 않아서 처음에는 목록이 비어 있어요. 켜면서 한 번 모으려면 `NOTICE_COLLECT_ON_START=true docker compose up -d --build`로 켜요. 게시판마다 첫 쪽만 1초 간격으로 읽고, 1분쯤 걸려요. 이미 저장한 글은 다시 열지 않아서, 학교가 나중에 고친 내용은 반영되지 않아요.
+
+이름표는 본문에 적힌 것만 읽어요. `labels`의 값이 `null`이거나 비어 있으면 "조건 없음"이 아니라 "원문 확인 필요"예요. 첨부파일 안의 내용은 읽지 않아요.
 
 코드를 고치면서 볼 때는 Java 21이 필요해요. DB만 Docker로 켜고 서버는 직접 실행해요.
 
@@ -58,7 +60,7 @@ docker compose up -d db
 | 위치 (`backend/` 안) | 내용 |
 |---|---|
 | `src/main/java/com/knutips/tip/` | 꿀팁 넣기(`TipImporter`)와 조회 주소(`TipController`) |
-| `src/main/java/com/knutips/notice/` | 학교 공지 모으기(`NoticeCollector`), 학교 화면 읽기(`SchoolPage`), 조회 주소(`NoticeController`) |
+| `src/main/java/com/knutips/notice/` | 학교 공지 모으기(`NoticeCollector`), 학교 화면 읽기(`SchoolPage`), 본문에서 이름표 읽기(`NoticeLabels`), 조회 주소(`NoticeController`) |
 | `src/main/resources/db/migration/` | DB 표를 만드는 파일. 이미 합친 파일은 고치지 말고 `V2__`처럼 새로 만들어요 |
 
 ## 폴더

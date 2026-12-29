@@ -32,11 +32,13 @@ public class NoticeController {
 	private NoticeResponse toResponse(Notice notice) {
 		return new NoticeResponse(notice.getId(), notice.getBoard(), notice.getTitle(), notice.getDepartment(),
 				notice.getPostedOn(), notice.getStartsOn(), notice.getEndsOn(), notice.getAttachments(),
-				properties.baseUrl() + notice.getBoard().noticePath(notice.getId()));
+				properties.baseUrl() + notice.getBoard().noticePath(notice.getId()),
+				NoticeLabels.read(notice.getContent(), notice.getPostedOn()));
 	}
 
 	public record NoticeResponse(long id, NoticeBoard board, String title, String department, LocalDate postedOn,
-			LocalDate startsOn, LocalDate endsOn, List<String> attachments, String url) {
+			LocalDate startsOn, LocalDate endsOn, List<String> attachments, String url,
+			NoticeLabels labels) {
 	}
 
 }
