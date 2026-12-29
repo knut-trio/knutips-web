@@ -18,6 +18,10 @@ test('로고 1초 뒤 누티가 0.5초간 올라오고 1초간 머문 다음 로
   await expect(mascot).toHaveCSS('transition-duration', '0.5s, 0.3s');
   await expect(mascot).toHaveCSS('transition-delay', '0s, 1.5s');
   await expect(page.locator('.welcome-content')).toHaveCSS('transition-delay', '1.5s');
+  expect(await mascot.evaluate((img) => {
+    const box = img.getBoundingClientRect();
+    return Math.abs(box.left + box.width / 2 - innerWidth / 2);
+  })).toBeLessThan(1);
   expect(await mascot.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
   await page.clock.runFor(2149);
   await expect(page.locator('.login')).toHaveCount(0);
