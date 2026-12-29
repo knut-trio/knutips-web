@@ -7,7 +7,7 @@
 
 ## 기술
 
-화면(`frontend/`)은 React + TypeScript + Vite로, 백엔드(`backend/`)는 Spring Boot + MySQL로 만들어요. 화면은 아직 백엔드를 쓰지 않아서, 화면만 고칠 때는 백엔드를 켜지 않아도 돼요.
+화면(`frontend/`)은 React + TypeScript + Vite로, 백엔드(`backend/`)는 Spring Boot + MySQL로 만들어요. 백엔드는 챗봇 화면만 써서, 다른 화면을 고칠 때는 켜지 않아도 돼요.
 
 ## 내 컴퓨터에서 열기
 
@@ -45,6 +45,8 @@ docker compose up -d --build
 | http://localhost:8081/api/chat | 찾은 자료만 보고 답해요. 보내는 방법은 찾기와 같아요 |
 
 끌 때는 `docker compose down`을 실행해요.
+
+챗봇 화면(http://localhost:5180/chat.html)은 `/api`로 보낸 질문을 8081로 넘겨요. 학교 서버에 백엔드를 올리기 전까지, 배포된 앱에서는 챗봇이 "준비 중"으로 나와요. 백엔드를 올린 뒤 `.github/workflows/deploy.yml`과 `frontend/Dockerfile`의 `VITE_CHAT` 줄을 지우고, `/api`를 백엔드로 잇는 설정을 넣으면 켜져요.
 
 학교 공지는 저절로 모으지 않아서 처음에는 목록이 비어 있어요. 켜면서 한 번 모으려면 `NOTICE_COLLECT_ON_START=true docker compose up -d --build`로 켜요. 게시판마다 첫 쪽만 1초 간격으로 읽고, 1분쯤 걸려요. 이미 저장한 글은 다시 열지 않아서, 학교가 나중에 고친 내용은 반영되지 않아요.
 
@@ -93,10 +95,10 @@ docker compose up -d db
 | 위치 | 내용 |
 |---|---|
 | `src/main.tsx` | 주소마다 어떤 화면을 보여 줄지 정해요 |
-| `src/pages/` | 화면. `Home`(홈), `Category`(분류), `Tip`(상세), `Map`(지도)과 화면마다 CSS가 있어요 |
+| `src/pages/` | 화면. `Home`(홈), `Category`(분류), `Tip`(상세), `Map`(지도), `Chat`(챗봇)과 화면마다 CSS가 있어요 |
 | `src/components/` | 여러 화면이 함께 쓰는 부품 (메뉴, 상단 바, 카드, 아이콘, 안내) |
 | `src/map/` | 지도 그림. 캠퍼스 그리기(`scene.ts`), 손으로 움직이기(`CampusMap`), 층 그림(`FloorStack`), 길 계산(`route.ts`)과 길찾기 칸(`Directions`), 내 위치(`location.ts`) |
-| `src/lib/` | 함께 쓰는 기능 (내용 읽기, 저장, 안내 띄우기, 보던 자리 되살리기) |
+| `src/lib/` | 함께 쓰는 기능 (내용 읽기, 챗봇에 묻기, 저장, 안내 띄우기, 보던 자리 되살리기) |
 | `src/styles/tokens.css` | 색·글자·간격 기준. 값은 여기서만 바꿔요 |
 | `src/styles/components.css` | 여러 화면에서 함께 쓰는 부품의 모양 |
 | `design-system/` | 디자인 시스템 페이지 |

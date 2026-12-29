@@ -80,10 +80,9 @@ test('어두운 화면과 퀘스트 닫기는 다시 열어도 그대로다', as
   await expect(page.locator('#quest')).toBeHidden();
 });
 
-test('메뉴는 네 개이고, 화면이 없는 메뉴는 준비 중이라고 알려 준다', async ({ page }) => {
+test('메뉴는 네 개이고 모두 화면으로 이어진다', async ({ page }) => {
   await expect(page.locator('.nav > *')).toHaveText(['홈', '지도', '챗봇', '프로필']);
-  await page.getByRole('button', { name: '챗봇' }).click();
-  await expect(page.getByRole('status')).toHaveText('챗봇은 준비 중이에요');
+  await expect(page.locator('.nav > a')).toHaveCount(4);
 });
 
 test('화면이 옆으로 넘치지 않는다', async ({ page }) => {
