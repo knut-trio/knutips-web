@@ -1,0 +1,1444 @@
+{
+  "guide": {
+    "url": "https://www.ut.ac.kr/prog/campusMap/kor/sub01_07_02/list.do?campus_code=dorm1",
+    "checked": "2026-12-28"
+  },
+  "buildings": [
+    {
+      "id": "e1",
+      "code": "E1",
+      "name": "정문",
+      "floors": [],
+      "unknownFloor": [
+        {
+          "name": "서점",
+          "kind": "amenity",
+          "place": "정문 옆",
+          "time": "09:00~18:00",
+          "source": "학교 편의시설 안내",
+          "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+          "checked": "2026-12-28"
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "code": "E2",
+      "name": "국원쉼터",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": [
+            "북카페"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "code": "E3",
+      "name": "국원생활관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [
+            {
+              "name": "소담스퀘어 충북",
+              "kind": "etc",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 5,
+          "facilities": [
+            {
+              "name": "국원생활관 독서실",
+              "kind": "study",
+              "place": "5층 중앙",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "e4-1",
+      "code": "E4",
+      "name": "시스템관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": [
+            "항공·기계설계전공"
+          ]
+        },
+        {
+          "level": 5,
+          "facilities": [],
+          "guide": [
+            "에너지소재공학전공"
+          ]
+        },
+        {
+          "level": 6,
+          "facilities": [],
+          "guide": [
+            "산업경영공학전공"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e4-2",
+      "code": "E4",
+      "name": "국원문화관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "e5",
+      "code": "E5",
+      "name": "테크노관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": [
+            "자동차공학전공"
+          ]
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": [
+            "제2행정실",
+            "기계공학전공",
+            "안전공학전공"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e6",
+      "code": "E6",
+      "name": "학생회관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [
+            {
+              "name": "국원피트니스클럽",
+              "kind": "amenity",
+              "time": "월~금 09:00~21:00",
+              "use": "운동기구, 탈의실, 샤워실이 있어요.",
+              "source": "학교 편의시설 안내",
+              "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+              "checked": "2026-12-28"
+            }
+          ],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [
+            {
+              "name": "아이디어팩토리",
+              "kind": "etc",
+              "place": "205호",
+              "use": "3D 스캐너, 3D 프린터, 레이저커터를 무료로 쓸 수 있어요.",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": [
+            "동아리연합회",
+            "전국국공립대노동조합"
+          ]
+        },
+        {
+          "level": 3,
+          "facilities": [
+            {
+              "name": "3층 로비 휴식공간",
+              "kind": "rest",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": [
+            "예비군연대",
+            "총학생회실",
+            "학생복지위원회",
+            "졸업준비위원회",
+            "감사위원회",
+            "공무원직장협의회"
+          ]
+        },
+        {
+          "level": 4,
+          "facilities": [
+            {
+              "name": "4층 로비 휴식공간",
+              "kind": "rest",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": [
+            "방송국",
+            "대학신문사",
+            "유물전시실",
+            "고시열람실"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e7",
+      "code": "E7",
+      "name": "경영항공관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": [
+            "항공서비스학과",
+            "항공운항학과"
+          ]
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": [
+            "경영학과"
+          ]
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": [
+            "비행훈련원",
+            "국제통상전공",
+            "공학교육혁신센터"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e8",
+      "code": "E8",
+      "name": "대학본부",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [
+            {
+              "name": "보건실",
+              "kind": "admin",
+              "time": "09:00~18:00 (점심 12:00~13:00)",
+              "use": "간단한 질환은 무료로 치료받고 약을 받을 수 있어요.",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": [
+            "대학교육혁신원",
+            "T-SAFE사업단"
+          ]
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": [
+            "국제회의장"
+          ]
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": [
+            "교직원식당",
+            "글로컬대학30추진단"
+          ]
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": [
+            "종합상황실",
+            "박물관"
+          ]
+        },
+        {
+          "level": 5,
+          "facilities": [],
+          "guide": [
+            "전시실"
+          ]
+        },
+        {
+          "level": 6,
+          "facilities": [],
+          "guide": [
+            "교무과",
+            "기획과",
+            "총무과",
+            "재무과",
+            "동문회"
+          ]
+        },
+        {
+          "level": 7,
+          "facilities": [],
+          "guide": [
+            "총장실",
+            "U-edu센터"
+          ]
+        },
+        {
+          "level": 8,
+          "facilities": [],
+          "guide": [
+            "시설과",
+            "교수회",
+            "대회의실"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e8-1",
+      "code": "E8-1",
+      "name": "대학본부 별관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": [
+            "학생식당",
+            "편의점"
+          ]
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": [
+            "음료광장"
+          ]
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": [
+            "후생팀"
+          ]
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": [
+            "창업지원단",
+            "SK청년비상사업단"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "welfare",
+      "name": "복지관(대학본부)",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [
+            {
+              "name": "학생식당",
+              "kind": "food",
+              "time": "식사 10:00~14:00 / 라면 09:00~15:00",
+              "caution": "방학 중에는 쉬어요.",
+              "source": "학교 편의시설 안내",
+              "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+              "checked": "2026-12-28"
+            }
+          ],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [
+            {
+              "name": "카페플로르 복지관점",
+              "kind": "food",
+              "time": "월~금 09:00~18:00",
+              "caution": "학교 편의시설 안내에 적힌 시간이에요. 바뀔 수 있으니 가기 전에 확인해요.",
+              "source": "학교 편의시설 안내",
+              "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+              "checked": "2026-12-28"
+            }
+          ],
+          "guide": []
+        },
+        {
+          "level": 3,
+          "facilities": [
+            {
+              "name": "교직원식당",
+              "kind": "food",
+              "time": "11:30~13:00",
+              "source": "학교 편의시설 안내",
+              "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+              "checked": "2026-12-28"
+            }
+          ],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "e9",
+      "code": "E9",
+      "name": "항공·기계실습실",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "e10",
+      "code": "E10",
+      "name": "역학시험동",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "e11",
+      "code": "E11",
+      "name": "창업생산동",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "e12",
+      "code": "E12",
+      "name": "건축관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": [
+            "건축공학전공",
+            "건축학전공"
+          ]
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "e13",
+      "code": "E13",
+      "name": "건설환경관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": [
+            "사회기반공학전공"
+          ]
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": [
+            "환경공학전공"
+          ]
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": [
+            "도시교통공학전공"
+          ]
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": [
+            "사회복지학과"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e14",
+      "code": "E14",
+      "name": "인문사회관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [
+            {
+              "name": "무인 프린터",
+              "kind": "amenity",
+              "place": "1층 카페 안",
+              "use": "프린트카드로만 결제할 수 있어요.",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-07"
+            },
+            {
+              "name": "블루포트",
+              "kind": "food",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            },
+            {
+              "name": "인문사회관 휴게실",
+              "kind": "rest",
+              "place": "1층 입구 왼쪽",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": [
+            "제3행정실",
+            "인문사회소극장"
+          ]
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": [
+            "영어영문학전공"
+          ]
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": [
+            "중국어전공"
+          ]
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": [
+            "행정정보학전공"
+          ]
+        },
+        {
+          "level": 5,
+          "facilities": [],
+          "guide": [
+            "행정학전공"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e15",
+      "code": "E15",
+      "name": "학군단",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "e16",
+      "code": "E16",
+      "name": "대원생활관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [
+            {
+              "name": "대원생활관 식당",
+              "kind": "food",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [
+            {
+              "name": "대원생활관 학습실",
+              "kind": "study",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "e17",
+      "code": "E17",
+      "name": "스마트ICT관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": [
+            "전자공학과"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e18",
+      "code": "E18",
+      "name": "국제청년협력센터",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 3,
+          "facilities": [
+            {
+              "name": "학생상담센터",
+              "kind": "admin",
+              "place": "309호",
+              "time": "월~금 09:00~18:00",
+              "use": "방문·전화·이메일로 신청해요.",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            },
+            {
+              "name": "국제교류본부",
+              "kind": "admin",
+              "use": "외국인등록과 체류 연장을 안내해요.",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-07"
+            }
+          ],
+          "guide": [
+            "인권센터",
+            "창업지원센터",
+            "현장실습지원센터",
+            "취업성공지원과"
+          ]
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "w1",
+      "code": "W1",
+      "name": "테니스장",
+      "floors": []
+    },
+    {
+      "id": "w2",
+      "code": "W2",
+      "name": "아레나K",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "code": "W3",
+      "name": "국원노천극장",
+      "floors": []
+    },
+    {
+      "id": "w4",
+      "code": "W4",
+      "name": "대학원",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": [
+            "평생교육원",
+            "장애학생지원센터"
+          ]
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": [
+            "입학과",
+            "대학원"
+          ]
+        },
+        {
+          "level": 3,
+          "facilities": [
+            {
+              "name": "전산정보원",
+              "kind": "admin",
+              "place": "302호",
+              "use": "한글, V3 등 설치 CD를 빌려줘요.",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": []
+        }
+      ],
+      "unknownFloor": [
+        {
+          "name": "ATM",
+          "kind": "amenity",
+          "place": "대학원 건물 앞",
+          "source": "학생 추천 자료",
+          "checked": "2026-10-06"
+        }
+      ]
+    },
+    {
+      "id": "w5",
+      "code": "W5",
+      "name": "종합강의관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [
+            {
+              "name": "CU 강의관점",
+              "kind": "amenity",
+              "time": "월~목 08:30~19:30 / 금 08:30~18:00",
+              "caution": "학교 편의시설 안내에 적힌 시간이에요. 바뀔 수 있으니 가기 전에 확인해요.",
+              "source": "학교 편의시설 안내",
+              "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+              "checked": "2026-12-28"
+            },
+            {
+              "name": "우편취급국",
+              "kind": "amenity",
+              "time": "09:00~18:00 (점심 12:00~13:00)",
+              "source": "학교 편의시설 안내",
+              "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+              "checked": "2026-12-28"
+            },
+            {
+              "name": "농협",
+              "kind": "amenity",
+              "time": "09:00~16:00",
+              "source": "학교 편의시설 안내",
+              "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+              "checked": "2026-12-28"
+            },
+            {
+              "name": "복사실",
+              "kind": "amenity",
+              "time": "09:00~18:00",
+              "use": "복사와 제본을 맡기고 프린터 카드를 살 수 있어요.",
+              "source": "학교 편의시설 안내",
+              "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+              "checked": "2026-12-28"
+            },
+            {
+              "name": "안경점",
+              "kind": "amenity",
+              "time": "09:00~18:00",
+              "source": "학교 편의시설 안내",
+              "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+              "checked": "2026-12-28"
+            },
+            {
+              "name": "자동증명발급기",
+              "kind": "admin",
+              "use": "증명서 발급 수수료가 없어요.",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            },
+            {
+              "name": "무인 프린터",
+              "kind": "amenity",
+              "place": "정문으로 들어와 오른쪽",
+              "use": "신용카드나 프린트카드로 결제하고 흑백만 돼요.",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-07"
+            },
+            {
+              "name": "1층 휴게라운지",
+              "kind": "rest",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-07"
+            }
+          ],
+          "guide": [
+            "학생과",
+            "학사관리과"
+          ]
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": [
+            "교양학부",
+            "자유전공학부"
+          ]
+        },
+        {
+          "level": 3,
+          "facilities": [
+            {
+              "name": "3층 휴게라운지",
+              "kind": "rest",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-07"
+            }
+          ],
+          "guide": [
+            "제2행정실",
+            "스포츠의학전공"
+          ]
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": [
+            "음악학과"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w6",
+      "code": "W6",
+      "name": "휴스퀘어관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        }
+      ],
+      "unknownFloor": [
+        {
+          "name": "카페플로르 휴스퀘어관점",
+          "kind": "food",
+          "time": "월~목 09:00~20:00 / 금 09:00~18:00",
+          "caution": "학교 편의시설 안내에 적힌 시간이에요. 바뀔 수 있으니 가기 전에 확인해요.",
+          "source": "학교 편의시설 안내",
+          "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+          "checked": "2026-12-28"
+        }
+      ]
+    },
+    {
+      "id": "w7",
+      "code": "W7",
+      "name": "화학생명관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": [
+            "나노화학소재전공"
+          ]
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "w9",
+      "code": "W9",
+      "name": "공동실험관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": [
+            "공동실험실습관 행정실"
+          ]
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": [
+            "3D프린팅센터"
+          ]
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 5,
+          "facilities": [],
+          "guide": [
+            "과학문화진흥센터"
+          ]
+        },
+        {
+          "level": 6,
+          "facilities": [],
+          "guide": [
+            "친환경에너지 부품소재 센터(RIC)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w10",
+      "code": "W10",
+      "name": "중원생활관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [
+            {
+              "name": "중원생활관 휴게실",
+              "kind": "rest",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 5,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 6,
+          "facilities": [
+            {
+              "name": "중원생활관 독서실",
+              "kind": "study",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": []
+        },
+        {
+          "level": 7,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 8,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 9,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "w11",
+      "code": "W11",
+      "name": "예성생활관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 5,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 6,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 7,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 8,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 9,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "w13",
+      "code": "W13",
+      "name": "예성관리동",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [
+            {
+              "name": "예성관리동 독서실",
+              "kind": "study",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": []
+        }
+      ],
+      "unknownFloor": [
+        {
+          "name": "예성관리동 북카페",
+          "kind": "rest",
+          "source": "학생 추천 자료",
+          "checked": "2026-10-06"
+        },
+        {
+          "name": "예성생활관 식당",
+          "kind": "food",
+          "use": "기숙사생이 아니어도 5,000원 이하로 식사할 수 있어요.",
+          "source": "학생 추천 자료",
+          "checked": "2026-10-06"
+        }
+      ]
+    },
+    {
+      "id": "w15",
+      "code": "W15",
+      "name": "동아리관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "w16",
+      "code": "W16",
+      "name": "IT관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": [
+            "전기공학전공"
+          ]
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": [
+            "유아교육학과"
+          ]
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 5,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "w17",
+      "code": "W17",
+      "name": "인터넷창업센터",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "w18",
+      "code": "W18",
+      "name": "미래융합정보관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": [
+            "AI로봇공학과",
+            "바이오메디컬융합학과"
+          ]
+        },
+        {
+          "level": 2,
+          "facilities": [],
+          "guide": [
+            "소프트웨어학전공"
+          ]
+        },
+        {
+          "level": 3,
+          "facilities": [],
+          "guide": [
+            "컴퓨터공학전공"
+          ]
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": [
+            "미디어&콘텐츠학과"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w19",
+      "code": "W19",
+      "name": "대운동장",
+      "floors": []
+    },
+    {
+      "id": "w20",
+      "code": "W20",
+      "name": "중앙도서관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [
+            {
+              "name": "카페플로르 도서관점",
+              "kind": "food",
+              "time": "월~목 09:00~21:00 / 금 09:00~18:00",
+              "caution": "학교 편의시설 안내에 적힌 시간이에요. 바뀔 수 있으니 가기 전에 확인해요.",
+              "source": "학교 편의시설 안내",
+              "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+              "checked": "2026-12-28"
+            },
+            {
+              "name": "자료실",
+              "kind": "study",
+              "time": "09:00~21:00",
+              "use": "학부생은 5권까지 10일 동안 빌릴 수 있어요.",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": [
+            "열람실",
+            "북카페"
+          ]
+        },
+        {
+          "level": 2,
+          "facilities": [
+            {
+              "name": "디지털정보센터",
+              "kind": "study",
+              "time": "학기 중 09:00~21:00 / 방학 09:00~18:00",
+              "use": "검색용 PC 1~10번은 예약 없이, 11~50번은 예약한 뒤에 써요.",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            },
+            {
+              "name": "DVD 감상석",
+              "kind": "rest",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-06"
+            }
+          ],
+          "guide": [
+            "도서관행정실"
+          ]
+        },
+        {
+          "level": 3,
+          "facilities": [
+            {
+              "name": "CU 도서관점",
+              "kind": "amenity",
+              "time": "직원 상주 월~금 09:00~18:00 / 그 외 24시간 무인",
+              "source": "학교 편의시설 안내",
+              "url": "https://www.ut.ac.kr/kor/sub06_02_01_01.do",
+              "checked": "2026-12-28"
+            },
+            {
+              "name": "열람실",
+              "kind": "study",
+              "time": "05:00~24:00",
+              "use": "시험기간과 그 전 1주는 24시간 열어요.",
+              "source": "학생 추천 자료",
+              "checked": "2026-10-07"
+            }
+          ],
+          "guide": [
+            "자료실"
+          ]
+        },
+        {
+          "level": 4,
+          "facilities": [],
+          "guide": [
+            "스포츠산업학전공"
+          ]
+        },
+        {
+          "level": 5,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 6,
+          "facilities": [],
+          "guide": [
+            "융합경영전공학과"
+          ]
+        },
+        {
+          "level": 7,
+          "facilities": [],
+          "guide": [
+            "산업디자인공학전공"
+          ]
+        },
+        {
+          "level": 8,
+          "facilities": [],
+          "guide": [
+            "커뮤니케이션디자인전공"
+          ]
+        },
+        {
+          "level": 9,
+          "facilities": [],
+          "guide": [
+            "한국어문학전공"
+          ]
+        },
+        {
+          "level": 10,
+          "facilities": [],
+          "guide": [
+            "교육대학원"
+          ]
+        },
+        {
+          "level": 11,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 12,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 13,
+          "facilities": [],
+          "guide": []
+        },
+        {
+          "level": 14,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    },
+    {
+      "id": "w22",
+      "code": "W22",
+      "name": "환경관",
+      "floors": [
+        {
+          "level": 1,
+          "facilities": [],
+          "guide": []
+        }
+      ]
+    }
+  ]
+}
