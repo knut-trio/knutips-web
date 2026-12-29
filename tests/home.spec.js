@@ -1,0 +1,67 @@
+const { test, expect } = require('@playwright/test');
+
+// 디데이와 배너는 날짜에 따라 바뀌므로 오늘을 고정한다
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-29T10:00:00+09:00'));
+  await page.goto('/');
+});
+
+test('대분류가 분류표 순서대로 나오고 아이콘이 모두 뜬다', async ({ page }) => {
+  await expect(page.locator('#categories .tile-label')).toHaveText([
+    '학사일정', '장학금', '수강신청', '교환학생', '동아리', '취업 및 진로', '기숙사', '교내 편의시설',
+    '학교생활 꿀팁', '학생 지원', '교통', '자취·생활', '숨은 장소', '맛집·놀거리', '전체보기',
+  ]);
+  await expect(page.locator('#shortcuts li')).toHaveCount(11);
+  await expect(page.locator('#ask li')).toHaveCount(5);
+  await expect.poll(() => page.locator('img').evaluateAll((all) => all.filter((img) => !img.complete || !img.naturalWidth).map((img) => img.src))).toEqual([]);
+});
+
+test('다가오는 일정은 가까운 순서로 세 개, 남은 날수를 센다', async ({ page }) => {
+  await expect(page.locator('.dday-name')).toHaveText(['국가장학금 마감', '수강신청', '등록 시작']);
+  await expect(page.locator('.dday-count')).toHaveText(['D-9', 'D-27', 'D-55']);
+});
+
+test('날짜가 지난 일정과 배너는 사라진다', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-25T10:00:00+09:00'));
+  await page.reload();
+  await expect(page.locator('.dday-name')).toHaveText(['수강신청', '등록 시작', '개강']);
+  await expect(page.locator('.dday-count').first()).toHaveText('D-Day');
+  await expect(page.locator('#banners li')).toHaveCount(2);
+});
+
+test('PC 에서는 단추로 배너를 넘긴다', async ({ page, isMobile }) => {
+  test.skip(isMobile, '휴대폰은 손으로 민다');
+  await expect(page.locator('#banners li').nth(0)).toBeInViewport();
+  await page.locator('#banner-next').click();
+  await expect(page.locator('#banners li').nth(1)).toBeInViewport({ ratio: 0.9 });
+});
+
+test('공지 탭을 누르면 목록과 더보기 주소가 바뀐다', async ({ page }) => {
+  await expect(page.locator('#notice-items li')).toHaveCount(5);
+  const before = await page.locator('#notice-more').getAttribute('href');
+  await page.getByRole('tab', { name: '장학' }).click();
+  await expect(page.getByRole('tab', { name: '장학' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#notice-items')).toContainText('국가장학금');
+  expect(await page.locator('#notice-more').getAttribute('href')).not.toBe(before);
+});
+
+test('어두운 화면과 퀘스트 닫기는 다시 열어도 그대로다', async ({ page }) => {
+  await page.locator('#theme').click();
+  await page.locator('#quest-close').click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('#quest')).toBeHidden();
+});
+
+test('아직 없는 화면은 준비 중이라고 알려 준다', async ({ page }) => {
+  await page.getByRole('button', { name: '장학금' }).click();
+  await expect(page.getByRole('status')).toHaveText('장학금 화면은 준비 중이에요');
+});
+
+test('화면이 옆으로 넘치지 않는다', async ({ page }) => {
+  for (const path of ['/', '/design-system/']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
+  }
+});

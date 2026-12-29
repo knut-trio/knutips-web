@@ -1,0 +1,69 @@
+/* 여러 화면에서 함께 쓰는 부품. 모양은 design-system/ 에서 볼 수 있다. */
+*, *::before, *::after { box-sizing: border-box; }
+body, h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+button { padding: 0; border: 0; background: none; cursor: pointer; }
+img, svg { display: block; }
+[hidden] { display: none !important; }
+
+body {
+  background: var(--color-page);
+  color: var(--color-text);
+  font: 400 var(--text-md)/1.45 var(--font);
+  letter-spacing: -0.02em;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible { outline: 2px solid var(--color-brand-text); outline-offset: 2px; border-radius: var(--space-1); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 선 아이콘 */
+.line-icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 구역 */
+.section { background: var(--color-surface); padding: var(--space-5) 0 var(--space-6); }
+.section-head { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0 var(--space-4); margin-bottom: var(--space-3); }
+.section-title { font-size: var(--text-lg); font-weight: 700; }
+.more-link { padding: var(--space-2) 0; font-size: var(--text-sm); font-weight: 500; color: var(--color-text-sub); }
+
+/* 아이콘 타일: 대분류는 아이콘만, 바로가기는 동그란 바탕 위에 */
+.tile { display: block; width: 100%; text-align: center; }
+.tile-label { display: block; margin-top: 6px; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
+.tile > img { width: var(--icon-category); height: var(--icon-category); margin: 0 auto; }
+.tile-circle { display: grid; place-items: center; width: var(--icon-shortcut-bg); height: var(--icon-shortcut-bg); margin: 0 auto; border-radius: 50%; background: var(--color-icon-bg); }
+.tile-circle img { width: var(--icon-shortcut); height: var(--icon-shortcut); }
+
+/* 옆으로 미는 타일 줄 */
+.tile-row { display: grid; grid-auto-flow: column; grid-auto-columns: 74px; row-gap: var(--space-4); padding: 0 var(--space-2); overflow-x: auto; scrollbar-width: none; }
+.tile-row::-webkit-scrollbar { display: none; }
+.tile-row.two-rows { grid-template-rows: auto auto; }
+
+/* 디데이 카드 */
+.dday { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 var(--space-4); padding: var(--space-4) 0; border-radius: var(--radius-md); background: var(--color-brand-soft); text-align: center; }
+.dday li + li { border-left: 1px solid var(--color-surface); }
+.dday-name { display: block; font-size: var(--text-sm); }
+.dday-count { display: block; font-size: var(--text-xl); font-weight: 800; color: var(--color-brand-text); font-variant-numeric: tabular-nums; }
+.dday-date { display: block; font-size: var(--text-xs); color: var(--color-text-sub); }
+
+/* 글자 탭 */
+.tabs { display: flex; gap: var(--space-6); padding: 0 var(--space-4); border-bottom: 1px solid var(--color-line); }
+.tab { padding: var(--space-2) 0 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-weight: 600; color: var(--color-text-sub); }
+.tab[aria-selected="true"] { color: var(--color-text); border-color: currentColor; font-weight: 700; }
+
+/* 한 줄 목록 */
+.list { padding: var(--space-1) var(--space-4) 0; }
+.list a { display: flex; align-items: center; gap: var(--space-4); min-height: 44px; }
+.list-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-date { flex: none; font-size: var(--text-sm); color: var(--color-text-sub); font-variant-numeric: tabular-nums; }
+.note { padding: var(--space-2) var(--space-4) 0; font-size: var(--text-xs); color: var(--color-text-sub); }
+
+/* 잠깐 떴다 사라지는 안내 */
+.toast { position: fixed; z-index: 30; left: 50%; bottom: 150px; translate: -50% 0; width: max-content; max-width: calc(100% - 32px); padding: 11px var(--space-4); border-radius: var(--radius-full); background: var(--color-text); color: var(--color-surface); font-size: var(--text-sm); font-weight: 600; opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
+.toast.show { opacity: 1; visibility: visible; }
+
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+@media (hover: hover) { .tile:hover .tile-label, .list a:hover .list-title, .more-link:hover { text-decoration: underline; text-underline-offset: 3px; } }

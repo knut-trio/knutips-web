@@ -1,0 +1,22 @@
+{
+  "school": [
+    { "name": "eCampus", "icon": "topic/registration-day", "url": "https://ecampus.ut.ac.kr" },
+    { "name": "통합정보", "icon": "topic/credit-management", "url": "https://portal.ut.ac.kr" },
+    { "name": "출석", "icon": "topic/important-deadlines", "url": null },
+    { "name": "신분증", "icon": "topic/essential-apps", "url": "https://www.ut.ac.kr/kor/sub06_03_02.do" },
+    { "name": "학식", "icon": "topic/campus-meals", "url": "https://www.ut.ac.kr/prog/mealManage/MT01/kor/sub06_02_02_01/list.do" },
+    { "name": "열람실", "icon": "topic/study-spots", "url": null },
+    { "name": "통학버스", "icon": "topic/shuttle-commuter-bus", "url": "https://www.ut.ac.kr/kor/sub06_06_01.do" },
+    { "name": "학사일정", "icon": "category/schedule", "url": "https://www.ut.ac.kr/prog/schedule/kor/sub05_01/1/scheduleList.do" },
+    { "name": "도서관", "icon": "topic/class-preparation", "url": "https://chains.ut.ac.kr" },
+    { "name": "UTRO+", "icon": "topic/join-a-club", "url": "https://lets.ut.ac.kr/main/MainView.dunet" },
+    { "name": "생성형 AI", "icon": "category/life", "url": null }
+  ],
+  "ask": [
+    { "name": "상담센터", "icon": "topic/indoor-break-spots", "url": "https://www.ut.ac.kr/sc.do" },
+    { "name": "보건실", "icon": "topic/wellbeing-support", "url": "https://www.ut.ac.kr/kor/sub06_02_03.do" },
+    { "name": "생활관", "icon": "category/dorm", "url": "https://www.ut.ac.kr/dorm.do" },
+    { "name": "학사관리과", "icon": "topic/bank-mail-certificates", "url": "https://www.ut.ac.kr/kor/sub05_08_01_01_01.do" },
+    { "name": "취업상담", "icon": "topic/work-study", "url": "https://www.ut.ac.kr/job.do" }
+  ]
+}

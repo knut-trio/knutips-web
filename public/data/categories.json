@@ -1,0 +1,340 @@
+[
+  {
+    "id": "schedule",
+    "name": "학사일정",
+    "icon": "category/schedule",
+    "topics": [
+      {
+        "name": "때맞춰 챙길 것",
+        "question": "언제까지 뭘 신고·신청해야 해?",
+        "tips": 4,
+        "icon": "topic/important-deadlines"
+      }
+    ],
+    "tips": 4
+  },
+  {
+    "id": "scholar",
+    "name": "장학금",
+    "icon": "category/scholar",
+    "topics": [
+      {
+        "name": "등록금 줄이기",
+        "question": "등록금 부담을 어떻게 줄여?",
+        "tips": 4,
+        "icon": "topic/tuition-savings"
+      },
+      {
+        "name": "국가근로",
+        "question": "학교에서 일하면서 돈 벌 수 있어?",
+        "tips": 2,
+        "icon": "topic/work-study"
+      }
+    ],
+    "tips": 6
+  },
+  {
+    "id": "course",
+    "name": "수강신청",
+    "icon": "category/course",
+    "topics": [
+      {
+        "name": "수강신청 당일",
+        "question": "원하는 과목을 어떻게 잡아?",
+        "tips": 3,
+        "icon": "topic/registration-day"
+      },
+      {
+        "name": "학점 관리",
+        "question": "학점이 꼬이면 어떻게 해?",
+        "tips": 5,
+        "icon": "topic/credit-management"
+      }
+    ],
+    "tips": 8
+  },
+  {
+    "id": "exchange",
+    "name": "교환학생",
+    "icon": "category/exchange",
+    "topics": [],
+    "tips": 1
+  },
+  {
+    "id": "club",
+    "name": "동아리",
+    "icon": "category/club",
+    "topics": [
+      {
+        "name": "동아리 들어가기",
+        "question": "동아리는 어떻게 들어가?",
+        "tips": 4,
+        "icon": "topic/join-a-club"
+      }
+    ],
+    "tips": 4
+  },
+  {
+    "id": "career",
+    "name": "취업 및 진로",
+    "icon": "category/career",
+    "topics": [],
+    "tips": 1
+  },
+  {
+    "id": "dorm",
+    "name": "기숙사",
+    "icon": "category/dorm",
+    "topics": [
+      {
+        "name": "생활관 규칙",
+        "question": "뭘 하면 벌점이야?",
+        "tips": 3,
+        "icon": null
+      },
+      {
+        "name": "생활관별 시설",
+        "question": "어느 생활관이 나한테 맞아?",
+        "tips": 4,
+        "icon": null
+      }
+    ],
+    "tips": 7
+  },
+  {
+    "id": "facility",
+    "name": "교내 편의시설",
+    "icon": "category/facility",
+    "topics": [
+      {
+        "name": "프린트·복사",
+        "question": "지금 어디서 뽑아?",
+        "tips": 6,
+        "icon": "topic/print-copy"
+      },
+      {
+        "name": "은행·우편·증명서",
+        "question": "이 볼일은 어디서 봐?",
+        "tips": 5,
+        "icon": "topic/bank-mail-certificates"
+      },
+      {
+        "name": "학식",
+        "question": "오늘 학교에서 뭐 먹어?",
+        "tips": 5,
+        "icon": "topic/campus-meals"
+      },
+      {
+        "name": "교내 카페",
+        "question": "지금 연 카페가 어디야?",
+        "tips": 6,
+        "icon": "topic/campus-cafe"
+      },
+      {
+        "name": "교내 편의점",
+        "question": "학교 안에서 간식 어디서 사?",
+        "tips": 3,
+        "icon": "topic/campus-convenience-store"
+      },
+      {
+        "name": "빌려 쓰는 공간",
+        "question": "이런 공간도 쓸 수 있어?",
+        "tips": 6,
+        "icon": "topic/borrowable-spaces"
+      }
+    ],
+    "tips": 31
+  },
+  {
+    "id": "life",
+    "name": "학교생활 꿀팁",
+    "icon": "category/life",
+    "topics": [
+      {
+        "name": "폰에 먼저 깔 것",
+        "question": "입학하면 뭐부터 깔아?",
+        "tips": 3,
+        "icon": "topic/essential-apps"
+      },
+      {
+        "name": "수업 준비",
+        "question": "책이랑 자료는 어디서 구해?",
+        "tips": 4,
+        "icon": "topic/class-preparation"
+      },
+      {
+        "name": "신입생 첫 달",
+        "question": "처음 왔는데 뭐부터 알아야 해?",
+        "tips": 4,
+        "icon": "topic/freshman-first-month"
+      }
+    ],
+    "tips": 11
+  },
+  {
+    "id": "support",
+    "name": "학생 지원 프로그램",
+    "icon": "category/support",
+    "topics": [
+      {
+        "name": "아플 때·힘들 때",
+        "question": "아프거나 힘들면 어디로 가?",
+        "tips": 3,
+        "icon": "topic/wellbeing-support"
+      },
+      {
+        "name": "무료 장비·소프트웨어",
+        "question": "공짜로 쓸 수 있는 게 뭐야?",
+        "tips": 3,
+        "icon": "topic/free-equipment-software"
+      },
+      {
+        "name": "외국인 유학생",
+        "question": "한국 생활 서류는 어떻게 해?",
+        "tips": 2,
+        "icon": "topic/international-student-support"
+      }
+    ],
+    "tips": 8
+  },
+  {
+    "id": "transport",
+    "name": "교통",
+    "icon": "category/transport",
+    "topics": [
+      {
+        "name": "시내 나가기",
+        "question": "시내 어떻게 나가?",
+        "tips": 7,
+        "icon": "topic/getting-downtown"
+      },
+      {
+        "name": "셔틀·통학버스",
+        "question": "학교 버스는 언제 어디서 타?",
+        "tips": 4,
+        "icon": "topic/shuttle-commuter-bus"
+      },
+      {
+        "name": "서울·타지역 가기",
+        "question": "본가나 다른 도시엔 어떻게 가?",
+        "tips": 5,
+        "icon": "topic/intercity-travel"
+      },
+      {
+        "name": "택시·렌트·주차",
+        "question": "차로 다닐 때 뭘 알아야 해?",
+        "tips": 3,
+        "icon": "topic/taxi-rental-parking"
+      },
+      {
+        "name": "오르막 안 걷는 지름길",
+        "question": "언덕 위 건물 편하게 가는 길은?",
+        "tips": 3,
+        "icon": "topic/easy-shortcuts"
+      }
+    ],
+    "tips": 22
+  },
+  {
+    "id": "living",
+    "name": "자취·생활",
+    "icon": "category/living",
+    "topics": [
+      {
+        "name": "원룸 구하기",
+        "question": "방은 어떻게 골라?",
+        "tips": 5,
+        "icon": "topic/find-a-studio"
+      },
+      {
+        "name": "빨래·장보기",
+        "question": "빨래랑 장보기는 어디서 해?",
+        "tips": 6,
+        "icon": "topic/laundry-groceries"
+      },
+      {
+        "name": "생활비 아끼기",
+        "question": "생활비 어떻게 줄여?",
+        "tips": 3,
+        "icon": "topic/save-living-costs"
+      }
+    ],
+    "tips": 14
+  },
+  {
+    "id": "hidden",
+    "name": "숨은 장소",
+    "icon": "category/hidden",
+    "topics": [
+      {
+        "name": "공부 자리",
+        "question": "어디서 공부해?",
+        "tips": 8,
+        "icon": "topic/study-spots"
+      },
+      {
+        "name": "공강 쉼터·실내",
+        "question": "비 오는 공강엔 어디 있어?",
+        "tips": 10,
+        "icon": "topic/indoor-break-spots"
+      },
+      {
+        "name": "공강 쉼터·야외",
+        "question": "날 좋은 공강엔 어디 있어?",
+        "tips": 5,
+        "icon": "topic/outdoor-break-spots"
+      },
+      {
+        "name": "교내 산책길",
+        "question": "학교 안에서 어디 걸어?",
+        "tips": 5,
+        "icon": "topic/campus-walking-paths"
+      },
+      {
+        "name": "벚꽃 명당",
+        "question": "벚꽃은 어디서 봐?",
+        "tips": 4,
+        "icon": "topic/cherry-blossom-spots"
+      },
+      {
+        "name": "사진·동물 스팟",
+        "question": "사진 찍을 만한 데 있어?",
+        "tips": 5,
+        "icon": "topic/photo-animal-spots"
+      },
+      {
+        "name": "러닝·산책 코스",
+        "question": "어디서 뛰어?",
+        "tips": 9,
+        "icon": "topic/running-walking-routes"
+      },
+      {
+        "name": "충주 나들이",
+        "question": "주말에 충주에서 어디 가?",
+        "tips": 9,
+        "icon": "topic/chungju-outings"
+      }
+    ],
+    "tips": 55
+  },
+  {
+    "id": "food",
+    "name": "맛집·놀거리",
+    "icon": "topic/university-street-fun",
+    "topics": [
+      {
+        "name": "대학로에서 놀기",
+        "question": "수업 끝나고 어디서 놀아?",
+        "tips": 5,
+        "icon": "topic/university-street-fun"
+      },
+      {
+        "name": "충주 시내에서 놀기",
+        "question": "시내 나가면 뭐 하고 놀아?",
+        "tips": 6,
+        "icon": "topic/downtown-chungju-fun"
+      }
+    ],
+    "tips": 11
+  }
+]
