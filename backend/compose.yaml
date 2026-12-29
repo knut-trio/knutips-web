@@ -22,6 +22,10 @@ services:
     environment:
       DB_URL: jdbc:mysql://db:3306/knutips
       NOTICE_COLLECT_ON_START: ${NOTICE_COLLECT_ON_START:-false}
+      # AI 는 Docker 밖, 이 컴퓨터에서 돈다
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8081:8081"
     depends_on:

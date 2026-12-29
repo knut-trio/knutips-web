@@ -1,0 +1,145 @@
+package com.knutips.search;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.springframework.stereotype.Service;
+
+import com.knutips.notice.Notice;
+import com.knutips.notice.NoticeLabels;
+import com.knutips.notice.NoticeProperties;
+import com.knutips.notice.NoticeRepository;
+import com.knutips.search.SearchResult.Type;
+import com.knutips.tip.Tip;
+import com.knutips.tip.TipDetail;
+import com.knutips.tip.TipRepository;
+
+// 학생에게 맞지 않는 공지를 거르고, 질문과 뜻이 가까운 꿀팁과 공지를 찾는다
+@Service
+public class SearchService {
+
+	private static final int MAX_RESULTS = 5;
+
+	// AI 에 한 번에 보낼 글 수
+	private static final int BATCH_SIZE = 16;
+
+	private final TipRepository tipRepository;
+
+	private final NoticeRepository noticeRepository;
+
+	private final NoticeProperties noticeProperties;
+
+	private final EmbeddingClient embeddingClient;
+
+	private final AiProperties aiProperties;
+
+	// 자료가 수백 개뿐이라 메모리에 둔다. 서버를 다시 켜면 첫 질문 때 다시 만든다
+	private final Map<String, float[]> vectors = new HashMap<>();
+
+	public SearchService(TipRepository tipRepository, NoticeRepository noticeRepository,
+			NoticeProperties noticeProperties, EmbeddingClient embeddingClient, AiProperties aiProperties) {
+		this.tipRepository = tipRepository;
+		this.noticeRepository = noticeRepository;
+		this.noticeProperties = noticeProperties;
+		this.embeddingClient = embeddingClient;
+		this.aiProperties = aiProperties;
+	}
+
+	public List<SearchResult> search(String question, Student student, LocalDate today) {
+		List<Document> documents = Stream
+			.concat(tipRepository.findAllByOrderByPosition().stream().map(this::toDocument),
+					noticeRepository.findAll().stream().map(this::toDocument))
+			.toList();
+		Map<String, float[]> known = prepareVectors(documents.stream().map(Document::text).toList());
+		float[] questionVector = embeddingClient.embed(List.of(question)).getFirst();
+
+		return documents.stream()
+			.filter(document -> document.isFor(student, today))
+			.map(document -> document.toResult(similarity(questionVector, known.get(document.text()))))
+			.filter(result -> result.score() >= aiProperties.minScore())
+			.sorted(Comparator.comparingDouble(SearchResult::score).reversed())
+			.limit(MAX_RESULTS)
+			.toList();
+	}
+
+	// 새로 생긴 글만 AI 에 보내고, 없어진 글은 지운다
+	private synchronized Map<String, float[]> prepareVectors(List<String> texts) {
+		vectors.keySet().retainAll(new HashSet<>(texts));
+		List<String> missing = texts.stream().distinct().filter(text -> !vectors.containsKey(text)).toList();
+		for (int start = 0; start < missing.size(); start += BATCH_SIZE) {
+			List<String> batch = missing.subList(start, Math.min(start + BATCH_SIZE, missing.size()));
+			List<float[]> embedded = embeddingClient.embed(batch);
+			for (int i = 0; i < batch.size(); i++) {
+				vectors.put(batch.get(i), embedded.get(i));
+			}
+		}
+		return Map.copyOf(vectors);
+	}
+
+	private static double similarity(float[] a, float[] b) {
+		double dot = 0;
+		double lengthA = 0;
+		double lengthB = 0;
+		for (int i = 0; i < a.length; i++) {
+			dot += a[i] * b[i];
+			lengthA += a[i] * a[i];
+			lengthB += b[i] * b[i];
+		}
+		return dot / Math.sqrt(lengthA * lengthB);
+	}
+
+	private Document toDocument(Tip tip) {
+		TipDetail detail = tip.getDetail();
+		List<String> lines = new ArrayList<>();
+		lines.add(Stream.of(tip.getCategoryName(), tip.getTopicName(), tip.getTitle())
+			.filter(Objects::nonNull)
+			.collect(Collectors.joining(" > ")));
+		lines.add(detail.place());
+		lines.add(detail.time());
+		detail.content().forEach(section -> {
+			lines.add(section.title());
+			lines.addAll(section.items());
+		});
+		lines.add(detail.caution());
+		return new Document(Type.TIP, tip.getId(), tip.getTitle(), null, null, join(lines));
+	}
+
+	private Document toDocument(Notice notice) {
+		return new Document(Type.NOTICE, String.valueOf(notice.getId()), notice.getTitle(),
+				noticeProperties.articleUrl(notice), notice.readLabels(),
+				join(List.of(notice.getTitle(), notice.getContent())));
+	}
+
+	private static String join(List<String> lines) {
+		return lines.stream().filter(Objects::nonNull).collect(Collectors.joining("\n"));
+	}
+
+	// labels 는 공지에만 있다
+	private record Document(Type type, String id, String title, String url, NoticeLabels labels, String text) {
+
+		boolean isFor(Student student, LocalDate today) {
+			if (labels == null) {
+				return true;
+			}
+			boolean closed = labels.deadline() != null && labels.deadline().isBefore(today);
+			return !closed && student.matches(labels);
+		}
+
+		SearchResult toResult(double score) {
+			boolean targetUnknown = labels != null && labels.statuses().isEmpty() && labels.grades().isEmpty()
+					&& labels.departments().isEmpty();
+			return new SearchResult(type, id, title, url, labels == null ? null : labels.deadline(), targetUnknown,
+					score);
+		}
+
+	}
+
+}
