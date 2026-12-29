@@ -25,12 +25,14 @@ http://localhost:5180 을 열면 돼요. 빌드 과정은 없어요. 파일을 �
 | `public/category.html`, `css/category.css`, `js/category.js` | 분류 화면 (`category.html?id=facility`) |
 | `public/data/` | 화면에 나오는 내용 (분류, 바로가기, 일정, 공지, 배너) |
 | `public/assets/icons/category` | 대분류 아이콘 |
-| `public/assets/icons/topic` | 소분류 아이콘 |
+| `public/assets/icons/topic` | 소분류 그림 아이콘 |
+| `public/assets/icons/line` | 소분류 제목 옆 선 아이콘 ([Lucide](https://lucide.dev), ISC 라이선스) |
+| `public/assets/cards` | 꿀팁 카드 그림 (360×420) |
 | `tests/` | 화면 테스트 |
 
 ## 내용 바꾸기
 
-- 꿀팁: `categories.json`에 대분류 → 소분류(`topics`) → 카드 제목(`cards`) 순서로 들어 있어요. 화면의 개수는 저절로 세요.
+- 꿀팁: `categories.json`에 대분류 → 소분류(`topics`) → 카드(`cards`) 순서로 들어 있어요. 카드의 `image`는 `assets/cards`의 파일 이름이에요. 화면의 개수는 저절로 세요.
 - 일정: `schedule.json`에 날짜 순서대로 넣어요. 지난 일정은 저절로 사라져요.
 - 배너: `banners.json`에 넣어요. `until` 날짜가 지나면 사라져요.
 - 바로가기: `shortcuts.json`에서 `url`이 `null`이면 "준비 중"으로 나와요.
