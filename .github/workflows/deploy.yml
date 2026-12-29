@@ -24,10 +24,13 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm test
+        env:
+          VITE_GOOGLE_CLIENT_ID: test-only.apps.googleusercontent.com
       # npm test 는 맨 위 주소로 빌드하므로, 앱 주소에 맞춰 한 번 더 빌드한다
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'push'
         with:
