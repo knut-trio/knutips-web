@@ -60,7 +60,7 @@ export function Welcome() {
     const timer = window.setTimeout(() => {
       sessionStorage.setItem(introKey, '1');
       setPhase('login');
-    }, 2000);
+    }, 3150);
     return () => {
       window.clearTimeout(mascot);
       window.clearTimeout(timer);

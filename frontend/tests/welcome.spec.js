@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js';
 
-test('로고를 1초 보여 준 뒤 누티가 올라오고 2초에 버건디 로그인 화면이 완성된다', async ({ page }) => {
+test('로고 1초 뒤 누티가 0.5초간 올라오고 1초간 머문 다음 로그인 화면이 된다', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-29T09:00:00+09:00') });
   await page.clock.pauseAt(new Date('2026-12-29T09:01:00+09:00'));
   await page.goto('/');
@@ -15,8 +15,11 @@ test('로고를 1초 보여 준 뒤 누티가 올라오고 2초에 버건디 로
   await page.clock.runFor(1);
   await expect(page.locator('.revealing .peek')).toHaveAttribute('src', /nuti-welcome.webp$/);
   await expect(mascot).toHaveCSS('transition-timing-function', 'ease-in-out, ease-in-out');
+  await expect(mascot).toHaveCSS('transition-duration', '0.5s, 0.3s');
+  await expect(mascot).toHaveCSS('transition-delay', '0s, 1.5s');
+  await expect(page.locator('.welcome-content')).toHaveCSS('transition-delay', '1.5s');
   expect(await mascot.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
-  await page.clock.runFor(999);
+  await page.clock.runFor(2149);
   await expect(page.locator('.login')).toHaveCount(0);
   await expect(page.locator('.welcome section')).toHaveJSProperty('inert', true);
   await guest.evaluate((button) => button.focus());
