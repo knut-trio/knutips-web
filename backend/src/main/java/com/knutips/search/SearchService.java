@@ -61,7 +61,7 @@ public class SearchService {
 					noticeRepository.findAll().stream().map(this::toDocument))
 			.toList();
 		Map<String, float[]> known = prepareVectors(documents.stream().map(Document::text).toList());
-		float[] questionVector = ollamaClient.embed(List.of(question)).getFirst();
+		float[] questionVector = ollamaClient.embed(List.of(addSchoolNames(question))).getFirst();
 
 		return documents.stream()
 			.filter(document -> document.isFor(student, today))
@@ -71,6 +71,11 @@ public class SearchService {
 			.sorted(Comparator.comparingDouble((Found found) -> found.result().score()).reversed())
 			.limit(MAX_RESULTS)
 			.toList();
+	}
+
+	// 학생은 기숙사라고 하는데 학교 공지에는 생활관이라고 적혀 있다
+	private static String addSchoolNames(String question) {
+		return question.contains("생활관") ? question : question.replace("기숙사", "기숙사(생활관)");
 	}
 
 	// 새로 생긴 글만 AI 에 보내고, 없어진 글은 지운다
