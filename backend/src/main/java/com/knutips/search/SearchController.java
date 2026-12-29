@@ -29,13 +29,13 @@ public class SearchController {
 
 	@PostMapping
 	public List<SearchResult> search(@RequestBody SearchRequest request) {
-		String question = request.question();
-		if (question == null || question.isBlank() || question.length() > MAX_QUESTION_LENGTH) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-		}
+		request.requireQuestion();
 		try {
-			return searchService.search(question, new Student(request.status(), request.grade(), request.department()),
-					LocalDate.now(ZoneId.of("Asia/Seoul")));
+			return searchService
+				.search(request.question(), request.student(), LocalDate.now(ZoneId.of("Asia/Seoul")))
+				.stream()
+				.map(SearchService.Found::result)
+				.toList();
 		}
 		catch (RestClientException e) {
 			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "AI 에 연결하지 못했다", e);
@@ -43,6 +43,17 @@ public class SearchController {
 	}
 
 	public record SearchRequest(String question, StudentStatus status, Integer grade, String department) {
+
+		public void requireQuestion() {
+			if (question == null || question.isBlank() || question.length() > MAX_QUESTION_LENGTH) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+			}
+		}
+
+		public Student student() {
+			return new Student(status, grade, department);
+		}
+
 	}
 
 }
