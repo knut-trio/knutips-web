@@ -105,11 +105,14 @@ test('위치나 층을 모르는 건물은 모른다고 알려 준다', async ({
 });
 
 test('건물 39곳이 모두 열리고 화면이 옆으로 넘치지 않는다', async ({ page }) => {
-  test.setTimeout(60000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  for (const { id, name } of buildings) {
-    await page.goto(`/map.html?b=${id}`);
+  await page.goto('/map.html');
+  const rows = page.locator('.buildings button');
+  await expect(rows).toHaveCount(39);
+  for (const [index, { id, name }] of buildings.entries()) {
+    await rows.nth(index).click();
+    await expect(page).toHaveURL(new RegExp(`b=${id}$`));
     await expect(info(page).getByRole('heading', { level: 2 })).toHaveText(name);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), id).toBeLessThanOrEqual(0);
   }
