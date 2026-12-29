@@ -71,10 +71,10 @@ test('없는 꿀팁 주소는 안내와 전체보기 단추를 보여 준다', a
   await expect(page.locator('.all-categories a')).toHaveCount(14);
 });
 
-test('카드를 보고 뒤로 오면 펼친 줄과 보던 자리가 그대로다', async ({ page }) => {
+test('카드를 보고 뒤로 오면 펼친 줄과 보던 자리가 그대로다', async ({ page, isMobile }) => {
   await page.goto('/category.html?id=facility');
   const expand = page.getByRole('button', { name: '프린트·복사 전체 보기' });
-  if (await expand.isVisible()) await expand.click();
+  if (isMobile) await expand.click(); // PC 는 처음부터 모두 보인다
   const card = page.locator('.topic').nth(3).locator('.card').first();
   await card.scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
@@ -86,7 +86,7 @@ test('카드를 보고 뒤로 오면 펼친 줄과 보던 자리가 그대로다
   await page.getByRole('link', { name: '뒤로' }).click();
   await expect(card).toBeInViewport();
   expect(Math.abs(await page.evaluate(() => window.scrollY) - before)).toBeLessThan(2);
-  if (await expand.isVisible()) await expect(expand).toHaveAttribute('aria-expanded', 'true');
+  if (isMobile) await expect(expand).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('내용을 읽지 못하면 안내를 보여 준다', async ({ page }) => {
