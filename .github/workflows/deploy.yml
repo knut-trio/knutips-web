@@ -33,6 +33,24 @@ jobs:
         with:
           path: frontend/dist
 
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: ./gradlew test
+      - name: Docker 로 켜서 꿀팁이 나오는지 보기
+        run: |
+          docker compose up -d --build
+          curl -fsS --retry 60 --retry-all-errors --retry-delay 1 -o /dev/null http://localhost:8081/api/tips/facility-01
+
   # 학교 서버가 받아 갈 Docker 이미지를 만든다. PR 에서는 만들어지는지만 보고 올리지 않는다
   image:
     needs: test
