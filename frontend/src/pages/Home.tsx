@@ -157,7 +157,7 @@ function Notices({ collectedOn, boards }: NoticesData) {
       </div>
       <div className="tabs" role="tablist" aria-label="공지 분류" onKeyDown={moveTab}>
         {boards.map((board, index) => (
-          <button key={board.name} type="button" className="tab" id={`tab-${index}`} role="tab" aria-controls="notice-list"
+          <button key={board.name} type="button" className="tab" id={`tab-${index}`} role="tab" aria-controls="notice-list" data-board={board.name}
             aria-selected={index === selected} tabIndex={index === selected ? 0 : -1} onClick={() => select(index)}>{board.name}</button>
         ))}
       </div>

@@ -78,16 +78,17 @@ body {
 .dday-count { display: block; font-size: var(--text-xl); font-weight: 800; color: var(--color-brand-text); font-variant-numeric: tabular-nums; }
 .dday-date { display: block; font-size: var(--text-xs); color: var(--color-text-sub); }
 
-/* 글자 탭 */
-.tabs { display: flex; gap: var(--space-6); padding: 0 var(--space-4); border-bottom: 1px solid var(--color-line); }
-.tab { padding: var(--space-2) 0 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-weight: 600; color: var(--color-text-sub); }
-.tab[aria-selected="true"] { color: var(--color-text); border-color: currentColor; font-weight: 700; }
+/* 글자 탭: 고른 탭의 색은 화면에서 --tab-soft, --tab-text 로 바꿀 수 있다 */
+.tabs { display: flex; padding: 0 var(--space-1); border-bottom: 1px solid var(--color-line); }
+.tab { min-height: 44px; padding: 0 var(--space-3); margin-bottom: -1px; border-bottom: 2px solid transparent; font-weight: 600; color: var(--color-text-sub); }
+.tab[aria-selected="true"] { border-color: currentColor; border-radius: var(--space-2) var(--space-2) 0 0; background: var(--tab-soft, var(--color-icon-bg)); color: var(--tab-text, var(--color-text)); font-weight: 700; }
 
-/* 한 줄 목록 */
+/* 제목과 날짜 목록: 제목은 두 줄까지 */
 .list { padding: var(--space-1) var(--space-4) 0; }
-.list a { display: flex; align-items: center; gap: var(--space-4); min-height: 44px; }
-.list-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.list-date { flex: none; font-size: var(--text-sm); color: var(--color-text-sub); font-variant-numeric: tabular-nums; }
+.list li + li { border-top: 1px solid var(--color-line); }
+.list a { display: flex; align-items: baseline; gap: var(--space-6); min-height: 44px; padding: var(--space-3) 0; line-height: 1.5; }
+.list-title { display: -webkit-box; flex: 1; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-weight: 500; color: var(--color-text-soft); word-break: keep-all; overflow-wrap: anywhere; }
+.list-date { flex: none; font-size: var(--text-xs); color: var(--color-text-sub); font-variant-numeric: tabular-nums; }
 .note { padding: var(--space-2) var(--space-4) 0; font-size: var(--text-xs); color: var(--color-text-sub); }
 
 /* 단추: 가장 중요한 하나에만 .primary 를 붙인다 */

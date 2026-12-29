@@ -43,6 +43,8 @@
 | `--color-icon-bg` | 아이콘과 그림 뒤 바탕 |
 | `--color-line` | 얇은 구분선 |
 | `--color-text`, `--color-text-sub` | 글자, 보조 글자 |
+| `--color-text-soft` | 목록 제목처럼 조금 부드러운 글자 |
+| `--color-sage-soft`, `--color-sage-text` | 고른 탭의 옅은 바탕과 진한 글자. `gold`, `blue`, `purple`도 있어요 |
 
 `--sage`, `--sky`, `--mustard`, `--coral`은 그림이나 작은 강조에만 써요. `--map-`으로 시작하는 색은 지도 그림에만 써요.
 
@@ -66,7 +68,8 @@
 | `.link-list` | 누르면 이동하는 목록 |
 | `.caution` | 확인이 필요한 내용 안내 |
 | `.section`, `.section-head`, `.more-link` | 홈의 구역과 제목 줄 |
-| `.tabs`, `.list`, `.dday` | 글자 탭, 한 줄 목록, 디데이 |
+| `.tabs` | 글자 탭. 고른 탭의 색은 화면 CSS에서 `--tab-soft`(바탕)와 `--tab-text`(글자)로 바꿔요 |
+| `.list`, `.dday` | 제목과 날짜 목록(제목은 두 줄까지), 디데이 |
 | `.toast` | 잠깐 뜨는 안내. `toast('문구')`로 띄워요 |
 | `.mask-icon`, `.line-icon` | 선 아이콘. 글자색을 따라가요. `<LineIcon name="map-pin" />` |
 
