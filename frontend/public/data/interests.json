@@ -1,0 +1,19 @@
+[
+  { "id": "schedule", "name": "학사일정", "line": "calendar-check" },
+  { "id": "scholar", "name": "장학금", "line": "piggy-bank" },
+  { "id": "course", "name": "수강신청", "line": "clipboard-list" },
+  { "id": "hackathon", "name": "해커톤", "line": "laptop" },
+  { "id": "contest", "name": "공모전", "line": "lightbulb" },
+  { "id": "exchange", "name": "교환학생", "line": "globe" },
+  { "id": "club", "name": "동아리", "line": "users" },
+  { "id": "career", "name": "취업 및 진로", "line": "briefcase" },
+  { "id": "extracurricular", "name": "비교과 프로그램", "line": "graduation-cap" },
+  { "id": "dorm", "name": "기숙사", "line": "lamp-desk" },
+  { "id": "facility", "name": "교내 편의시설", "line": "building" },
+  { "id": "life", "name": "학교생활 꿀팁", "line": "backpack" },
+  { "id": "external", "name": "대외활동", "line": "route" },
+  { "id": "support", "name": "학생 지원 프로그램", "line": "hand-coins" },
+  { "id": "transport", "name": "교통", "line": "bus" },
+  { "id": "living", "name": "자취·생활", "line": "house" },
+  { "id": "hidden", "name": "숨은 장소", "line": "map-pin" }
+]

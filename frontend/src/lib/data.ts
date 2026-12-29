@@ -2,6 +2,7 @@
 export type Card = { title: string; image: string };
 export type Topic = { name: string | null; line?: string; cards: Card[] };
 export type Category = { id: string; name: string; icon: string; topics: Topic[] };
+export type Interest = { id: string; name: string; line: string };
 
 export type TipLink = { name: string; url: string };
 export type TipDetail = {
@@ -58,6 +59,7 @@ type Data = {
   buildings: Buildings;
   campus: Campus;
   categories: Category[];
+  interests: Interest[];
   notices: Notices;
   schedule: ScheduleEvent[];
   shortcuts: Shortcuts;
