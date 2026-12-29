@@ -26,3 +26,8 @@ knutips:
     cron: "${NOTICE_CRON:-}"
     # 켜면서 한 번 모을지
     collect-on-start: ${NOTICE_COLLECT_ON_START:false}
+  # 이 컴퓨터에서 돌리는 AI(Ollama). 질문과 뜻이 가까운 자료를 찾을 때 쓴다
+  ai:
+    base-url: ${OLLAMA_URL:http://localhost:11434}
+    embedding-model: bge-m3
+    min-score: 0.5

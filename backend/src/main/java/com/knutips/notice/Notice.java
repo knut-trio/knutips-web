@@ -90,4 +90,8 @@ public class Notice {
 		return attachments;
 	}
 
+	public NoticeLabels readLabels() {
+		return NoticeLabels.read(content, postedOn);
+	}
+
 }

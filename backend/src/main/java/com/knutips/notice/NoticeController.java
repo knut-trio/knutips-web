@@ -32,8 +32,7 @@ public class NoticeController {
 	private NoticeResponse toResponse(Notice notice) {
 		return new NoticeResponse(notice.getId(), notice.getBoard(), notice.getTitle(), notice.getDepartment(),
 				notice.getPostedOn(), notice.getStartsOn(), notice.getEndsOn(), notice.getAttachments(),
-				properties.baseUrl() + notice.getBoard().noticePath(notice.getId()),
-				NoticeLabels.read(notice.getContent(), notice.getPostedOn()));
+				properties.articleUrl(notice), notice.readLabels());
 	}
 
 	public record NoticeResponse(long id, NoticeBoard board, String title, String department, LocalDate postedOn,

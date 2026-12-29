@@ -10,4 +10,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties("knutips.notices")
 public record NoticeProperties(String baseUrl, int pages, Duration delay) {
+
+	public String articleUrl(Notice notice) {
+		return baseUrl + notice.getBoard().noticePath(notice.getId());
+	}
+
 }
