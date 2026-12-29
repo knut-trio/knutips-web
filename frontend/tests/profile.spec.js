@@ -4,17 +4,22 @@ import { test, expect } from './fixtures.js';
 const openProfile = (page) => page.getByRole('link', { name: '프로필', exact: true }).click();
 const choice = (page, name) => page.getByRole('checkbox', { name, exact: true });
 const save = (page) => page.getByRole('button', { name: '관심사 저장' }).click();
+const firstLogin = async (page) => {
+  await page.addInitScript(() => sessionStorage.setItem('knutips.profile', JSON.stringify({ sub: 'student', name: '누티' })));
+  await page.goto('/profile.html');
+};
 
 test('처음에는 17개 관심사를 고르고 나중에 수정·취소·전체 해제할 수 있다', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: '관심사 고르기' }).click();
-  await expect(page.getByRole('link', { name: '프로필' })).toHaveAttribute('aria-current', 'true');
+  await firstLogin(page);
+  await expect(page.getByRole('navigation')).toHaveCount(0);
   await expect(page.getByRole('checkbox')).toHaveCount(17);
   await page.getByText('장학금', { exact: true }).click();
   await page.getByText('학생 지원 프로그램', { exact: true }).click();
   await expect(choice(page, '장학금')).toBeChecked();
   await expect(page.getByText('2개 선택')).toBeVisible();
   await save(page);
+  await openProfile(page);
+  await expect(page.getByRole('link', { name: '프로필' })).toHaveAttribute('aria-current', 'true');
   await page.reload();
   await expect(page.locator('.chosen li')).toHaveText(['장학금', '학생 지원 프로그램']);
   await page.getByRole('button', { name: '관심사 설정' }).click();
@@ -32,7 +37,8 @@ test('처음에는 17개 관심사를 고르고 나중에 수정·취소·전체
 
 test('기존 찜을 유지하고 프로필에서 최신순으로 보고 해제한다', async ({ page }) => {
   await page.goto('/profile.html');
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
+  await page.getByRole('button', { name: '로그인 없이 둘러보기' }).click();
+  await expect(page.getByRole('heading', { name: '내 프로필' })).toBeVisible();
   await page.evaluate(() => localStorage.setItem('savedTips', JSON.stringify(['life-02'])));
   await page.goto('/tip.html?id=facility-01');
   await page.getByRole('button', { name: '저장', exact: true }).click();
@@ -51,10 +57,14 @@ test('기존 찜을 유지하고 프로필에서 최신순으로 보고 해제�
 
 test('휴대폰과 PC에서 어두운 화면도 가로로 넘치지 않는다', async ({ page, isMobile }) => {
   await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
-  await page.goto('/profile.html');
+  await firstLogin(page);
   await page.getByText('학생 지원 프로그램', { exact: true }).click();
   for (const theme of ['light', 'dark']) {
-    if (theme === 'dark') await page.locator('#theme').click();
+    if (theme === 'dark') {
+      await page.evaluate(() => localStorage.setItem('theme', 'dark'));
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    }
     await expect(page.getByRole('heading', { name: '무엇이 궁금한가요?' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect(await page.locator('.choices label').evaluateAll((items) => items.every((el) => el.clientHeight >= 44))).toBe(true);
@@ -92,24 +102,30 @@ test('구글 로그인 검증과 로그아웃, 계정별 관심사와 찜 분리
   }));
   const login = (sub) => page.getByRole('button', { name: '테스트 로그인 ' + sub }).click();
   const logout = () => page.getByRole('button', { name: '로그아웃' }).click();
-  await page.goto('/profile.html');
-  await page.getByText('기숙사', { exact: true }).click();
-  await save(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: '무엇이 궁금한가요?' })).toHaveCount(0);
   await login('오류');
   await expect(page.getByRole('status')).toContainText('구글 계정을 확인하지 못했어요');
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
   await login('A');
-  await expect(page.getByRole('heading', { name: '테스트A님의 프로필' })).toBeVisible();
+  await expect(page.getByText('테스트A님, 반가워요!')).toBeVisible();
+  await expect(page.getByRole('button', { name: '테스트 로그인 A' })).toHaveCount(0);
   await page.getByText('장학금', { exact: true }).click();
   await save(page);
+  await expect(page.locator('#categories')).toBeVisible();
   await page.goto('/tip.html?id=facility-01');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await openProfile(page);
+  await expect(page.getByRole('heading', { name: '테스트A님의 프로필' })).toBeVisible();
   await logout();
-  await expect(page.locator('.chosen li')).toHaveText(['기숙사']);
+  await expect(page.getByRole('button', { name: '테스트 로그인 B' })).toBeVisible();
   await expect(page.locator('.bookmarks a')).toHaveCount(0);
   await login('B');
-  await expect(page.getByRole('heading', { name: '테스트B님의 프로필' })).toBeVisible();
+  await expect(page.getByText('테스트B님, 반가워요!')).toBeVisible();
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0);
+  await page.getByRole('button', { name: '나중에 할게요' }).click();
+  await openProfile(page);
+  await expect(page.getByRole('heading', { name: '테스트B님의 프로필' })).toBeVisible();
   await expect(page.locator('.bookmarks a')).toHaveCount(0);
   await logout();
   await login('A');
