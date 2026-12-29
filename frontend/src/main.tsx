@@ -6,6 +6,7 @@ import { RouterProvider } from 'react-router/dom';
 import { Toast } from './components/Toast';
 import { Category, loadCategory } from './pages/Category';
 import { Home, loadHome } from './pages/Home';
+import { MapPage, loadMap } from './pages/Map';
 import { LoadError } from './pages/LoadError';
 import { Profile, loadProfile } from './pages/Profile';
 import { Tip, loadTip } from './pages/Tip';
@@ -14,6 +15,7 @@ import { needsLogin } from './lib/profile';
 import './styles/tokens.css';
 import './styles/components.css';
 import './pages/home.css';
+import './pages/map.css';
 import './pages/category.css';
 import './pages/tip.css';
 import './pages/profile.css';
@@ -42,6 +44,7 @@ const router = createBrowserRouter([
         children: [
           { path: '/', loader: () => needsLogin() ? null : loadHome(), Component: Home },
           { path: '/category.html', loader: loadCategory, Component: Category },
+          { path: '/map.html', loader: loadMap, Component: MapPage },
           { path: '/tip.html', loader: loadTip, Component: Tip },
           { path: '/profile.html', loader: () => needsLogin() ? null : loadProfile(), Component: Profile },
           { path: '*', element: <Navigate to="/" replace /> },

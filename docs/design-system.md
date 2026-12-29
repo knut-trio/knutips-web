@@ -44,7 +44,7 @@
 | `--color-line` | 얇은 구분선 |
 | `--color-text`, `--color-text-sub` | 글자, 보조 글자 |
 
-`--sage`, `--sky`, `--mustard`, `--coral`은 그림이나 작은 강조에만 써요.
+`--sage`, `--sky`, `--mustard`, `--coral`은 그림이나 작은 강조에만 써요. `--map-`으로 시작하는 색은 지도 그림에만 써요.
 
 ## 글자와 간격
 
@@ -58,7 +58,7 @@
 
 | 클래스 | 쓰는 곳 |
 |---|---|
-| `.page-bar` | 안쪽 화면의 상단 바 (뒤로, 로고, 메뉴, 어두운 화면). `<PageBar back="/" />` |
+| `.page-bar` | 안쪽 화면의 상단 바 (뒤로, 로고, 메뉴, 어두운 화면). `<PageBar back="/" />`, 홈이 아닌 메뉴면 `current="지도"`처럼 적어요 |
 | `.nav` | 메뉴. `<Nav current="홈" />` |
 | `.card-row`, `.card` | 꿀팁 카드. `<TipCard title="…" image="…" />` |
 | `.tile`, `.tile-circle`, `.tile-row` | 아이콘과 이름. 대분류, 바로가기 |
