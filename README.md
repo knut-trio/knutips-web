@@ -3,7 +3,7 @@
 한국교통대 충주캠퍼스 학생들이 만드는 비공식 꿀팁 웹앱이에요.
 
 - 앱: https://knut-trio.github.io/knutips-web/
-- 디자인 시스템: https://knut-trio.github.io/knutips-web/design-system/
+- 디자인 시스템: https://knut-trio.github.io/knutips-web/design-system/ (쓰는 법: [docs/design-system.md](docs/design-system.md))
 
 ## 내 컴퓨터에서 열기
 
@@ -20,6 +20,7 @@ http://localhost:5180 을 열면 돼요. 빌드 과정은 없어요. 파일을 �
 |---|---|
 | `public/css/tokens.css` | 색·글자·간격 기준. 값은 여기서만 바꿔요 |
 | `public/css/components.css` | 여러 화면에서 함께 쓰는 부품 |
+| `docs/design-system.md` | 디자인 시스템 쓰는 법. 화면을 만들기 전에 읽어요 |
 | `public/js/common.js` | 모든 화면이 함께 쓰는 메뉴·안내·어두운 화면 |
 | `public/index.html`, `css/home.css`, `js/home.js` | 홈 화면 |
 | `public/category.html`, `css/category.css`, `js/category.js` | 분류 화면 (`category.html?id=facility`) |
