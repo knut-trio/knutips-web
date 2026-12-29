@@ -7,12 +7,14 @@ import { Toast } from './components/Toast';
 import { Category, loadCategory } from './pages/Category';
 import { Home, loadHome } from './pages/Home';
 import { LoadError } from './pages/LoadError';
+import { Profile, loadProfile } from './pages/Profile';
 import { Tip, loadTip } from './pages/Tip';
 import './styles/tokens.css';
 import './styles/components.css';
 import './pages/home.css';
 import './pages/category.css';
 import './pages/tip.css';
+import './pages/profile.css';
 
 function Layout() {
   const { key } = useLocation();
@@ -37,6 +39,7 @@ const router = createBrowserRouter([
           { path: '/', loader: loadHome, Component: Home },
           { path: '/category.html', loader: loadCategory, Component: Category },
           { path: '/tip.html', loader: loadTip, Component: Tip },
+          { path: '/profile.html', loader: loadProfile, Component: Profile },
           { path: '*', element: <Navigate to="/" replace /> },
         ],
       },

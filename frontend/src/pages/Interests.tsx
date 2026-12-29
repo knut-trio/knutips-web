@@ -1,0 +1,68 @@
+import { useState } from 'react';
+import { LineIcon, Svg } from '../components/icons';
+import type { Interest } from '../lib/data';
+import { readIds, writeIds } from '../lib/profile';
+import { toast } from '../lib/toast';
+
+export function Interests({ topics }: { topics: Interest[] }) {
+  const [saved, setSaved] = useState(() => readIds('interests'));
+  const [editing, setEditing] = useState(saved === null);
+  const [draft, setDraft] = useState(saved ?? []);
+  const selected = topics.filter(({ id }) => saved?.includes(id));
+
+  function save(ids: string[]) {
+    try {
+      writeIds('interests', ids);
+      setSaved(ids);
+      setEditing(false);
+      if (ids.length || saved !== null) toast('관심사를 저장했어요');
+    } catch {
+      toast('저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요');
+    }
+  }
+
+  if (!editing) return (
+    <section aria-labelledby="interest-title">
+      <div className="profile-heading">
+        <h2 id="interest-title">내 관심사</h2>
+        <button type="button" className="edit" onClick={() => {
+          setDraft(selected.map(({ id }) => id));
+          setEditing(true);
+        }}>관심사 설정 <Svg><path d="m9 5 7 7-7 7" /></Svg></button>
+      </div>
+      {selected.length ? (
+        <ul className="chosen">
+          {selected.map(({ id, name, line }) => <li key={id}><LineIcon name={line} />{name}</li>)}
+        </ul>
+      ) : <p>아직 고른 관심사가 없어요.</p>}
+    </section>
+  );
+
+  return (
+    <section aria-labelledby="interest-title">
+      <h2 id="interest-title">무엇이 궁금한가요?</h2>
+      <p>여러 개를 골라도 돼요. 나중에 설정에서 바꿀 수 있어요.</p>
+      <div className="choices" role="group" aria-labelledby="interest-title">
+        {topics.map(({ id, name, line }) => {
+          const checked = draft.includes(id);
+          return (
+            <label key={id}>
+              <input type="checkbox" className="sr-only" checked={checked} onChange={() =>
+                setDraft(checked ? draft.filter((item) => item !== id) : [...draft, id])} />
+              <LineIcon name={line} />
+              <span>{name}</span>
+              {checked && <Svg><path d="m5 12 4 4L19 6" /></Svg>}
+            </label>
+          );
+        })}
+      </div>
+      <div className="interest-actions">
+        <span aria-live="polite">{draft.length}개 선택</span>
+        {saved === null
+          ? <button type="button" onClick={() => save([])}>나중에 할게요</button>
+          : <button type="button" onClick={() => setEditing(false)}>취소</button>}
+        <button type="button" className="button primary" onClick={() => save(draft)}>관심사 저장</button>
+      </div>
+    </section>
+  );
+}
