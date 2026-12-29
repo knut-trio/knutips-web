@@ -1,0 +1,223 @@
+package com.knutips.chat;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import com.knutips.TestcontainersConfiguration;
+import com.knutips.notice.Notice;
+import com.knutips.notice.NoticeBoard;
+import com.knutips.notice.NoticeRepository;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+// AI 대신 정해 둔 답을 주는 작은 서버를 켠다. 실제 AI 의 답은 시험하지 않는다
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+@AutoConfigureMockMvc
+class ChatApiTest {
+
+	static final LocalDate TODAY = LocalDate.now(ZoneId.of("Asia/Seoul"));
+
+	static final List<String> WORDS = List.of("고래", "낙타", "기린");
+
+	static final JsonMapper JSON = new JsonMapper();
+
+	static final HttpServer ai = startAi();
+
+	static final List<String> asked = new CopyOnWriteArrayList<>();
+
+	static volatile String reply;
+
+	// 답을 다시 읽은 AI 의 판정
+	static volatile String verdict;
+
+	static volatile boolean broken;
+
+	@Autowired
+	NoticeRepository noticeRepository;
+
+	@Autowired
+	MockMvc mockMvc;
+
+	@DynamicPropertySource
+	static void properties(DynamicPropertyRegistry registry) {
+		registry.add("knutips.ai.base-url", () -> "http://localhost:" + ai.getAddress().getPort());
+	}
+
+	@BeforeEach
+	void reset() {
+		noticeRepository.deleteAll();
+		asked.clear();
+		verdict = "{\"ok\": true}";
+		broken = false;
+	}
+
+	@AfterAll
+	static void stop() {
+		ai.stop(0);
+	}
+
+	@Test
+	void 자료로_답하고_쓴_자료의_링크를_준다() throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생\n신청기간: 2099. 1. 4. ~ 1. 18.");
+		save(2, "고래 특강", "신청대상: 재학생");
+		reply = """
+				{"answer": "1월 18일까지 신청해요.", "sources": [%d]}""";
+
+		ask("고래").andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("ANSWERED"))
+			.andExpect(jsonPath("$.answer").value("1월 18일까지 신청해요."))
+			.andExpect(jsonPath("$.sources", hasSize(1)))
+			.andExpect(jsonPath("$.sources[0].title").value("고래 장학금"))
+			.andExpect(jsonPath("$.sources[0].url").isNotEmpty());
+		assertThat(asked.getFirst()).contains("오늘: " + TODAY, "신청 마감일: 2099-01-18", "질문: 고래");
+	}
+
+	@Test
+	void 대상을_모르는_공지로_답하면_원문을_보라고_알려_준다() throws Exception {
+		save(1, "고래 장학금", "자세한 내용은 첨부 참고");
+		reply = """
+				{"answer": "고래 장학금이 있어요.", "sources": [%d]}""";
+
+		ask("고래").andExpect(jsonPath("$.answer").value("고래 장학금이 있어요.\n신청 대상은 원문에서 확인해 주세요."));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { """
+			{"answer": "1월 19일까지 신청해요.", "sources": [%d]}""", """
+			{"answer": "신청할 수 있어요.", "sources": [9]}""", """
+			{"answer": "", "sources": [%d]}""", "{\"answer\": \"신청" })
+	void 믿을_수_없는_답은_버리고_찾은_자료만_준다(String untrusted) throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생\n신청기간: 2099. 1. 4. ~ 1. 18.");
+		reply = untrusted;
+
+		ask("고래").andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("LINKS_ONLY"))
+			.andExpect(jsonPath("$.answer").value("정확한 답을 확인하지 못해서 관련 있어 보이는 자료를 모았어요."))
+			.andExpect(jsonPath("$.sources[0].title").value("고래 장학금"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "{\"ok\": false}", "{\"o" })
+	void 다시_읽어_보고_질문과_맞지_않는_답은_버린다(String failed) throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생\n식당은 5,000원");
+		reply = """
+				{"answer": "장학금은 5,000원이에요.", "sources": [%d]}""";
+		verdict = failed;
+
+		ask("고래 장학금 얼마야?").andExpect(jsonPath("$.status").value("LINKS_ONLY"));
+		assertThat(asked.getLast()).contains("질문: 고래 장학금 얼마야?", "답변: 장학금은 5,000원이에요.");
+	}
+
+	@Test
+	void 자료에_답이_없으면_찾지_못했다고_한다() throws Exception {
+		save(1, "고래 장학금", "내용");
+		reply = """
+				{"answer": "관련 내용이 없어요.", "sources": []}""";
+
+		ask("고래").andExpect(jsonPath("$.status").value("NOT_FOUND")).andExpect(jsonPath("$.sources", hasSize(0)));
+	}
+
+	@Test
+	void 찾은_자료가_없으면_AI에_묻지_않는다() throws Exception {
+		ask("기린").andExpect(jsonPath("$.status").value("NOT_FOUND"));
+		assertThat(asked).isEmpty();
+	}
+
+	@Test
+	void 잘못된_질문은_400_AI가_꺼져_있으면_503이다() throws Exception {
+		ask(" ").andExpect(status().isBadRequest());
+		save(1, "고래", "내용");
+		broken = true;
+		ask("고래").andExpect(status().isServiceUnavailable());
+	}
+
+	private void save(long id, String title, String content) {
+		noticeRepository.save(new Notice(id, NoticeBoard.SCHOLARSHIP, title, "장학팀", TODAY, null, null, content, List.of()));
+	}
+
+	private ResultActions ask(String question) throws Exception {
+		return mockMvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"question\": \"" + question + "\"}"));
+	}
+
+	private static HttpServer startAi() {
+		try {
+			HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+			server.createContext("/api/embed", ChatApiTest::embed);
+			server.createContext("/api/chat", ChatApiTest::chat);
+			server.start();
+			return server;
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	private static void embed(HttpExchange exchange) throws IOException {
+		List<float[]> vectors = new ArrayList<>();
+		for (JsonNode text : JSON.readTree(exchange.getRequestBody().readAllBytes()).get("input")) {
+			float[] vector = new float[WORDS.size() + 1];
+			int word = 0;
+			while (word < WORDS.size() && !text.asString().contains(WORDS.get(word))) {
+				word++;
+			}
+			vector[word] = 1;
+			vectors.add(vector);
+		}
+		respond(exchange, 200, Map.of("embeddings", vectors));
+	}
+
+	// "고래 장학금"이 몇 번째 자료로 왔는지 보고 그 번호로 답한다
+	private static void chat(HttpExchange exchange) throws IOException {
+		String message = JSON.readTree(exchange.getRequestBody().readAllBytes()).at("/messages/1/content").asString();
+		asked.add(message);
+		if (message.contains("\n답변: ")) {
+			respond(exchange, 200, Map.of("message", Map.of("role", "assistant", "content", verdict)));
+			return;
+		}
+		String number = message.replaceAll("(?s).*\\[자료 (\\d+)]\n학교 공지: 고래 장학금.*", "$1");
+		respond(exchange, broken ? 500 : 200,
+				Map.of("message", Map.of("role", "assistant", "content", String.valueOf(reply).replace("%d", number))));
+	}
+
+	private static void respond(HttpExchange exchange, int status, Object answer) throws IOException {
+		byte[] body = JSON.writeValueAsBytes(answer);
+		exchange.getResponseHeaders().add("Content-Type", "application/json");
+		exchange.sendResponseHeaders(status, body.length);
+		exchange.getResponseBody().write(body);
+		exchange.close();
+	}
+
+}

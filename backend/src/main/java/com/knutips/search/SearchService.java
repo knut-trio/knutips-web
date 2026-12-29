@@ -13,6 +13,8 @@ import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 
+import com.knutips.ai.AiProperties;
+import com.knutips.ai.OllamaClient;
 import com.knutips.notice.Notice;
 import com.knutips.notice.NoticeLabels;
 import com.knutips.notice.NoticeProperties;
@@ -37,7 +39,7 @@ public class SearchService {
 
 	private final NoticeProperties noticeProperties;
 
-	private final EmbeddingClient embeddingClient;
+	private final OllamaClient ollamaClient;
 
 	private final AiProperties aiProperties;
 
@@ -45,27 +47,28 @@ public class SearchService {
 	private final Map<String, float[]> vectors = new HashMap<>();
 
 	public SearchService(TipRepository tipRepository, NoticeRepository noticeRepository,
-			NoticeProperties noticeProperties, EmbeddingClient embeddingClient, AiProperties aiProperties) {
+			NoticeProperties noticeProperties, OllamaClient ollamaClient, AiProperties aiProperties) {
 		this.tipRepository = tipRepository;
 		this.noticeRepository = noticeRepository;
 		this.noticeProperties = noticeProperties;
-		this.embeddingClient = embeddingClient;
+		this.ollamaClient = ollamaClient;
 		this.aiProperties = aiProperties;
 	}
 
-	public List<SearchResult> search(String question, Student student, LocalDate today) {
+	public List<Found> search(String question, Student student, LocalDate today) {
 		List<Document> documents = Stream
 			.concat(tipRepository.findAllByOrderByPosition().stream().map(this::toDocument),
 					noticeRepository.findAll().stream().map(this::toDocument))
 			.toList();
 		Map<String, float[]> known = prepareVectors(documents.stream().map(Document::text).toList());
-		float[] questionVector = embeddingClient.embed(List.of(question)).getFirst();
+		float[] questionVector = ollamaClient.embed(List.of(question)).getFirst();
 
 		return documents.stream()
 			.filter(document -> document.isFor(student, today))
-			.map(document -> document.toResult(similarity(questionVector, known.get(document.text()))))
-			.filter(result -> result.score() >= aiProperties.minScore())
-			.sorted(Comparator.comparingDouble(SearchResult::score).reversed())
+			.map(document -> new Found(document.toResult(similarity(questionVector, known.get(document.text()))),
+					document.text()))
+			.filter(found -> found.result().score() >= aiProperties.minScore())
+			.sorted(Comparator.comparingDouble((Found found) -> found.result().score()).reversed())
 			.limit(MAX_RESULTS)
 			.toList();
 	}
@@ -76,7 +79,7 @@ public class SearchService {
 		List<String> missing = texts.stream().distinct().filter(text -> !vectors.containsKey(text)).toList();
 		for (int start = 0; start < missing.size(); start += BATCH_SIZE) {
 			List<String> batch = missing.subList(start, Math.min(start + BATCH_SIZE, missing.size()));
-			List<float[]> embedded = embeddingClient.embed(batch);
+			List<float[]> embedded = ollamaClient.embed(batch);
 			for (int i = 0; i < batch.size(); i++) {
 				vectors.put(batch.get(i), embedded.get(i));
 			}
@@ -120,6 +123,12 @@ public class SearchService {
 
 	private static String join(List<String> lines) {
 		return lines.stream().filter(Objects::nonNull).collect(Collectors.joining("\n"));
+	}
+
+	/**
+	 * @param text 찾을 때 읽은 글 전체. 앱에는 보내지 않는다
+	 */
+	public record Found(SearchResult result, String text) {
 	}
 
 	// labels 는 공지에만 있다
