@@ -129,6 +129,8 @@
   --map-route: #1f6fd6;
   --map-route-edge: #fff;
   --map-route-other: #8fa3bd;
+  --map-me: #d92b2b;
+  --map-me-edge: #fff;
 }
 
 [data-theme="dark"] {
@@ -184,4 +186,6 @@
   --map-route: #7db6ff;
   --map-route-edge: #10233a;
   --map-route-other: #7d8ea3;
+  --map-me: #ff5a52;
+  --map-me-edge: #fff;
 }

@@ -36,7 +36,7 @@ http://localhost:5180 을 열면 돼요. 파일을 고치면 화면이 바로 �
 | `src/main.tsx` | 주소마다 어떤 화면을 보여 줄지 정해요 |
 | `src/pages/` | 화면. `Home`(홈), `Category`(분류), `Tip`(상세), `Map`(지도)과 화면마다 CSS가 있어요 |
 | `src/components/` | 여러 화면이 함께 쓰는 부품 (메뉴, 상단 바, 카드, 아이콘, 안내) |
-| `src/map/` | 지도 그림. 캠퍼스 그리기(`scene.ts`), 손으로 움직이기(`CampusMap`), 층 그림(`FloorStack`), 길 계산(`route.ts`)과 길찾기 칸(`Directions`) |
+| `src/map/` | 지도 그림. 캠퍼스 그리기(`scene.ts`), 손으로 움직이기(`CampusMap`), 층 그림(`FloorStack`), 길 계산(`route.ts`)과 길찾기 칸(`Directions`), 내 위치(`location.ts`) |
 | `src/lib/` | 함께 쓰는 기능 (내용 읽기, 저장, 안내 띄우기, 보던 자리 되살리기) |
 | `src/styles/tokens.css` | 색·글자·간격 기준. 값은 여기서만 바꿔요 |
 | `src/styles/components.css` | 여러 화면에서 함께 쓰는 부품의 모양 |

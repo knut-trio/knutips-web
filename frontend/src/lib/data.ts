@@ -33,6 +33,7 @@ export type Campus = {
   attribution: string;
   width: number;
   height: number;
+  bounds: { north: number; south: number; west: number; east: number };
   land: Point[][];
   greens: Point[][];
   water: Point[][];

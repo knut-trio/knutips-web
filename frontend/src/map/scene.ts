@@ -12,7 +12,7 @@ const COLORS = [
   'shade', 'trunk', 'leaf', 'leaf-light', 'wall-line', 'window', 'roof', 'roof-line',
   'dorm-left', 'dorm-right', 'dorm-rim', 'study-left', 'study-right', 'study-rim', 'office-left', 'office-right', 'office-rim',
   'life-left', 'life-right', 'life-rim', 'field', 'field-line', 'field-inside', 'field-mark',
-  'on-left', 'on-right', 'on-window', 'on-roof', 'on-rim', 'on-line', 'tag', 'tag-line', 'tag-text', 'route', 'route-edge', 'route-other',
+  'on-left', 'on-right', 'on-window', 'on-roof', 'on-rim', 'on-line', 'tag', 'tag-line', 'tag-text', 'route', 'route-edge', 'route-other', 'me', 'me-edge',
 ] as const;
 type Color = (typeof COLORS)[number];
 export type Look = { color: Record<Color, string>; tagOn: string; tagOnText: string; font: string };
@@ -150,12 +150,15 @@ export function createScene(campus: Campus, buildings: SceneBuilding[]) {
   };
 }
 
+// 내 위치(지도 단위의 점)와 바라보는 방향(북쪽이 0, 동쪽이 90). 나침반이 없으면 방향은 null
+export type Me = { at: Point; heading: number | null };
+
 // marked: 강조할 건물과 그 위에 적을 말, routes: 걷는 길들(지도 단위의 점), chosen: 그 가운데 고른 길의 차례
-type Options = { marked: Map<string, string>; highlighted: Set<string> | null; routes: Point[][]; chosen: number; look: Look };
+type Options = { marked: Map<string, string>; highlighted: Set<string> | null; routes: Point[][]; chosen: number; me: Me | null; look: Look };
 // 눌린 곳을 찾을 때 쓰는, 화면에 그린 자리
 export type Drawn = { buildings: Hit[]; routes: Point[][] };
 
-export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: number, view: View, scene: Scene, { marked, highlighted, routes, chosen, look }: Options): Drawn {
+export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: number, view: View, scene: Scene, { marked, highlighted, routes, chosen, me, look }: Options): Drawn {
   const { color } = look;
   const scale = scaleOf(view, width, height);
   const [cos, sin] = [Math.cos(view.angle), Math.sin(view.angle)];
@@ -358,6 +361,31 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
     if (names.some((other) => Math.abs(other.x - x) < (other.w + w) / 2 && Math.abs(other.y - y) < 29)) y = top[1] + 27;
     names.push({ x, y, w });
     tag(text, x, y, w, 27, 9, true);
+  }
+  // 내 위치는 이름표에도 가려지지 않게 맨 위에 그린다
+  if (me) {
+    const [x, y] = project(me.at);
+    const shape = (path: () => void) => {
+      ctx.beginPath();
+      path();
+      ctx.closePath();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = color['me-edge'];
+      ctx.stroke();
+      ctx.fillStyle = color.me;
+      ctx.fill();
+    };
+    if (me.heading !== null) {
+      // 지도를 돌리거나 눕혀도 땅에서 가리키는 방향이 맞게 한다
+      const turn = (me.heading * Math.PI) / 180;
+      const [tx, ty] = project([me.at[0] + Math.sin(turn), me.at[1] - Math.cos(turn)]);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(ty - y, tx - x));
+      shape(() => { ctx.moveTo(21, 0); ctx.lineTo(8, -8); ctx.lineTo(8, 8); });
+      ctx.restore();
+    }
+    shape(() => ctx.arc(x, y, 7, 0, Math.PI * 2));
   }
   return { buildings: drawn.map(({ hit }) => hit), routes: paths };
 }

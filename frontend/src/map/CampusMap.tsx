@@ -4,11 +4,21 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { Outside } from '../components/Outside';
 import { LineIcon } from '../components/icons';
 import type { Campus, Point } from '../lib/data';
+import { awayFromCampus, pointOf, useLocation } from './location';
 import { FLAT_ZOOM, clampZoom, createScene, drawScene, findHit, findPath, fitView, homeView, modeView, pan, prepare, readLook } from './scene';
-import type { Drawn, Look, SceneBuilding, View } from './scene';
+import type { Drawn, Look, Me, SceneBuilding, View } from './scene';
 
 // 길찾기. routes 는 두 건물을 모두 골랐을 때 갈 수 있는 길들이고, 길마다 지나는 점들(자료의 0~1 좌표)이다.
 export type Trip = { from?: string; to?: string; routes: Point[][] };
+
+// 위치를 점으로 보여 주지 못하거나 많이 어긋날 수 있을 때의 안내
+const LOCATION_NOTE = {
+  finding: '내 위치를 찾고 있어요. 허용을 묻는 창이 나오면 허용을 눌러요.',
+  denied: '위치 권한이 꺼져 있어요. 브라우저 설정에서 이 사이트의 위치를 허용해 주세요.',
+  insecure: '이 주소(http)에서는 위치를 쓸 수 없어요. https 주소로 열어 주세요.',
+  unavailable: '위치를 찾지 못했어요. 기기의 위치 기능이 켜져 있는지 확인해 주세요.',
+};
+const ROUGH = 50; // 오차가 이보다 크면(m) 점이 어긋날 수 있다고 알려 준다
 
 type Props = {
   campus: Campus;
@@ -38,6 +48,17 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
     if (id === trip?.to) return [[id, `도착 · ${name}`]];
     return id === selected ? [[id, name]] : [];
   })), [buildings, trip, selected]);
+  const { state, position, heading, start, stop } = useLocation();
+  const spotted = useMemo(() => position && pointOf(campus, position), [campus, position]);
+  const away = spotted ? awayFromCampus(campus, spotted) : 0;
+  const here = useMemo(() => (spotted && !away ? scene.at(spotted) : null), [spotted, away, scene]);
+  const me = useMemo<Me | null>(() => here && { at: here, heading }, [here, heading]);
+  const note = state === 'off' ? null
+    : state !== 'on' ? LOCATION_NOTE[state]
+    : away ? `지금 캠퍼스 밖이에요 · 약 ${Math.max(1, Math.round(away / 1000))}km`
+    : position!.accuracy > ROUGH ? `위치가 약 ${Math.round(position!.accuracy)}m까지 어긋날 수 있어요` : null;
+  // 내가 움직이면 지도도 따라간다. 지도를 직접 움직이거나 다른 곳을 보면 멈춘다.
+  const following = useRef(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const compass = useRef<HTMLSpanElement>(null);
   const look = useRef<Look>(null);
@@ -53,9 +74,9 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
     const tools = canvas.current && prepare(canvas.current);
     if (!tools) return;
     look.current ??= readLook(canvas.current!);
-    hits.current = drawScene(tools.ctx, tools.width, tools.height, view.current, scene, { marked, highlighted, routes, chosen, look: look.current });
+    hits.current = drawScene(tools.ctx, tools.width, tools.height, view.current, scene, { marked, highlighted, routes, chosen, me, look: look.current });
     compass.current!.style.transform = `rotate(${view.current.angle}rad)`;
-  }, [scene, marked, highlighted, routes, chosen]);
+  }, [scene, marked, highlighted, routes, chosen, me]);
   // 움직이는 도중에 고른 건물이 바뀌어도 늘 최신 내용으로 그린다
   const latest = useRef(draw);
 
@@ -87,7 +108,9 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
   // 고른 건물로 가까이 간다
   useEffect(() => {
     const building = scene.buildings.find(({ id }) => id === selected);
-    if (building) animate({ x: building.center[0], y: building.center[1] - 12, zoom: 2 });
+    if (!building) return;
+    following.current = false;
+    animate({ x: building.center[0], y: building.center[1] - 12, zoom: 2 });
   }, [scene, selected, animate]);
 
   // 길찾기를 시작하면 고르기 쉽게 캠퍼스 전체를, 길이 나오면 그 길이 다 보이게 한다
@@ -97,9 +120,25 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
   }, [animate]);
   useEffect(() => {
     if (!planning) return;
+    following.current = false;
     if (routeArea) fit(routeArea, target.current);
     else animate({ x: 0, y: 0, zoom: target.current.pitch > 0.95 ? FLAT_ZOOM : 1 });
   }, [planning, routeArea, fit, animate]);
+
+  useEffect(() => {
+    if (here && following.current) animate({ x: here[0], y: here[1], zoom: Math.max(1.6, target.current.zoom) });
+  }, [here, animate]);
+
+  // 처음 누르면 켜고, 지도를 딴 데로 옮긴 뒤에 누르면 내 위치로 돌아오고, 그대로 다시 누르면 끈다
+  function locate() {
+    if (state !== 'on' && state !== 'finding') {
+      following.current = true;
+      start();
+    } else if (here && !following.current) {
+      following.current = true;
+      animate({ x: here[0], y: here[1] });
+    } else stop();
+  }
 
   useEffect(() => {
     const element = canvas.current!;
@@ -126,6 +165,7 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
   }, [zoomBy]);
 
   function reset() {
+    following.current = false;
     onReset();
     animate(homeView(mode));
   }
@@ -133,7 +173,7 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
   function changeMode(next: 2 | 3) {
     if (next === mode) return;
     setMode(next);
-    if (routeArea) fit(routeArea, modeView(next));
+    if (routeArea && !following.current) fit(routeArea, modeView(next));
     else animate({ ...modeView(next), zoom: clampZoom(target.current.zoom * (next === 2 ? FLAT_ZOOM : 1 / FLAT_ZOOM)) });
   }
 
@@ -169,6 +209,7 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
       view.current.zoom = clampZoom((pinch.current.zoom * spread()) / pinch.current.distance);
     } else if (now) {
       if (Math.hypot(point[0] - now.start[0], point[1] - now.start[1]) > 5) now.moved = true;
+      if (now.moved) following.current = false;
       if (now.moved) view.current = pan(view.current, point[0] - now.last[0], point[1] - now.last[1], event.currentTarget.clientWidth, event.currentTarget.clientHeight);
       now.last = point;
     }
@@ -195,6 +236,7 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
 
   function onKeyDown(event: KeyboardEvent) {
     const step = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[event.key];
+    if (step) following.current = false;
     if (step) animate(pan(target.current, step[0], step[1], canvas.current!.clientWidth, canvas.current!.clientHeight));
     else if (event.key === '+' || event.key === '=') zoomBy(1.27);
     else if (event.key === '-') zoomBy(1 / 1.27);
@@ -218,12 +260,16 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
           aria-label="캠퍼스 지도. 방향키로 움직이고 +와 -로 확대·축소해요. 건물은 건물 목록에서도 고를 수 있어요."
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onKeyDown={onKeyDown}
         />
-        {hint && <span className="map-hint">{hint}</span>}
+        <div className="map-notes">
+          {hint && <span className="map-hint">{hint}</span>}
+          <span role="status">{note && <span className="map-note">{note}</span>}</span>
+        </div>
         <div className="map-controls">
           <button type="button" aria-label="지도 확대" onClick={() => zoomBy(1.27)}><LineIcon name="plus" /></button>
           <button type="button" aria-label="지도 축소" onClick={() => zoomBy(1 / 1.27)}><LineIcon name="minus" /></button>
           <button type="button" aria-label="지도 회전" onClick={() => animate({ angle: target.current.angle + Math.PI / 6 })}><LineIcon name="rotate-cw" /></button>
           <button type="button" aria-label="전체 캠퍼스 보기" onClick={reset}><LineIcon name="house" /></button>
+          <button type="button" aria-label="내 위치" aria-pressed={state === 'on' || state === 'finding'} onClick={locate}><LineIcon name="locate-fixed" /></button>
         </div>
         {/* OpenStreetMap 자료를 쓰는 조건이라 지우면 안 된다 */}
         <Outside className="map-source" href="https://www.openstreetmap.org/copyright"><span>{campus.attribution}</span></Outside>

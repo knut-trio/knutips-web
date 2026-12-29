@@ -184,7 +184,7 @@ export function MapPage() {
         </div>
         <p className="credit">
           건물 높이는 층수에 맞춰 단순하게 그렸고 나무는 장식이에요. 실제 높이와는 달라요.{' '}
-          건물 모양, 층수, 길, 주차장은 OpenStreetMap 자료예요. 층별 안내는 <Outside href={guide.url}>한국교통대학교 캠퍼스 지도</Outside>에서 {dotted(guide.checked)}에 확인했어요.
+          건물 모양, 층수, 길, 주차장은 OpenStreetMap 자료예요. 내 위치는 이 화면에서만 쓰고 저장하지 않아요. 층별 안내는 <Outside href={guide.url}>한국교통대학교 캠퍼스 지도</Outside>에서 {dotted(guide.checked)}에 확인했어요.
         </p>
       </main>
     </>

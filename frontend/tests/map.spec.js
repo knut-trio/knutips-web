@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures.js';
 import data from '../public/data/buildings.json' with { type: 'json' };
 import campus from '../public/data/campus.json' with { type: 'json' };
+import { headingOf } from '../src/map/location.ts';
 import { createRouteFinder } from '../src/map/route.ts';
 import { createScene, modeView } from '../src/map/scene.ts';
 
@@ -311,4 +312,125 @@ test('지도에서 다른 길을 누르면 그 길로 바뀐다', async ({ page 
     await expect(page).toHaveURL(/from=e14&to=w18&r=1$/, { timeout: 500 });
   }).toPass();
   await expect(info(page).getByRole('status')).toHaveText('걸어서 약 11분740m');
+});
+
+const { north, south, west, east } = campus.bounds;
+const CENTER = { latitude: (north + south) / 2, longitude: (west + east) / 2, accuracy: 12 };
+const locate = (page) => page.getByRole('button', { name: '내 위치' });
+// 지도 그림을 숫자 하나로 줄인 것. 화면 높이가 소수라 반쯤 걸치는 맨 아래 줄은 뺀다.
+const picture = (page) => page.locator('canvas').evaluate((canvas) => {
+  const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width - 2, canvas.height - 2);
+  return new Uint32Array(data.buffer).reduce((sum, pixel) => (Math.imul(sum, 31) + pixel) | 0, 0);
+});
+// 브라우저가 그림을 몇 번 읽힌 뒤 그리는 방식을 바꾸면 선 가장자리가 조금 달라진다. 그림을 견주는 테스트에서는 한 방식으로만 그리게 한다.
+const steadyCanvas = (page) => page.addInitScript(() => {
+  const real = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind) { return real.call(this, kind, { willReadFrequently: true }); };
+});
+// 지도가 다 움직인 뒤의 그림
+async function settled(page) {
+  for (let last = await picture(page); ;) {
+    await page.waitForTimeout(400);
+    const now = await picture(page);
+    if (now === last) return now;
+    last = now;
+  }
+}
+
+test('내 위치를 점으로만 보여 주고, 움직이면 따라간다', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation(CENTER);
+  await steadyCanvas(page);
+  await page.goto('/map.html');
+  const requests = [];
+  page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`));
+  const note = page.locator('.map-note');
+  const before = await settled(page);
+  await locate(page).click();
+  await expect(locate(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => picture(page)).not.toBe(before);
+  const dot = await settled(page);
+  await expect(note).toHaveCount(0);
+
+  // 오차가 커도 범위를 나타내는 원은 그리지 않고 글로만 알려 준다
+  await context.setGeolocation({ ...CENTER, accuracy: 142 });
+  await expect(note).toHaveText('위치가 약 142m까지 어긋날 수 있어요');
+  expect(await settled(page) === dot).toBe(true);
+
+  await context.setGeolocation({ ...CENTER, latitude: CENTER.latitude + 0.001 });
+  await expect.poll(() => picture(page)).not.toBe(dot);
+  await context.setGeolocation({ latitude: 37.5665, longitude: 126.978, accuracy: 12 });
+  await expect(note).toHaveText(/^지금 캠퍼스 밖이에요 · 약 1\d\dkm$/);
+
+  await locate(page).click();
+  await expect(locate(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(note).toHaveCount(0);
+  // 위치는 주소에도 남기지 않고 어디로도 보내지 않는다
+  await expect(page).toHaveURL(/map\.html$/);
+  expect(requests.filter((request) => /37\.56|126\.97|36\.97|127\.87/.test(request))).toEqual([]);
+});
+
+test('지도를 옮긴 뒤 내 위치를 누르면 돌아오고, 다시 누르면 꺼진다', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation(CENTER);
+  await steadyCanvas(page);
+  await page.goto('/map.html');
+  const before = await settled(page);
+  await locate(page).click();
+  await expect.poll(() => picture(page)).not.toBe(before);
+  const dot = await settled(page);
+  await page.locator('canvas').focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(await settled(page) === dot).toBe(false);
+  await locate(page).click();
+  await expect(locate(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => await picture(page) === dot).toBe(true);
+  await locate(page).click();
+  await expect(locate(page)).toHaveAttribute('aria-pressed', 'false');
+  expect(await settled(page) === dot).toBe(false);
+});
+
+test('휴대폰을 돌리면 점 옆의 화살표도 돈다', async ({ page, context }) => {
+  // iPhone 은 시계 방향, 안드로이드의 alpha 는 시계 반대 방향이고 화면을 돌린 만큼 더한다
+  expect(headingOf({ webkitCompassHeading: 90, alpha: 10, absolute: false }, 0)).toBe(90);
+  expect(headingOf({ alpha: 270, absolute: true }, 0)).toBe(90);
+  expect(headingOf({ alpha: 0, absolute: true }, 270)).toBe(270);
+  // 북쪽을 모르거나 나침반이 없으면 점만 보여 준다
+  expect(headingOf({ alpha: 40, absolute: false }, 0)).toBeNull();
+  expect(headingOf({ alpha: null, absolute: true }, 0)).toBeNull();
+
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation(CENTER);
+  await steadyCanvas(page);
+  // iPhone 처럼 단추를 누른 뒤에 나침반을 허용해야 값이 오게 한다
+  await page.addInitScript(() => Object.assign(DeviceOrientationEvent, { requestPermission: async () => 'granted' }));
+  await page.goto('/map.html');
+  const turn = (heading) => page.evaluate((value) => { window.dispatchEvent(Object.assign(new DeviceOrientationEvent('deviceorientation'), { webkitCompassHeading: value })); }, heading);
+  const before = await settled(page);
+  await locate(page).click();
+  await expect.poll(async () => await picture(page) === before).toBe(false);
+  const dot = await settled(page);
+  await turn(90);
+  const right = await settled(page);
+  expect(right === dot).toBe(false);
+  await turn(91); // 작은 떨림에는 움직이지 않는다
+  expect(await settled(page) === right).toBe(true);
+  await turn(200);
+  expect(await settled(page) === right).toBe(false);
+});
+
+test('위치를 쓸 수 없으면 까닭을 알려 준다', async ({ page }) => {
+  // 권한을 거절한 것처럼 답하게 한다
+  await page.addInitScript(() => {
+    navigator.geolocation.watchPosition = (_, fail) => { setTimeout(() => fail({ code: 1, PERMISSION_DENIED: 1 })); return 1; };
+  });
+  await page.goto('/map.html');
+  await locate(page).click();
+  await expect(page.locator('.map-note')).toHaveText(/^위치 권한이 꺼져 있어요/);
+  await expect(locate(page)).toHaveAttribute('aria-pressed', 'false');
+  await page.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { value: false }));
+  await page.reload();
+  await locate(page).click();
+  await expect(page.locator('.map-note')).toHaveText(/^이 주소\(http\)에서는 위치를 쓸 수 없어요/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
