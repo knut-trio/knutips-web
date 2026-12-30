@@ -24,7 +24,7 @@ server:
 knutips:
   notices:
     base-url: https://www.ut.ac.kr
-    pages: ${NOTICE_PAGES:1}
+    pages: ${NOTICE_PAGES:2}
     delay: 1s
     # 저절로 모을 시각. 학교 서버에서만 켠다. 예: "0 0 8,18 * * *" 은 매일 8시와 18시
     cron: "${NOTICE_CRON:-}"
