@@ -137,7 +137,7 @@ public class SearchService {
 			lines.addAll(section.items());
 		});
 		lines.add(detail.caution());
-		return new Document(score -> new SearchResult(Type.TIP, tip.getId(), tip.getTitle(), null, null, null, false, score),
+		return new Document(score -> SearchResult.of(tip, score),
 				"꿀팁", ontology.readTip(tip.getTitle(), tip.getCategoryId()), null, join(lines));
 	}
 

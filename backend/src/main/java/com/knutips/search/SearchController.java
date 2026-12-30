@@ -44,12 +44,18 @@ public class SearchController {
 		}
 	}
 
+	/**
+	 * @param entryYear 입학한 해. 챗봇만 쓴다
+	 * @param interests 프로필에서 고른 관심 주제. 챗봇만 쓴다
+	 * @param previous 이 대화에서 바로 앞에 한 질문. "그거 언제까지야?"의 "그거"를 알 때만 쓴다
+	 */
 	public record SearchRequest(String question, StudentStatus status, Integer grade, String department,
-			Integer entryYear) {
+			Integer entryYear, List<String> interests, String previous) {
 
 		public void requireQuestion() {
 			if (question == null || question.isBlank() || question.length() > MAX_QUESTION_LENGTH
-					|| (department != null && department.length() > MAX_DEPARTMENT_LENGTH)) {
+					|| (department != null && department.length() > MAX_DEPARTMENT_LENGTH)
+					|| (previous != null && previous.length() > MAX_QUESTION_LENGTH)) {
 				throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 			}
 		}

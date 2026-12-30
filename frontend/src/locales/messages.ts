@@ -270,6 +270,7 @@ export const messages = {
   '오늘 챙길 것을 알려 드려요': ['Here’s what matters today', '今天要留意这些'],
   '곧 마감되는 공지 {}개를 챙겨 왔어요': ['Notices closing soon: {}', '即将截止的通知：{}条'],
   '오늘의 꿀팁을 챙겨 왔어요': ['Here’s today’s tip', '为你准备了今日攻略'],
+  '마감이 가까운 공지부터 골랐어요.': ['Here are the notices closing soonest.', '先为你挑选了即将截止的通知。'],
   '오늘의 꿀팁': ['Today’s tip', '今日攻略'],
   '오늘 올라온 공지가 뭐야?': ['What notices were posted today?', '今天发布了哪些通知？'],
   '최근 기숙사 공지 보여줘': ['Show recent dorm notices', '看看最近的宿舍通知'],

@@ -170,6 +170,8 @@ export async function ask(question: string, retry?: number) {
     return [chat, ...agent, ...others.filter((other) => other.id !== AGENT)].slice(0, MAX_CHATS);
   });
 
+  // "그거 언제까지야?"처럼 이어서 물으면 서버가 바로 앞 질문을 보고 뜻을 안다
+  const previous = state.chats.find((chat) => chat.id === id)?.turns.filter((item) => item.id !== turn).at(-1)?.question;
   putTurn({ id: turn, question });
   openChat(id);
   change({ pending: { turn, step: 'SEARCH' } });
@@ -181,7 +183,7 @@ export async function ask(question: string, retry?: number) {
     const response = await fetch('/api/chat/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Device-Id': deviceId() },
-      body: JSON.stringify({ question, ...readStudent() }),
+      body: JSON.stringify({ question, ...readStudent(), interests: readIds('interests') ?? undefined, previous }),
       signal: AbortSignal.timeout(TIMEOUT),
     });
     if (response.status === 429) {

@@ -20,6 +20,9 @@ final class AnswerChecker {
 	// 200만 원의 "200만"
 	private static final Pattern MANY = Pattern.compile("(\\d+(?:,\\d{3})*)\\s*만");
 
+	// 오후 6시, 오후 6:00
+	private static final Pattern AFTERNOON = Pattern.compile("오후\\s*(\\d{1,2})(?::00|(?=\\s*시|:))");
+
 	private static final Pattern URL = Pattern.compile("(?:https?://|www\\.)[\\w./?=&%~#-]+");
 
 	// 자료에 없어도 되는 숫자: 줄 앞의 번호와 "2가지" 같은 개수
@@ -32,6 +35,9 @@ final class AnswerChecker {
 		String written = COUNT.matcher(answer).replaceAll(" ");
 		Set<String> numbers = readNumbers(sources);
 		numbers.addAll(readNumbers(question));
+		// 자료의 "18시"를 "오후 6시"로 쉽게 바꿔 말한 것은 맞는 답이다
+		written = AFTERNOON.matcher(written)
+			.replaceAll(time -> numbers.contains(String.valueOf(Integer.parseInt(time.group(1)) % 12 + 12)) ? "" : time.group());
 		return readDates(sources).containsAll(readDates(written)) && numbers.containsAll(readNumbers(written))
 				&& URL.matcher(written).results().map(MatchResult::group).allMatch(sources::contains);
 	}

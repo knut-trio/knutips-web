@@ -120,6 +120,10 @@ public class Ontology {
 	 */
 	public record Question(String text, List<Mention> mentions) {
 
+		public boolean hasTopic() {
+			return !mentions.isEmpty();
+		}
+
 		// 뜻으로 찾을 때 쓴다. 말이 매끄럽지 않아도 된다
 		String inSchoolWords() {
 			StringBuilder written = new StringBuilder(text);
