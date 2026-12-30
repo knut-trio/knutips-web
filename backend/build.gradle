@@ -33,10 +33,10 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-// 꿀팁 원본은 앱 화면과 같은 파일 하나다. 빌드할 때 서버 안에 함께 넣는다
+// 꿀팁 원본과 버스 정류장은 앱 화면과 같은 파일 하나다. 빌드할 때 서버 안에 함께 넣는다
 tasks.named('processResources') {
 	from('../frontend/public/data') {
-		include 'categories.json', 'tips.json'
+		include 'categories.json', 'tips.json', 'bus.json'
 		into 'data'
 	}
 }
