@@ -178,7 +178,7 @@ export function Chat() {
     openChat(id);
   }
 
-  const list = <ChatList chats={chats} current={current} news={agent ? 0 : notices.filter(({ id }) => !seen.includes(id)).length} onOpen={open} />;
+  const list = <ChatList chats={chats} current={current} pending={pending?.turn} news={agent ? 0 : notices.filter(({ id }) => !seen.includes(id)).length} onOpen={open} />;
   return (
     <>
       <PageBar back="/" current="챗봇" />
