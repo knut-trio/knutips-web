@@ -44,6 +44,7 @@ docker compose up -d --build
 | http://localhost:8081/api/search | 질문과 뜻이 가까운 꿀팁과 공지를 5개까지 찾아요. 주소창에서는 안 되고 아래처럼 보내요 |
 | http://localhost:8081/api/picks | 묻지 않아도 먼저 보여 줄 공지 3개. 마감이 남고 학생에게 해당하는 것만, 마감이 가까운 순서로 줘요. 대상을 읽지 못한 공지는 뒤에 와요. 학생 정보만 보내고(없으면 `{}`) AI는 쓰지 않아요 |
 | http://localhost:8081/api/chat | 찾은 자료만 보고 답해요. 보내는 방법은 찾기와 같아요 |
+| http://localhost:8081/api/chat/stream | 답을 만드는 과정(`SEARCH` → `WRITE` → `CHECK`)을 한 줄씩 보내고, 마지막 줄에 답을 보내요. 챗봇 화면이 써요 |
 
 끌 때는 `docker compose down`을 실행해요.
 
