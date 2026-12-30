@@ -124,7 +124,7 @@ docker compose up -d db
 - 일정: `schedule.json`에 날짜 순서대로 넣어요. 지난 일정은 저절로 사라져요.
 - 배너: `banners.json`에 넣어요. `until` 날짜가 지나면 사라져요.
 - 바로가기: `shortcuts.json`에서 `url`이 `null`이면 "준비 중"으로 나와요.
-- 공지: `notices.json`은 `collectedOn` 날짜에 모은 목록이에요. 저절로 바뀌지 않아요.
+- 공지: `notices.json`은 `collectedOn` 날짜에 모은 목록이에요. 저절로 바뀌지 않아요. 학교 서버에서는 백엔드가 모은 학사·장학·일반 공지를 여기에 합쳐 새것부터 5개를 보여 줘요(`src/lib/notices.ts`).
 - 건물과 시설: `buildings.json`에 건물 → 층(`floors`) → 시설(`facilities`) 순서로 들어 있어요. 층을 모르는 시설은 `unknownFloor`에 넣어요. `guide`는 학교 층별 안내에 적힌 이름이에요. 고친 날을 `checked`에 적어요.
 - 지도 모양: `campus.json`은 [OpenStreetMap](https://www.openstreetmap.org/copyright) 자료(ODbL 1.0)로 만든 건물 윤곽, 층수, 길이에요. 손으로 고치지 않아요. 지도에 있는 출처 표시를 지우면 안 돼요.
 

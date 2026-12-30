@@ -66,6 +66,7 @@ export const messages = {
   '학교 공지': ['Campus news', '学校通知'],
   '더보기 ›': ['More ›', '更多 ›'],
   '공지 분류': ['Notice categories', '通知分类'],
+  '학교 홈페이지에서 모은 공지예요. 더 새로운 공지는 더보기에서 볼 수 있어요.': ['Collected from the university website. See More for the latest.', '以上通知收集自学校官网，更多最新通知请点“更多”查看。'],
   '{}에 모은 공지예요. 새 공지는 더보기에서 볼 수 있어요.': ['Updated {}. Tap More for the latest notices.', '更新于{}，点“更多”查看最新通知。'],
   '신입생 퀘스트': ['New student quest', '新生任务'],
   '시작하기 ›': ['Start ›', '开始 ›'],

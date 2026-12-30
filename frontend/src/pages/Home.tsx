@@ -13,6 +13,7 @@ import { load } from '../lib/data';
 import type { Banner, Category, Notices as NoticesData, ScheduleEvent, Shortcut } from '../lib/data';
 import { useKept, useKeptScroll } from '../lib/kept';
 import { asset, categoryUrl } from '../lib/links';
+import { loadNotices } from '../lib/notices';
 import { usePage } from '../lib/page';
 import { toast } from '../lib/toast';
 
@@ -21,7 +22,7 @@ const orNull = <T,>(request: Promise<T>) => request.catch((error: unknown) => { 
 
 export async function loadHome() {
   const [banners, categories, shortcuts, schedule, notices] = await Promise.all([
-    orNull(load('banners')), orNull(load('categories')), orNull(load('shortcuts')), orNull(load('schedule')), orNull(load('notices')),
+    orNull(load('banners')), orNull(load('categories')), orNull(load('shortcuts')), orNull(load('schedule')), orNull(loadNotices()),
   ]);
   return { banners, categories, shortcuts, schedule, notices };
 }
@@ -172,7 +173,9 @@ function Notices({ collectedOn, boards }: NoticesData) {
           ))}
         </ul>
       </div>
-      <p className="note">{t('{}에 모은 공지예요. 새 공지는 더보기에서 볼 수 있어요.', language === 'ko' ? `${month}월 ${day}일` : shortDate(collectedOn))}</p>
+      <p className="note">{boards[selected].live
+        ? t('학교 홈페이지에서 모은 공지예요. 더 새로운 공지는 더보기에서 볼 수 있어요.')
+        : t('{}에 모은 공지예요. 새 공지는 더보기에서 볼 수 있어요.', language === 'ko' ? `${month}월 ${day}일` : shortDate(collectedOn))}</p>
     </section>
   );
 }
