@@ -17,7 +17,7 @@ import com.knutips.notice.NoticeLabels;
 import com.knutips.notice.StudentStatus;
 
 /**
- * 질문한 학생. 모르는 값은 null 이고, 그 조건으로는 거르지 않는다. 저장하지 않는다.
+ * 질문한 학생. 모르는 값은 null 이고, 그 조건으로는 거르지 않는다.
  *
  * @param entryYear 입학한 해. 23학번이면 2023
  */

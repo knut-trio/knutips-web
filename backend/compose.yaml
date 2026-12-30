@@ -19,6 +19,8 @@ services:
     build:
       context: ..
       dockerfile: backend/Dockerfile
+      args:
+        GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     environment:
       DB_URL: jdbc:mysql://db:3306/knutips
       NOTICE_COLLECT_ON_START: ${NOTICE_COLLECT_ON_START:-false}
