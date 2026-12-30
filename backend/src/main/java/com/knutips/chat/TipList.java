@@ -29,11 +29,17 @@ class TipList {
 		this.tipRepository = tipRepository;
 	}
 
-	// 하루 동안은 같은 꿀팁을 준다
 	Optional<ChatAnswer> answer(String question, List<String> interests, LocalDate today) {
 		if (!ANY_TIP.matcher(question).matches()) {
 			return Optional.empty();
 		}
+		List<SearchResult> tips = pick(interests, today, MAX_TIPS);
+		return tips.isEmpty() ? Optional.empty()
+				: Optional.of(new ChatAnswer(ChatAnswer.Status.ANSWERED, "이런 꿀팁이 있어요. 궁금한 것을 누르면 자세히 볼 수 있어요.", tips));
+	}
+
+	// 하루 동안은 같은 꿀팁을 준다
+	List<SearchResult> pick(List<String> interests, LocalDate today, int limit) {
 		List<Tip> tips = new ArrayList<>(tipRepository.findAllByOrderByPosition());
 		List<Tip> liked = tips.stream()
 			.filter(tip -> interests != null && interests.contains(tip.getCategoryId()))
@@ -41,12 +47,8 @@ class TipList {
 		if (!liked.isEmpty()) {
 			tips = new ArrayList<>(liked);
 		}
-		if (tips.isEmpty()) {
-			return Optional.empty();
-		}
 		Collections.shuffle(tips, new Random(today.toEpochDay()));
-		return Optional.of(new ChatAnswer(ChatAnswer.Status.ANSWERED, "이런 꿀팁이 있어요. 궁금한 것을 누르면 자세히 볼 수 있어요.",
-				tips.stream().limit(MAX_TIPS).map(tip -> SearchResult.of(tip, 1)).toList()));
+		return tips.stream().limit(limit).map(tip -> SearchResult.of(tip, 1)).toList();
 	}
 
 }
