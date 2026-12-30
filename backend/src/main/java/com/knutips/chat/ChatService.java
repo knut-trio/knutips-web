@@ -14,8 +14,8 @@ import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 
 import com.knutips.ai.OllamaClient;
+import com.knutips.search.Ontology;
 import com.knutips.search.SearchResult;
-import com.knutips.search.SearchResult.Type;
 import com.knutips.search.SearchService;
 import com.knutips.search.SearchService.Found;
 import com.knutips.search.Student;
@@ -39,6 +39,7 @@ public class ChatService {
 	private static final String ANSWER_INSTRUCTIONS = """
 			너는 한국교통대학교 충주캠퍼스 학생을 돕는 안내원이다. <자료>를 읽고 학생의 질문에 답한다.
 			- 자료에 적힌 내용만 쓴다. 질문과 상관없는 자료는 쓰지 않는다.
+			- 말풀이가 있으면 질문의 그 말을 풀이한 뜻으로 읽는다.
 			- 날짜, 시간, 금액, 전화번호는 자료의 숫자를 그대로 옮긴다. 계산하지 않는다.
 			- 자료에 없다고 해서 "없다"고 단정하지 않는다.
 			- answer 는 "~해요" 말투로 세 문장 안에서 쉽게 쓴다. 자료가 "~합니다"로 쓰여 있어도 "~해요"로 바꾼다. 자료 번호나 인터넷 주소는 쓰지 않는다.
@@ -78,14 +79,17 @@ public class ChatService {
 
 	private final RecentNotices recentNotices;
 
+	private final Ontology ontology;
+
 	private final OllamaClient ollamaClient;
 
 	private final JsonMapper jsonMapper;
 
-	public ChatService(SearchService searchService, RecentNotices recentNotices, OllamaClient ollamaClient,
-			JsonMapper jsonMapper) {
+	public ChatService(SearchService searchService, RecentNotices recentNotices, Ontology ontology,
+			OllamaClient ollamaClient, JsonMapper jsonMapper) {
 		this.searchService = searchService;
 		this.recentNotices = recentNotices;
+		this.ontology = ontology;
 		this.ollamaClient = ollamaClient;
 		this.jsonMapper = jsonMapper;
 	}
@@ -102,13 +106,15 @@ public class ChatService {
 			return talk(question, today);
 		}
 		List<String> sources = found.stream().map(ChatService::write).toList();
-		Reply reply = ask(ANSWER_INSTRUCTIONS, write(sources, today) + "질문: " + question, ANSWER_SCHEMA, Reply.class);
+		Reply reply = ask(ANSWER_INSTRUCTIONS, write(sources, today) + write(question), ANSWER_SCHEMA, Reply.class);
 		if (reply != null && reply.sources() != null && reply.sources().isEmpty()) {
-			return talk(question, today);
+			ChatAnswer talk = talk(question, today);
+			return talk.status() == ChatAnswer.Status.NOT_FOUND && found.stream().anyMatch(Found::onTopic)
+					? linksOnly(found) : talk;
 		}
 		onStep.accept(Step.CHECK);
 		if (reply == null || !isTrustworthy(reply, sources, question, today)) {
-			return ChatAnswer.linksOnly(found.stream().map(Found::result).toList());
+			return linksOnly(found);
 		}
 		List<SearchResult> used = reply.sources()
 			.stream()
@@ -116,6 +122,12 @@ public class ChatService {
 			.map(number -> found.get(number - 1).result())
 			.toList();
 		return new ChatAnswer(ChatAnswer.Status.ANSWERED, Speech.soften(reply.answer().strip()) + readTargetNotice(used), used);
+	}
+
+	// 질문의 주제를 모두 담은 자료가 있으면 그것만 보여 준다
+	private static ChatAnswer linksOnly(List<Found> found) {
+		List<Found> onTopic = found.stream().filter(Found::onTopic).toList();
+		return ChatAnswer.linksOnly((onTopic.isEmpty() ? found : onTopic).stream().map(Found::result).toList());
 	}
 
 	// 자료가 없어도 인사나 날짜 질문에는 답한다. 학교 정보를 물었거나 모르는 숫자를 말하면 찾지 못했다고 한다
@@ -145,10 +157,15 @@ public class ChatService {
 			.collect(Collectors.joining("\n\n", "오늘: " + today + "\n\n<자료>\n", "\n</자료>\n\n"));
 	}
 
+	private String write(String question) {
+		String meanings = ontology.read(question).explain();
+		return (meanings.isEmpty() ? "" : "말풀이: " + meanings + "\n") + "질문: " + question;
+	}
+
 	private static String write(Found found) {
 		SearchResult result = found.result();
 		String text = found.text();
-		return (result.type() == Type.TIP ? "꿀팁" : "학교 공지") + ": " + result.title() + "\n"
+		return found.source() + ": " + result.title() + "\n"
 				+ (result.deadline() == null ? "" : "신청 마감일: " + result.deadline() + "\n")
 				+ text.substring(0, Math.min(text.length(), MAX_SOURCE_LENGTH));
 	}
@@ -165,7 +182,7 @@ public class ChatService {
 		}
 		// AI 는 답에 쓴 자료의 번호를 빠뜨리기도 한다. 고른 자료만 보여 주면 맞는 답도 버리게 된다
 		Review review = ask(REVIEW_INSTRUCTIONS,
-				write(sources, today) + "질문: " + question + "\n답변: " + reply.answer(), REVIEW_SCHEMA, Review.class);
+				write(sources, today) + write(question) + "\n답변: " + reply.answer(), REVIEW_SCHEMA, Review.class);
 		return review != null && review.ok();
 	}
 

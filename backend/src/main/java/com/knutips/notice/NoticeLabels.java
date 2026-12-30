@@ -17,7 +17,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * 공지 본문에서 "누구에게, 언제까지"를 읽은 이름표. 짐작하지 않고, 본문에 없으면 비워 둔다.
+ * 공지 제목과 본문에서 "누구에게, 언제까지"를 읽은 이름표. 짐작하지 않고, 적혀 있지 않으면 비워 둔다.
  * @param deadline 신청 마감일. 모르면 null
  * @param target 신청대상·지원자격에 적힌 글. 모르면 null 이고, 원문을 확인해야 한다
  * @param statuses 대상에 적힌 학생 상태. 비어 있으면 조건이 없는 게 아니라 읽지 못한 것일 수 있다
@@ -36,6 +36,10 @@ public record NoticeLabels(LocalDate deadline, String target, Set<StudentStatus>
 	private static final String DATE = "(?<!\\d)(?:(\\d{4}|\\d{2})\\s*[.년]\\s*)?(\\d{1,2})\\s*[.월]\\s*(\\d{1,2})(?!\\d)";
 
 	private static final Pattern DATE_PATTERN = Pattern.compile(DATE);
+
+	// 채용 공지는 제목에만 마감일을 적기도 한다. 예: 신입사원 채용(~1.14) / 9기 모집(~11/3)
+	private static final Pattern TITLE_END = Pattern
+		.compile("[~∼～]\\s*((?:\\d{2,4}\\s*[./년]\\s*)?\\d{1,2}\\s*[./월]\\s*\\d{1,2})(?!\\d)");
 
 	private static final Pattern PERIOD_LINE = Pattern.compile(MARKER
 			+ "(?:(?:\\d차\\s*)?[가-힣·\\s]{0,12}?(?:신청|접수|모집|제출)\\s*(?:기간|기한|일정)|[가-힣\\s]{0,8}마감일|기한|신청\\s*방법)"
@@ -62,13 +66,14 @@ public record NoticeLabels(LocalDate deadline, String target, Set<StudentStatus>
 		return statuses.isEmpty() && grades.isEmpty() && departments.isEmpty();
 	}
 
-	static NoticeLabels read(String content, LocalDate postedOn) {
+	static NoticeLabels read(String title, String content, LocalDate postedOn) {
 		List<String> lines = content.lines().toList();
 		String target = readTarget(lines);
 		// 한 줄이나 괄호 안에 제외한다는 말이 있으면 그 부분은 통째로 읽지 않는다
 		List<String> parts = target == null ? List.of()
 				: Stream.of(target.split("[\\n()\\[\\]]")).filter(part -> !EXCLUDED.matcher(part).find()).toList();
-		return new NoticeLabels(readDeadline(lines, postedOn), shorten(target), readStatuses(parts), readGrades(parts),
+		LocalDate deadline = readDeadline(lines, postedOn);
+		return new NoticeLabels(deadline == null ? readTitleDeadline(title, postedOn) : deadline, shorten(target), readStatuses(parts), readGrades(parts),
 				readDepartments(parts));
 	}
 
@@ -78,6 +83,11 @@ public record NoticeLabels(LocalDate deadline, String target, Set<StudentStatus>
 			.filter(Objects::nonNull)
 			.max(Comparator.naturalOrder())
 			.orElse(null);
+	}
+
+	private static LocalDate readTitleDeadline(String title, LocalDate postedOn) {
+		Matcher end = TITLE_END.matcher(title);
+		return end.find() ? readDate(end.group(1).replace('/', '.'), postedOn) : null;
 	}
 
 	private static LocalDate readPeriodEnd(List<String> lines, int index, LocalDate postedOn) {

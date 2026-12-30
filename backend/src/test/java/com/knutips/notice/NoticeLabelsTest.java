@@ -122,8 +122,23 @@ class NoticeLabelsTest {
 				List.of()));
 	}
 
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', textBlock = """
+			[정식품] 신입사원 공개채용(~1.4)          | 2027-01-04
+			[현대] 부트캠프 9기 모집(~12/30)          | 2026-12-30
+			[테크] 경력사원 채용(~2027.01.17.)        | 2027-01-17
+			특강 모집(~ 1. 27.)                     | 2027-01-27
+			(12/11) 직무박람회 안내                  |
+			[오알] 신입사원 채용(~채용 시 마감)        |
+			""")
+	void 본문에_마감일이_없으면_제목에서_읽는다(String title, LocalDate deadline) {
+		assertThat(NoticeLabels.read(title, "내용", LocalDate.of(2026, 12, 15)).deadline()).isEqualTo(deadline);
+		assertThat(NoticeLabels.read(title, "신청기간: ~ 2027. 3. 1.", LocalDate.of(2026, 12, 15)).deadline())
+			.isEqualTo(LocalDate.of(2027, 3, 1));
+	}
+
 	private static NoticeLabels read(String content) {
-		return NoticeLabels.read(content, LocalDate.of(2026, 12, 15));
+		return NoticeLabels.read("제목", content, LocalDate.of(2026, 12, 15));
 	}
 
 }

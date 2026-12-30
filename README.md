@@ -61,14 +61,25 @@ docker compose up -d --build
 curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"question": "복수전공 신청하고 싶어", "status": "ENROLLED", "grade": 3, "department": "컴퓨터학부"}'
 ```
 
-`question`만 꼭 있으면 돼요. 학생 정보를 넣으면 대상이 아닌 공지를 빼요. `status`는 `ENROLLED`(재학), `ON_LEAVE`(휴학), `RETURNING`(복학), `NEW`(신입·편입), `GRADUATING`(졸업예정) 중 하나예요. 마감이 지난 공지는 늘 빼요. 질문과 학생 정보는 저장하지 않아요. 서버를 켠 뒤 첫 질문은 자료를 읽느라 10초쯤 걸려요.
+`question`만 꼭 있으면 돼요. 학생 정보를 넣으면 대상이 아닌 공지를 빼요. `status`는 `ENROLLED`(재학), `ON_LEAVE`(휴학), `RETURNING`(복학), `NEW`(신입·편입), `GRADUATING`(졸업예정) 중 하나예요. 마감이 지난 공지는 늘 빼요. 질문과 학생 정보는 저장하지 않아요. 줄임말과 학교 말은 온톨로지(`backend/src/main/resources/ontology.json`)로 이어요. 서버를 켠 뒤 첫 질문은 자료를 읽느라 10초쯤 걸려요.
+
+온톨로지는 학생이 쓰는 말, 학교가 쓰는 말, 주제 사이의 관계를 적은 사전이에요. 챗봇이 못 알아듣는 말이 있으면 여기에 더해요.
+
+| 항목 | 뜻 | 예 |
+|---|---|---|
+| `name` | 학교 공지에 쓰는 말 | `국가장학금` |
+| `words` | 학생이 쓰는 말 | `국장` |
+| `parent` | 더 넓은 주제 | `장학금` |
+| `titles` | 공지 제목에 있으면 같은 주제로 보는 말 | `장학` |
+| `boards`, `tips` | 여기에 있는 글은 모두 이 주제 | `DORMITORY`, `dorm` |
+| `within` | 이 주제를 함께 물을 때만 읽기 | "신청"은 `생활관`과 함께일 때만 `모집` |
 
 답하기(`/api/chat`)의 `status`는 다섯 중 하나예요. 답의 날짜·숫자가 자료에 있는지 서버가 보고, 질문에 맞는 답인지 AI가 한 번 더 읽어요.
 
 | `status` | 뜻 |
 |---|---|
 | `ANSWERED` | 확인을 통과한 답이에요. `sources`는 답에 쓴 자료예요 |
-| `LINKS_ONLY` | 확인을 통과하지 못해서 답은 버렸어요. `sources`는 찾은 자료 전부예요 |
+| `LINKS_ONLY` | 확인을 통과하지 못해서 답은 버렸어요. `sources`는 질문의 주제와 맞는 자료이고, 없으면 찾은 자료 전부예요 |
 | `NOT_FOUND` | 자료가 없어요 |
 | `NOTICES` | "오늘 올라온 공지 뭐야?"처럼 날짜로 묻는 질문이에요. AI 없이 올라온 날로 골라요 |
 | `TALK` | 인사, 날짜 질문 같은 일상 대화예요. 자료 없이 AI가 답해요 |
