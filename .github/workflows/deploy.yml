@@ -9,7 +9,30 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      frontend: ${{ steps.changes.outputs.frontend }}
+      backend: ${{ steps.changes.outputs.backend }}
+      tested: ${{ steps.changes.outputs.tested }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: changes
+        run: .github/scripts/changes.sh "$BEFORE" | tee -a "$GITHUB_OUTPUT"
+        shell: bash
+        env:
+          # PR 은 main 과 합쳐 본 커밋을 받으므로 그 앞이 main 이다
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+          GH_TOKEN: ${{ github.token }}
+
   test:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -23,7 +46,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+        if: needs.changes.outputs.tested != 'true'
       - run: npm test
+        if: needs.changes.outputs.tested != 'true'
         env:
           VITE_GOOGLE_CLIENT_ID: test-only.apps.googleusercontent.com
       # npm test 는 맨 위 주소로 빌드하므로, 앱 주소에 맞춰 한 번 더 빌드한다
@@ -38,6 +63,8 @@ jobs:
           path: frontend/dist
 
   backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -55,6 +82,7 @@ jobs:
           java-version: 21
           cache: gradle
       - run: ./gradlew test
+        if: needs.changes.outputs.tested != 'true'
       - name: Docker 로 켜서 꿀팁이 나오는지 보기
         run: |
           docker compose up -d --build
