@@ -1,7 +1,7 @@
 package com.knutips.notice;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -137,7 +137,7 @@ class NoticeCollectorTest {
 			.andExpect(jsonPath("$[0].content").doesNotExist());
 		mockMvc.perform(get("/api/notices/departments"))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$", hasItem("컴퓨터공학과")));
+			.andExpect(jsonPath("$", hasItems("컴퓨터공학과", "드론공학전공", "철도인공지능전공", "자유전공학부")));
 		mockMvc.perform(get("/api/notices").param("board", "none")).andExpect(status().isBadRequest());
 	}
 

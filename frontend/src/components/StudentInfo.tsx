@@ -9,8 +9,8 @@ import { currentAccount } from '../lib/profile';
 import { toast } from '../lib/toast';
 
 const STATUSES = { ENROLLED: '재학생', ON_LEAVE: '휴학생', RETURNING: '복학생', NEW: '신입생·편입생', GRADUATING: '졸업예정자' } as const;
-// 고를 수 있는 학번의 수
-const ENTRY_YEARS = 12;
+// 고를 수 있는 가장 오래된 학번
+const OLDEST = 2000;
 
 const shortYear = (year: number) => String(year % 100).padStart(2, '0');
 
@@ -56,7 +56,7 @@ export function StudentFields({ student }: { student: Student | null }) {
       <label>{t('학번')}
         <select name="entryYear" defaultValue={student?.entryYear ?? ''}>
           <option value="">{t('선택 안 함')}</option>
-          {Array.from({ length: ENTRY_YEARS }, (_, index) => newest - index).map((year) => <option key={year} value={year}>{t('{}학번', shortYear(year))}</option>)}
+          {Array.from({ length: newest - OLDEST + 1 }, (_, index) => newest - index).map((year) => <option key={year} value={year}>{t('{}학번', shortYear(year))}</option>)}
         </select>
       </label>
       <label>{t('학과·학부')}

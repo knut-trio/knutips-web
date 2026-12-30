@@ -22,6 +22,7 @@ test('로그인할 때 넣은 학교 정보와 관심사를 에이전트가 쓴�
   await firstLogin(page);
   await page.getByLabel('학생 상태').selectOption({ label: '재학생' });
   await page.getByLabel('학년').selectOption({ label: '3학년' });
+  await page.getByLabel('학번').selectOption({ label: '09학번' });
   await page.getByLabel('학번').selectOption('2023');
   await page.getByLabel('학과').fill('컴퓨터공학과');
   await page.getByText('장학금', { exact: true }).click();
