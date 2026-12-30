@@ -25,6 +25,9 @@ final class AnswerChecker {
 
 	private static final Pattern URL = Pattern.compile("(?:https?://|www\\.)[\\w./?=&%~#-]+");
 
+	// AI 가 한국어 답에 중국어를 섞을 때가 있다
+	private static final Pattern HAN = Pattern.compile("\\p{IsHan}+");
+
 	// 자료에 없어도 되는 숫자: 줄 앞의 번호와 "2가지" 같은 개수
 	private static final Pattern COUNT = Pattern.compile("(?m)^\\s*\\d+[.)]\\s|\\d+\\s*(?:가지|개|번째)");
 
@@ -39,6 +42,7 @@ final class AnswerChecker {
 		written = AFTERNOON.matcher(written)
 			.replaceAll(time -> numbers.contains(String.valueOf(Integer.parseInt(time.group(1)) % 12 + 12)) ? "" : time.group());
 		return readDates(sources).containsAll(readDates(written)) && numbers.containsAll(readNumbers(written))
+				&& HAN.matcher(written).results().map(MatchResult::group).allMatch((sources + question)::contains)
 				&& URL.matcher(written).results().map(MatchResult::group).allMatch(sources::contains);
 	}
 

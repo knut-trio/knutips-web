@@ -47,4 +47,10 @@ class AnswerCheckerTest {
 		assertThat(AnswerChecker.isSupported("오후 6시까지 열어요.", "저녁 6시까지", "언제까지 열어?")).isTrue();
 	}
 
+	@Test
+	void 자료에_없는_한자가_섞인_답은_버린다() {
+		assertThat(AnswerChecker.isSupported("재학생인您是는 방문 신청해요.", "재학생은 방문 신청", "휴학")).isFalse();
+		assertThat(AnswerChecker.isSupported("인문社 휴게실이에요.", "인문社 휴게실", "어디야?")).isTrue();
+	}
+
 }
