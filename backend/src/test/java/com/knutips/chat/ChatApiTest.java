@@ -280,6 +280,14 @@ class ChatApiTest {
 	}
 
 	@Test
+	void 답의_말끝을_해요로_맞춘다() throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생");
+		reply = """
+				{"answer": "고래 장학금을 신청할 수 있습니다.", "sources": [%d]}""";
+		ask("고래").andExpect(jsonPath("$.answer").value("고래 장학금을 신청할 수 있어요."));
+	}
+
+	@Test
 	void 오늘_올라온_공지는_AI에_묻지_않고_날짜로_고른다() throws Exception {
 		save(1, NoticeBoard.SCHOLARSHIP, "고래 장학금", TODAY);
 		save(2, NoticeBoard.DORMITORY, "생활관 안내", TODAY);
