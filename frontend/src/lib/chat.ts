@@ -141,6 +141,20 @@ export async function readPicks(student: Student | null): Promise<Source[]> {
   return response.json();
 }
 
+// 누티를 열어서 이미 본 추천 공지. 새로 생긴 것만 세어 목록에 숫자로 알려 준다
+const seenKey = () => `knutips.seenPicks.${owner()}`;
+
+export function readSeenPicks(): string[] {
+  try {
+    const ids = JSON.parse(localStorage.getItem(seenKey()) ?? '[]');
+    return Array.isArray(ids) ? ids : [];
+  } catch {
+    return [];
+  }
+}
+
+export const writeSeenPicks = (ids: string[]) => localStorage.setItem(seenKey(), JSON.stringify(ids));
+
 // 서버가 한 줄에 하나씩 보내는 과정을 읽다가 답이 나오면 돌려준다
 async function readAnswer(response: Response, onStep: (step: Step) => void): Promise<{ answer: Answer; left: number }> {
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();

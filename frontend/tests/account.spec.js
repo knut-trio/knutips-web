@@ -13,7 +13,7 @@ const openAgent = async (page) => {
   await page.goto('/chat.html');
   const open = page.getByRole('button', { name: '대화 목록 열기' });
   if (await open.isVisible()) await open.click();
-  await page.getByRole('button', { name: /누티 에이전트/ }).click();
+  await page.getByRole('button', { name: /^누티/ }).click();
 };
 
 test('로그인할 때 넣은 학교 정보와 관심사를 에이전트가 쓴다', async ({ page }) => {
