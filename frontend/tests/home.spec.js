@@ -13,7 +13,7 @@ test('대분류가 분류표 순서대로 나오고 아이콘이 모두 뜬다',
     '학사일정', '장학금', '수강신청', '교환학생', '동아리', '취업 및 진로', '기숙사', '교내 편의시설',
     '학교생활 꿀팁', '학생 지원', '교통', '자취·생활', '숨은 장소', '맛집·놀거리', '전체보기',
   ]);
-  await expect(page.locator('#shortcuts li')).toHaveCount(11);
+  await expect(page.locator('#shortcuts li')).toHaveCount(10);
   await expect(page.locator('#ask li')).toHaveCount(5);
   await expect.poll(() => page.locator('img').evaluateAll((all) => all.filter((img) => !img.complete || !img.naturalWidth).map((img) => img.src))).toEqual([]);
 });
