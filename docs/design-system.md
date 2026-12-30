@@ -130,6 +130,13 @@ export function Search() {
 [장면], matte soft clay 3D render, rounded chunky shapes, warm soft daylight, gentle shadows, shallow depth of field, complete little scene filling the frame, main subject centered, muted palette of cream, sage green, dusty blue, maroon, mustard and coral, no text, no logos, no people
 ```
 
+## 영어와 중국어
+
+- 한국어가 기본이에요. 버튼, 안내, 접근성 문구는 `src/locales/messages.ts`에 영어와 중국어 간체를 나란히 적고 `t('저장')`처럼 불러요. 숫자나 이름이 들어가면 문장 전체를 번역하고 `t('{}개 선택', count)`처럼 값을 넘겨요.
+- `public/data`에서 한국어를 추가하거나 바꾸면 원문 그대로를 키로 `src/locales/en.json`, `zh.json`에 번역을 넣어요. 화면은 계속 `load()`로 읽어요. 분류, 관심사, 찜은 표시 이름 대신 ID로 구분해요.
+- 홈의 `notices.json`을 갱신한 뒤 `frontend/`에서 `node scripts/translate-notices.mjs`를 실행하면 새 제목만 로컬 Ollama의 `qwen3:4b`로 초벌 번역해요. 날짜, 금액, 기관명을 검토한 뒤 두 번역 파일을 함께 올려요. 실시간 챗봇 답변과 학교 원문은 이 작업에 포함되지 않아요.
+- `npm test -- i18n`으로 번역 누락, 언어 전환, 찜과 관심사 유지를 확인해요.
+
 ## 올리기 전 확인
 
 - [ ] 휴대폰(390px)과 PC(1440px)에서 넘치거나 겹치지 않아요
