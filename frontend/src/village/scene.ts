@@ -269,8 +269,9 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
 
   // ── 카메라 ── goal 이 있어야 할 자리, eye 가 지금 자리. 다가갈 때는 eye 가 부드럽게 따라간다
   const camera = new PerspectiveCamera(22, 1, 1, 100);
-  let close: Spot | null = null;
+  let close: Spot | 'nuti' | null = null;
   let gliding = false;
+  let glideSpeed = 9; // 문을 드나들 때는 누티에게 천천히 다가간다
   const goal = { target: new Vector3(), distance: 20 };
   const eye = { target: new Vector3(), distance: 20 };
 
@@ -284,11 +285,13 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
     const { from, edges } = VIEWS[place];
-    const near = close && CLOSE[close];
+    const { x, z } = hero.group.position;
+    const portrait = close === 'nuti' && ([[x - 0.75, -0.08, z], [x + 0.75, -0.08, z], [x, 1.32, z]] as Point[]);
+    const near = portrait || (close && close !== 'nuti' && CLOSE[close]);
     const corners = (near || edges).map((at) => new Vector3(...at));
     // 위쪽의 사과 개수와 안내에 가리지 않을 만큼 비운다
-    const ceiling = near ? 1 - 80 / height : 1 - (height < 320 ? 120 : 236) / height;
-    const floor = near ? -1 : -0.95;
+    const ceiling = portrait ? 0.6 : near ? 1 - 80 / height : 1 - (height < 320 ? 120 : 236) / height;
+    const floor = portrait ? -0.6 : near ? -1 : -0.95;
     goal.target.set((corners[0].x + corners[1].x) / 2, 0, 0);
     goal.distance = 20;
     // 꽉 차는 거리와 가운데를 번갈아 맞춘다. 되풀이할수록 맞는 값에 가까워진다
@@ -300,7 +303,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
       const wide = Math.max(...seen.map(({ x }) => Math.abs(x))) / 0.97;
       const tall = (top - bottom) / (ceiling - floor);
       goal.target.z -= ((top + bottom - ceiling - floor) / 2) * goal.distance * Math.tan((camera.fov * Math.PI) / 360) / from.y;
-      goal.distance *= Math.sqrt(near ? Math.min(wide, tall) : Math.max(wide, tall));
+      goal.distance *= Math.sqrt(near && !portrait ? Math.min(wide, tall) : Math.max(wide, tall));
     }
     look(goal);
     onLabels(Object.fromEntries(Object.entries(LABELS).map(([spot, at]) => {
@@ -319,7 +322,8 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
 
   function glide(seconds: number) {
     if (!gliding) return;
-    const step = 1 - Math.exp(-seconds * 9);
+    if (!close) glideSpeed = Math.min(9, glideSpeed + seconds * 8);
+    const step = 1 - Math.exp(-seconds * glideSpeed);
     eye.target.lerp(goal.target, step);
     eye.distance += (goal.distance - eye.distance) * step;
     if (eye.target.distanceTo(goal.target) + Math.abs(goal.distance - eye.distance) < 0.02) settle();
@@ -475,6 +479,26 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
       stir();
       close = spot;
       gliding = !calm && !light;
+      glideSpeed = 9;
+      aim();
+    },
+
+    // 문을 드나들 때 누티를 크게 잡는다. now 면 다가가지 않고 바로 잡는다
+    focusNuti(now = false) {
+      stir();
+      close = 'nuti';
+      gliding = !now;
+      glideSpeed = 5;
+      flakes.visible = false; // 카메라 바로 앞을 지나가면 얼굴을 가린다
+      aim();
+    },
+    // 크게 잡은 누티에서 천천히 물러나 전체를 보여 준다
+    pullBack() {
+      stir();
+      close = null;
+      gliding = true;
+      glideSpeed = 0.2; // 누티가 먼저 보이게 천천히 물러나기 시작한다
+      flakes.visible = !light;
       aim();
     },
 
