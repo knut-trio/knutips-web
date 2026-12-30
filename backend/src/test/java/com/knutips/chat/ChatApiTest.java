@@ -415,6 +415,18 @@ class ChatApiTest {
 		assertThat(asked.getLast()).contains("요일", "학생의 말: 안녕 기린");
 	}
 
+	@Test
+	void 일상_대화에서도_학생_정보와_관심사를_안다() throws Exception {
+		reply = "{\"kind\": \"TALK\", \"answer\": \"컴퓨터공학과 3학년, 23학번이고 장학금에 관심이 많아요.\"}";
+		mockMvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON).content("""
+				{"question": "안녕 내가 누구야?", "status": "ENROLLED", "grade": 3, "department": "컴퓨터공학과",
+				"entryYear": 2023, "interests": ["scholar", "dorm", "모르는 관심사"]}"""))
+			.andExpect(jsonPath("$.status").value("TALK"))
+			.andExpect(jsonPath("$.answer").value("컴퓨터공학과 3학년, 23학번이고 장학금에 관심이 많아요."));
+		assertThat(asked.getLast()).contains("학생 정보: 재학생, 3학년, 컴퓨터공학과, 2023학번(23학번)\n관심사: 장학금, 기숙사\n학생의 말: 안녕 내가 누구야?")
+			.doesNotContain("모르는 관심사");
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = { "{\"kind\": \"SCHOOL\", \"answer\": \"총장님은 누티예요.\"}",
 			"{\"kind\": \"TALK\", \"answer\": \"등록금은 200만 원이에요.\"}", "{\"needs" })
