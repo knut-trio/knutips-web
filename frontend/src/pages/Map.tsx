@@ -1,7 +1,7 @@
 // 지도 화면: /map.html?b=건물&f=층&g=시설 종류, 길찾기는 ?way=고르는 칸&from=출발(내 위치는 me)&to=도착&r=다른 길의 차례. 건물 모양은 campus.json, 층과 시설은 buildings.json 에서 읽는다.
 import { t } from '../lib/i18n';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useLoaderData, useSearchParams } from 'react-router';
+import { Link, useLoaderData, useSearchParams } from 'react-router';
 import { Outside } from '../components/Outside';
 import { PageBar } from '../components/PageBar';
 import { LineIcon } from '../components/icons';
@@ -177,8 +177,11 @@ export function MapPage() {
       <PageBar back="/" current="지도" />
       <main className="campus">
         <div className="campus-head">
-          <h1>{t('캠퍼스 지도')}</h1>
-          <p>{t('건물을 누르면 가까이 가서 층별 정보를 보여 줘요.')}</p>
+          <div>
+            <h1>{t('캠퍼스 지도')}</h1>
+            <p>{t('건물을 누르면 가까이 가서 층별 정보를 보여 줘요.')}</p>
+          </div>
+          <Link className="button" to="/bus.html"><LineIcon name="bus-front" />{t('버스')}</Link>
         </div>
         <section className="panel map-card" aria-label={t('지도')} ref={mapCard}>
           <CampusMap campus={campus} buildings={drawn} selected={selected?.id ?? null} highlighted={highlighted} trip={trip} chosen={chosen} location={location} hint={hint || null} onSelect={(id) => select(id, 'map')} onRoute={pickRoute} onReset={() => change({ b: null, f: null })}>

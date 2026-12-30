@@ -1,0 +1,103 @@
+import { test, expect } from './fixtures.js';
+import bus from '../public/data/bus.json' with { type: 'json' };
+import { dayOf, nextBuses } from '../src/lib/bus.ts';
+
+const lines = (page) => page.locator('.bus-line');
+const line = (page, name) => lines(page).filter({ has: page.getByRole('heading', { name }) });
+// 한국 시각을 정해 두고 화면을 연다
+async function openAt(page, time, path = '/bus.html') {
+  await page.clock.install({ time: new Date(`${time}:00+09:00`) });
+  await page.goto(path);
+}
+
+test('시간표의 시각과 방학, 공휴일이 알맞게 적혀 있다', () => {
+  for (const { name, termOnly, weekday, weekend } of [...bus.out, ...bus.in]) {
+    for (const times of [weekday, weekend]) {
+      expect(times, name).toEqual([...new Set(times)].sort());
+      for (const time of times) expect(time, name).toMatch(name === '100번대' ? /^([01]\d|2[0-3]):[0-5]\d 1\d\d$/ : /^([01]\d|2[0-3]):[0-5]\d$/);
+    }
+    expect(weekday.length, name).toBeGreaterThan(0);
+    expect(weekend.length > 0, name).toBe(!termOnly);
+  }
+  for (const { from, to } of bus.breaks) expect(from < to).toBe(true);
+  for (const date of bus.holidays) expect([0, 6], date).not.toContain(new Date(date).getUTCDay());
+});
+
+test('평일, 주말, 공휴일, 방학을 가려 다음 버스 2대를 고른다', () => {
+  const [school, , city] = bus.out;
+  const times = (item, now) => nextBuses(bus, item, now).map(({ time }) => time);
+  expect(nextBuses(bus, school, '2027-03-02T08:42')).toEqual([{ time: '08:42', number: '', left: 0 }, { time: '09:05', number: '', left: 23 }]);
+  expect(times(school, '2027-03-02T20:32')).toEqual(['20:32']);
+  expect(times(school, '2027-03-02T20:33')).toEqual([]);
+  expect(times(school, '2027-02-26T08:00')).toEqual([]); // 방학의 마지막 평일
+  expect(times(school, '2027-03-01T08:00')).toEqual([]); // 삼일절
+  expect(times(school, '2027-03-06T08:00')).toEqual([]); // 토요일
+  expect(dayOf(bus, '2027-03-01')).toEqual({ kind: 'weekend', rest: undefined });
+  expect(dayOf(bus, '2027-02-28').rest).toBeTruthy();
+  expect(times(city, '2026-12-30T16:07')).toHaveLength(2); // 100번대는 방학에도 다닌다
+  expect(nextBuses(bus, city, '2027-03-06T07:00')[0].time).toBe(city.weekend[0].slice(0, 5));
+});
+
+test('지도에서 버스 화면을 열고 뒤로 가면 지도로 돌아온다', async ({ page }) => {
+  await page.goto('/map.html');
+  await page.getByRole('link', { name: '버스', exact: true }).click();
+  await expect(page).toHaveURL(/\/bus\.html$/);
+  await expect(page.getByRole('heading', { name: '버스 시간' })).toBeVisible();
+  await page.getByRole('link', { name: '뒤로' }).click();
+  await expect(page).toHaveURL(/\/map\.html$/);
+});
+
+test('학기 중에는 다음 버스 2대를 보여 주고 시간이 지나면 바뀐다', async ({ page }) => {
+  await openAt(page, '2027-03-02T09:00');
+  const next = line(page, '999번').locator('.bus-next li');
+  await expect(next).toHaveText(['다음 버스09:055분 뒤', '그다음 버스09:2828분 뒤']);
+  await page.clock.runFor(6 * 60 * 1000);
+  await expect(next).toHaveText(['다음 버스09:2822분 뒤', '그다음 버스09:5145분 뒤']);
+  await expect(line(page, '700번').locator('.bus-next li').first()).toHaveText('다음 버스12:55');
+});
+
+test('방학에는 쉬는 버스를 알리고 100번대를 먼저 보여 준다', async ({ page }) => {
+  await openAt(page, '2026-12-30T16:07');
+  await expect(lines(page).getByRole('heading', { level: 2 })).toHaveText(['100번대', '999번', '700번']);
+  await expect(line(page, '100번대').locator('.bus-next li')).toHaveCount(2);
+  await expect(line(page, '999번')).toContainText('방학이라 2027.02.28까지 쉬어요');
+  await expect(line(page, '999번').locator('.bus-next')).toHaveCount(0);
+});
+
+test('주말과 막차 뒤에는 까닭을 알려 준다', async ({ page }) => {
+  await openAt(page, '2027-03-06T23:50');
+  await expect(line(page, '999번').locator('.bus-closed')).toHaveText('주말과 공휴일에는 다니지 않아요');
+  await expect(line(page, '100번대').locator('.bus-closed')).toHaveText('오늘 버스는 모두 지나갔어요');
+});
+
+test('방향을 바꾸고 전체 시간표를 편다', async ({ page }) => {
+  await openAt(page, '2027-03-02T09:00');
+  await page.getByRole('tab', { name: '학교에서 나가기' }).press('ArrowRight');
+  await expect(page.getByRole('tab', { name: '학교로 오기' })).toBeFocused();
+  await expect(page.getByRole('tab', { name: '학교로 오기' })).toHaveAttribute('aria-selected', 'true');
+  const school = line(page, '999번');
+  await expect(school.locator('.bus-stop')).toContainText('터미널(하이마트 건너편)');
+  await school.getByText('전체 시간표').click();
+  await expect(school.locator('.bus-times li')).toHaveText(bus.in[0].weekday);
+  const city = line(page, '100번대');
+  await city.getByText('전체 시간표').click();
+  await expect(city.locator('.bus-times').first().locator('li')).toHaveCount(bus.in[2].weekday.length);
+});
+
+for (const [theme, locale] of [['light', 'ko'], ['dark', 'en'], ['light', 'zh-CN']]) {
+  test(`${locale} 버스 화면과 지도가 옆으로 넘치지 않는다`, async ({ page, isMobile }) => {
+    await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+    await page.addInitScript(([mode, language]) => {
+      localStorage.setItem('theme', mode);
+      localStorage.setItem('knutips.locale', language);
+    }, [theme, locale]);
+    await openAt(page, '2027-03-02T09:00');
+    if (locale !== 'ko') await expect(page.locator('main')).not.toContainText(/[가-힣]/);
+    for (const summary of await page.locator('summary').all()) await summary.click();
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await page.goto('/map.html');
+    await expect(page.locator('.campus-head .button')).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(0);
+  });
+}
