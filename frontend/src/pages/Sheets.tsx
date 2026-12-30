@@ -95,7 +95,7 @@ export function Desk({ topics, onLogin, onClose }: { topics: Interest[]; onLogin
         <>
           <section aria-labelledby="student-title">
             <h3 id="student-title">{t('내 학교 정보')}</h3>
-            <p>{t('누티 에이전트가 이 정보로 답하고 추천해요.')}</p>
+            <p>{t('누티가 이 정보로 답하고 추천해요.')}</p>
             <StudentInfo student={student} onChange={setStudent} />
           </section>
           <Interests topics={topics} />

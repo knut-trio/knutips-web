@@ -17,8 +17,8 @@
   .chat-drawer > .icon-button { margin-left: auto; }
   .chat-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .chat-list section { margin-top: var(--space-5); }
-  .chat-new { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding: 0 var(--space-3); border-radius: 10px; font-weight: 600; text-align: left; }
-  .chat-new .line-icon { width: 20px; height: 20px; }
+  .chat-new, .chat-agent { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding: 0 var(--space-3); border-radius: 10px; font-weight: 600; text-align: left; }
+  .chat-new .line-icon, .chat-agent .line-icon { width: 20px; height: 20px; }
   .chat-list h2 { margin-bottom: var(--space-1); padding: 0 var(--space-3); font-size: var(--text-xs); font-weight: 600; color: var(--color-text-sub); }
   .chat-list li { display: flex; align-items: center; border-radius: 10px; }
   .chat-list li:has([aria-current]), .chat-agent[aria-current] { background: var(--color-line); }
@@ -26,13 +26,15 @@
   .chat-name[aria-current] { font-weight: 600; }
   .chat-list li .icon-button { flex: none; color: var(--color-text-sub); }
   .chat-list li .mask-icon { width: 16px; height: 16px; }
-  .chat-agent { display: flex; align-items: center; gap: var(--space-3); min-height: 52px; padding: var(--space-1) var(--space-3); border-radius: 10px; font-weight: 600; text-align: left; }
-  .chat-agent small { display: block; font-size: var(--text-xs); font-weight: 500; color: var(--color-text-sub); }
+  /* 오른쪽 숫자: 누티가 새로 챙긴 공지 */
+  .chat-news { display: grid; place-items: center; min-width: 22px; height: 22px; margin-left: auto; padding: 0 6px; border-radius: var(--radius-full); background: var(--color-brand); color: var(--color-on-brand); font-size: var(--text-xs); font-weight: 700; font-variant-numeric: tabular-nums; }
+  /* 대화의 상태: 답을 쓰는 중, 새 답, 답하지 못함 */
+  .chat-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--mustard); }
+  .chat-dot.answered { background: var(--sky); }
+  .chat-dot.failed { background: var(--coral); }
+  .chat-agent .chat-dot { margin: 0 6px 0 auto; }
+  .chat-dot + .chat-news { margin-left: 0; }
   .chat-note { margin-top: var(--space-5); padding: var(--space-4) var(--space-3) 0; border-top: 1px solid var(--color-line); font-size: var(--text-xs); line-height: 1.5; color: var(--color-text-sub); word-break: keep-all; }
-
-  /* 누티 얼굴: 전신 그림에서 얼굴만 크게 보여 준다 */
-  .nuti-face { flex: none; width: 28px; height: 28px; margin-left: -4px; overflow: hidden; border-radius: 50%; background: var(--color-icon-bg); }
-  .nuti-face img { width: 170%; max-width: none; height: auto; margin: -6% 0 0 -35%; }
 
   /* 새 대화의 첫 화면 */
   .hello { display: grid; justify-items: center; gap: var(--space-1); padding-top: 9dvh; text-align: center; }
@@ -109,6 +111,7 @@
 
   @media (prefers-reduced-motion: no-preference) {
     .progress [aria-current] .line-icon { animation: chat-turning 1s linear infinite; }
+    .chat-dot.working { animation: chat-blinking 1.4s ease-in-out infinite; }
   }
   @media (hover: hover) {
     .examples button:hover { background: var(--color-icon-bg); color: var(--color-text); }
@@ -117,6 +120,10 @@
     .chat-new:hover, .chat-agent:hover { background: var(--color-line); }
     /* 지우기는 가리킨 대화에만 보인다. 키보드로 옮겨 가도 보인다 */
     .chat-list li:not(:hover, :focus-within) .icon-button { opacity: 0; }
+    /* 상태 점은 지우기 단추 자리에 있다가, 단추가 나오면 비켜 준다 */
+    .chat-list li { position: relative; }
+    .chat-list li .chat-dot { position: absolute; right: 18px; pointer-events: none; }
+    .chat-list li:is(:hover, :focus-within) .chat-dot { display: none; }
     .chat-list li:hover { background: var(--color-line); }
   }
   @media (min-width: 900px) {
@@ -137,3 +144,4 @@
   }
 }
 @keyframes chat-turning { to { rotate: 360deg; } }
+@keyframes chat-blinking { 50% { opacity: .35; } }
