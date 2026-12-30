@@ -190,6 +190,36 @@ class ChatApiTest {
 	}
 
 	@Test
+	void 주제_없이_추천해_달라고_하면_공지와_꿀팁을_골라_준다() throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생\n신청기간: 2099. 1. 4. ~ 1. 18.");
+		tipRepository.save(tip("test-food", "food", "고래 빵집"));
+		reply = """
+				{"kind": "RECOMMEND", "topic": "", "answer": ""}""";
+
+		ask("내가 도움될만한 것 찾아줘").andExpect(jsonPath("$.status").value("ANSWERED"))
+			.andExpect(jsonPath("$.answer").value(startsWith("지금 챙기면 좋은")))
+			.andExpect(jsonPath("$.sources[*].id", contains("1", "test-food")));
+
+		noticeRepository.deleteAll();
+		tipRepository.deleteAll();
+		ask("내가 도움될만한 것 찾아줘").andExpect(jsonPath("$.status").value("NOT_FOUND"));
+	}
+
+	@Test
+	void 자료에_없으면_무엇이_없는지_말하고_확인할_곳을_알려_준다() throws Exception {
+		reply = """
+				{"kind": "SCHOOL", "topic": "기린 동상", "answer": ""}""";
+		ask("기린 동상은 어디야?").andExpect(jsonPath("$.status").value("NOT_FOUND"))
+			.andExpect(jsonPath("$.answer").value(startsWith("‘기린 동상’에 대한 내용은 아직 모아 둔 자료에 없어요.")));
+		reply = """
+				{"kind": "LIVE", "topic": "오늘 날씨", "answer": ""}""";
+		ask("오늘 날씨 어때?").andExpect(jsonPath("$.answer").value(startsWith("저는 실시간 정보를 볼 수 없어서")));
+		reply = """
+				{"kind": "SCHOOL", "topic": "동상은 정문에 있음", "answer": ""}""";
+		ask("기린 동상은 어디야?").andExpect(jsonPath("$.answer").value(startsWith("모아 둔 꿀팁과 공지에서 찾지 못했어요.")));
+	}
+
+	@Test
 	void 이어서_물으면_앞선_질문으로_자료를_찾는다() throws Exception {
 		save(1, "고래 장학금", "신청대상: 재학생\n신청기간: 2099. 1. 4. ~ 1. 18.");
 		reply = """
@@ -284,7 +314,7 @@ class ChatApiTest {
 	void 자료에_답이_없으면_찾지_못했다고_한다() throws Exception {
 		save(1, "고래 장학금", "내용");
 		reply = """
-				{"needsSource": true, "answer": "관련 내용이 없어요.", "sources": []}""";
+				{"kind": "SCHOOL", "answer": "관련 내용이 없어요.", "sources": []}""";
 
 		ask("고래").andExpect(jsonPath("$.status").value("NOT_FOUND")).andExpect(jsonPath("$.sources", hasSize(0)));
 	}
@@ -365,7 +395,7 @@ class ChatApiTest {
 
 	@Test
 	void 자료가_없어도_인사와_날짜_질문에는_답한다() throws Exception {
-		reply = "{\"needsSource\": false, \"answer\": \"안녕하세요, 저는 누티예요. 오늘은 " + TODAY.getMonthValue() + "월 "
+		reply = "{\"kind\": \"TALK\", \"answer\": \"안녕하세요, 저는 누티예요. 오늘은 " + TODAY.getMonthValue() + "월 "
 				+ TODAY.getDayOfMonth() + "일이에요.\"}";
 
 		ask("안녕 기린").andExpect(jsonPath("$.status").value("TALK"))
@@ -375,8 +405,8 @@ class ChatApiTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{\"needsSource\": true, \"answer\": \"총장님은 누티예요.\"}",
-			"{\"needsSource\": false, \"answer\": \"등록금은 200만 원이에요.\"}", "{\"needs" })
+	@ValueSource(strings = { "{\"kind\": \"SCHOOL\", \"answer\": \"총장님은 누티예요.\"}",
+			"{\"kind\": \"TALK\", \"answer\": \"등록금은 200만 원이에요.\"}", "{\"needs" })
 	void 자료가_없는데_학교_정보를_묻거나_지어낸_숫자가_있으면_찾지_못했다고_한다(String made) throws Exception {
 		reply = made;
 		ask("기린").andExpect(jsonPath("$.status").value("NOT_FOUND"));
@@ -387,7 +417,7 @@ class ChatApiTest {
 		save(1, "고래 장학금", "자세한 내용은 첨부 참고");
 		save(2, NoticeBoard.GENERAL, "고래 특강", TODAY);
 		reply = """
-				{"needsSource": true, "answer": "", "sources": []}""";
+				{"kind": "SCHOOL", "answer": "", "sources": []}""";
 		ask("고래 장학금 언제야?").andExpect(jsonPath("$.status").value("LINKS_ONLY"))
 			.andExpect(jsonPath("$.sources[*].id", contains("1")));
 	}

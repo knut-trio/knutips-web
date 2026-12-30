@@ -52,9 +52,9 @@ class RecentNotices {
 	// 공지 목록을 묻는 질문이 아니면 비어 있다. 예: "휴학 공지 알려줘"는 휴학을 찾아야 한다
 	Optional<ChatAnswer> answer(String question, Student student, List<String> interests, LocalDate today) {
 		if (TO_DO.matcher(question).matches()) {
-			List<Notice> picks = noticePicker.pick(student, interests, today);
+			List<SearchResult> picks = pick(student, interests, today);
 			return picks.isEmpty() ? Optional.empty()
-					: Optional.of(ChatAnswer.notices("마감이 가까운 공지부터 골랐어요.", toResults(picks.stream())));
+					: Optional.of(ChatAnswer.notices("마감이 가까운 공지부터 골랐어요.", picks));
 		}
 		if (!question.contains("공지")) {
 			return Optional.empty();
@@ -91,6 +91,10 @@ class RecentNotices {
 		}
 		Predicate<NoticeBoard> visible = named ? asked : board -> board.isFor(student.department());
 		return Optional.of(list(question, visible, today));
+	}
+
+	List<SearchResult> pick(Student student, List<String> interests, LocalDate today) {
+		return toResults(noticePicker.pick(student, interests, today).stream());
 	}
 
 	private ChatAnswer list(String question, Predicate<NoticeBoard> visible, LocalDate today) {
