@@ -9,7 +9,7 @@ import type { Answer, Blocked, Step, Student, Turn } from '../lib/chat';
 import { asset } from '../lib/links';
 import { usePage } from '../lib/page';
 import { toast } from '../lib/toast';
-import { ChatList, EXAMPLES, questionText } from './ChatList';
+import { AGENT_ASKS, ChatList, EXAMPLES, questionText } from './ChatList';
 import { Picks } from './Picks';
 import { SourceLink } from './SourceLink';
 
@@ -67,15 +67,15 @@ function StudentForm({ student, onDone }: { student: Student | null; onDone: (st
         </label>
       </div>
       <div className="student-actions">
-        <button type="button" className="button" onClick={() => onDone(student ?? {})}>{student ? t('취소') : t('건너뛰기')}</button>
-        <button type="submit" className="button">{language === 'ko' ? '저장' : t('정보 저장')}</button>
+        <button type="button" className="button" onClick={() => onDone(student ?? {})}>{t('취소')}</button>
+        <button type="submit" className="button primary">{language === 'ko' ? '저장' : t('정보 저장')}</button>
       </div>
     </form>
   );
 }
 
 function StudentInfo({ student, onChange }: { student: Student | null; onChange: (student: Student) => void }) {
-  const [editing, setEditing] = useState(student === null);
+  const [editing, setEditing] = useState(false);
 
   function done(next: Student) {
     writeStudent(next);
@@ -86,10 +86,11 @@ function StudentInfo({ student, onChange }: { student: Student | null; onChange:
   if (editing) return <StudentForm student={student} onDone={done} />;
   const text = student && describe(student);
   return (
-    <p className="student-summary">
-      <span>{text || t('모든 학생의 공지에서 찾아요')}</span>
-      <button type="button" onClick={() => setEditing(true)}>{text ? t('바꾸기') : t('내 정보 넣기')}</button>
-    </p>
+    <button type="button" className="student-summary" onClick={() => setEditing(true)}>
+      <Svg><circle cx="12" cy="8" r="4" /><path d="M4.5 20c1-4 4-6 7.5-6s6.5 2 7.5 6" /></Svg>
+      {text || t('내 정보 넣기')}
+      {text && <small>{t('바꾸기')}</small>}
+    </button>
   );
 }
 
@@ -175,8 +176,14 @@ function TurnView({ turn: { id, question, answer }, step, waiting }: { turn: Tur
 
 // 에이전트는 묻기 전에 먼저 오늘 챙길 것을 알려 준다
 const Briefing = ({ student, onStudent }: { student: Student | null; onStudent: (student: Student) => void }) => (
-  <div className="reply">
-    <p className="bubble">{t('안녕하세요, 누티예요. 내 정보에 맞춰 오늘 챙길 것을 골랐어요. 궁금한 건 이어서 물어보세요.')}</p>
+  <div className="briefing">
+    <header>
+      <img src={asset('nuti-wave.webp')} alt="" width={360} height={360} />
+      <div>
+        <p>{new Date().toLocaleDateString(language, { month: 'long', day: 'numeric', weekday: 'long' })}</p>
+        <h2>{t('오늘 챙길 것을 알려 드려요')}</h2>
+      </div>
+    </header>
     <StudentInfo student={student} onChange={onStudent} />
     <Picks student={student} />
   </div>
@@ -253,6 +260,11 @@ export function Chat() {
           <div className="log" role="log" ref={log}>
             {turns.map((turn) => <TurnView key={turn.id} turn={turn} step={pending?.turn === turn.id ? pending.step : undefined} waiting={waiting} />)}
           </div>
+          {agent && turns.length === 0 && (
+            <ul className="asks" aria-label={t('예시 질문')}>
+              {AGENT_ASKS.map((example) => <li key={example}><button type="button" disabled={waiting} onClick={() => ask(example)}>{t(example)}</button></li>)}
+            </ul>
+          )}
           <form className="composer" onSubmit={send}>
             <div className="composer-box">
               <textarea aria-label={t('질문')} placeholder={t('궁금한 것을 물어보세요')} rows={1} autoComplete="off" enterKeyHint="send"
