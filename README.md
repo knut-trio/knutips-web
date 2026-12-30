@@ -63,7 +63,7 @@ curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"
 
 `question`만 꼭 있으면 돼요. 학생 정보를 넣으면 대상이 아닌 공지를 빼요. `status`는 `ENROLLED`(재학), `ON_LEAVE`(휴학), `RETURNING`(복학), `NEW`(신입·편입), `GRADUATING`(졸업예정) 중 하나예요. 마감이 지난 공지는 늘 빼요. 질문과 학생 정보는 저장하지 않아요. 서버를 켠 뒤 첫 질문은 자료를 읽느라 10초쯤 걸려요.
 
-답하기(`/api/chat`)의 `status`는 셋 중 하나예요. 답의 날짜·숫자가 자료에 있는지 서버가 보고, 질문에 맞는 답인지 AI가 한 번 더 읽어요.
+답하기(`/api/chat`)의 `status`는 다섯 중 하나예요. 답의 날짜·숫자가 자료에 있는지 서버가 보고, 질문에 맞는 답인지 AI가 한 번 더 읽어요.
 
 | `status` | 뜻 |
 |---|---|
