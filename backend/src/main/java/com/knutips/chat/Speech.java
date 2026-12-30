@@ -8,7 +8,14 @@ final class Speech {
 	// "보입니다"처럼 "이다"가 아닌 말은 바꾸면 틀린다. 헷갈리는 글자 뒤에서는 그대로 둔다
 	private static final Pattern IS = Pattern.compile("(?<=[가-힣])(?<![보모쓰붙높줄직울])입니다");
 
+	// 문장이 이 글자로 끝나면 반말이다
+	private static final Pattern CASUAL = Pattern.compile("[야어아해지게네래줘때걸](?:[.!?~…]|\\s*$)");
+
 	private Speech() {
+	}
+
+	static boolean isCasual(String answer) {
+		return CASUAL.matcher(answer).find();
 	}
 
 	static String soften(String answer) {
