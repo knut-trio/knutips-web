@@ -48,4 +48,11 @@ class OntologyTest {
 		assertThat(ontology.read("고래 알려줘").closeness(ontology.readNotice("장학금", NoticeBoard.SCHOLARSHIP))).isZero();
 	}
 
+	@ParameterizedTest
+	@CsvSource({ "혼밥하기 좋은 데 있어?,학생식당,facility", "밥 먹을 데 추천,통학생도 되는 기숙사식당,facility", "심심한데 뭐 하지?,한스타워 볼링장,food",
+			"놀 데 없어?,코인노래방 비교,food", "영화 보고 싶어,리클라이너 영화관 고르기,food", "밤에 배고픈데 뭐 열어?,24시간 여는 도서관 CU,facility" })
+	void 생활에서_쓰는_말로_물어도_꿀팁의_주제를_안다(String question, String title, String category) {
+		assertThat(ontology.read(question).closeness(ontology.readTip(title, category))).isEqualTo(1);
+	}
+
 }

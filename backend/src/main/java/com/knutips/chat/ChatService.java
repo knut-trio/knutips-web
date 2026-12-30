@@ -43,6 +43,7 @@ public class ChatService {
 			- 자료에 적힌 내용만 쓴다. 질문과 상관없는 자료는 쓰지 않는다.
 			- 말풀이가 있으면 질문의 그 말을 풀이한 뜻으로 읽는다.
 			- 학생 정보가 있으면 자료에서 그 학생에게 맞는 내용을 고를 때 쓴다. 학생 정보를 answer 에 옮겨 쓰지 않는다.
+			- 배고픔, 심심함처럼 기분이나 하고 싶은 일을 말하면 자료에서 도움이 될 것을 골라 추천한다.
 			- 앞선 질문이 있으면 "그거" 같은 말이 무엇을 가리키는지 알 때만 본다. 답은 질문에만 한다.
 			- 신청 기간이 여러 번이면 빼지 않고 모두 말한다. 마감됐는지는 오늘 날짜와 "신청 마감일" 줄을 보고 말한다.
 			- 날짜, 시간, 금액, 전화번호는 자료의 숫자를 그대로 옮긴다. 계산하지 않는다.
@@ -88,16 +89,19 @@ public class ChatService {
 
 	private final RecentNotices recentNotices;
 
+	private final TipList tipList;
+
 	private final Ontology ontology;
 
 	private final OllamaClient ollamaClient;
 
 	private final JsonMapper jsonMapper;
 
-	public ChatService(SearchService searchService, RecentNotices recentNotices, Ontology ontology,
-			OllamaClient ollamaClient, JsonMapper jsonMapper) {
+	public ChatService(SearchService searchService, RecentNotices recentNotices, TipList tipList,
+			Ontology ontology, OllamaClient ollamaClient, JsonMapper jsonMapper) {
 		this.searchService = searchService;
 		this.recentNotices = recentNotices;
+		this.tipList = tipList;
 		this.ontology = ontology;
 		this.ollamaClient = ollamaClient;
 		this.jsonMapper = jsonMapper;
@@ -112,9 +116,10 @@ public class ChatService {
 		boolean followsUp = previous != null && !previous.isBlank() && FOLLOW_UP.matcher(question.strip()).matches()
 				&& !ontology.read(question).hasTopic();
 		String asked = followsUp ? previous + " " + question : question;
-		Optional<ChatAnswer> notices = recentNotices.answer(question, student, interests, today);
-		if (notices.isPresent()) {
-			return notices.get();
+		Optional<ChatAnswer> list = recentNotices.answer(question, student, interests, today)
+			.or(() -> tipList.answer(question, interests, today));
+		if (list.isPresent()) {
+			return list.get();
 		}
 		List<Found> found = searchService.search(asked, student, today);
 		onStep.accept(Step.WRITE);
