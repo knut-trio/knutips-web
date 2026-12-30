@@ -42,6 +42,7 @@ docker compose up -d --build
 | http://localhost:8081/api/tips/facility-01 | 꿀팁 하나의 상세 내용. 없으면 404예요 |
 | http://localhost:8081/api/notices | 모아 둔 학교 공지 중 최근 100개. `?board=ACADEMIC`(학사), `SCHOLARSHIP`(장학), `GENERAL`(일반), `DORMITORY`(충주생활관), `DEPT_352`(컴퓨터공학과) 같은 `NoticeBoard.java`의 이름으로 골라요. `labels`에 마감일과 대상(학생 상태, 학년, 학과)이 있어요 |
 | http://localhost:8081/api/notices/departments | 학생이 고를 수 있는 학과 이름. 공지 게시판이 없는 학과도 있어요 |
+| http://localhost:8081/api/bus/arrivals | 학교와 터미널 정류장으로 오고 있는 버스. 남은 시간(`seconds`)과 정류장 수(`stops`)를 줘요. 인증키(`TAGO_KEY`)가 없거나 읽지 못하면 503이고, 화면에는 시간표만 나와요 |
 | http://localhost:8081/api/search | 질문과 뜻이 가까운 꿀팁과 공지를 5개까지 찾아요. 주소창에서는 안 되고 아래처럼 보내요 |
 | http://localhost:8081/api/picks | 묻지 않아도 먼저 보여 줄 공지 3개. 마감이 남고 학생에게 해당하는 것만, 마감이 가까운 순서로 줘요. `interests`(고른 관심사)를 보내면 그 주제의 공지가 앞에 와요. 대상을 읽지 못한 공지는 뒤에 와요. 학생 정보만 보내고(없으면 `{}`) AI는 쓰지 않아요 |
 | http://localhost:8081/api/chat | 찾은 자료만 보고 답해요. 보내는 방법은 찾기와 같아요 |
@@ -52,6 +53,8 @@ docker compose up -d --build
 챗봇 화면(http://localhost:5180/chat.html)은 `/api`로 보낸 질문을 8081로 넘겨요. 학교 서버에서도 화면이 `/api`를 백엔드로 넘겨요(`frontend/nginx.conf`). 앱 주소(GitHub Pages)에는 백엔드가 없어서 챗봇이 "준비 중"으로 나와요.
 
 내 컴퓨터에서는 학교 공지를 저절로 모으지 않아서 처음에는 목록이 비어 있어요. 켜면서 한 번 모으려면 `NOTICE_COLLECT_ON_START=true docker compose up -d --build`로 켜요. 게시판마다 첫 쪽만 1초 간격으로 읽고, 처음에는 글이 400개 가까이 되어서 10분쯤 걸려요. 이미 저장한 글은 다시 열지 않아서, 학교가 나중에 고친 내용은 반영되지 않아요.
+
+버스 실시간 도착은 [국토교통부 버스도착정보](https://www.data.go.kr/data/15098530/openapi.do)의 인증키가 필요해요. 무료이고 신청하면 바로 승인돼요. 키를 환경변수 `TAGO_KEY`에 넣고 서버를 켜요. 키는 GitHub에 올리지 않아요. 하루에 10,000번까지 물을 수 있어서 서버가 30초에 한 번만 물어요.
 
 이름표는 본문에 적힌 것만 읽어요. `labels`의 값이 `null`이거나 비어 있으면 "조건 없음"이 아니라 "원문 확인 필요"예요. 첨부파일 안의 내용은 읽지 않아요.
 
@@ -104,6 +107,7 @@ docker compose up -d db
 | `src/main/java/com/knutips/notice/` | 학교 공지 모으기(`NoticeCollector`), 학교 화면 읽기(`SchoolPage`), 본문에서 이름표 읽기(`NoticeLabels`), 조회 주소(`NoticeController`) |
 | `src/main/java/com/knutips/search/` | 대상이 아닌 공지 거르기(`Student`), 뜻이 가까운 자료 찾기(`SearchService`), 먼저 보여 줄 공지 고르기(`PickController`) |
 | `src/main/java/com/knutips/chat/` | 자료로 답하기(`ChatService`), 답의 날짜·숫자 확인(`AnswerChecker`) |
+| `src/main/java/com/knutips/bus/` | 버스 실시간 도착 읽기(`BusClient`)와 잠깐 기억하기(`BusService`) |
 | `src/main/java/com/knutips/ai/` | AI 부르기(`OllamaClient`) |
 | `src/main/resources/db/migration/` | DB 표를 만드는 파일. 이미 합친 파일은 고치지 말고 `V2__`처럼 새로 만들어요 |
 
@@ -141,6 +145,7 @@ docker compose up -d db
 - 배너: `banners.json`에 넣어요. `until` 날짜가 지나면 사라져요.
 - 바로가기: `shortcuts.json`에서 `url`이 `null`이면 "준비 중"으로 나와요.
 - 공지: `notices.json`은 `collectedOn` 날짜에 모은 목록이에요. 저절로 바뀌지 않아요. 학교 서버에서는 백엔드가 모은 학사·장학·일반·채용 공지를 여기에 합쳐 새것부터 5개를 보여 주고, 행사와 기숙사 탭을 더해요(`src/lib/notices.ts`).
+- 버스: `bus.json`에 시간표가 있어요. 방학 날짜가 나오면 `breaks`에, 새해 공휴일은 `holidays`에 넣어요. `stopId`(정류장)와 `routes`(노선)는 실시간 버스를 고를 때 쓰는 충주시 번호예요.
 - 건물과 시설: `buildings.json`에 건물 → 층(`floors`) → 시설(`facilities`) 순서로 들어 있어요. 층을 모르는 시설은 `unknownFloor`에 넣어요. `guide`는 학교 층별 안내에 적힌 이름이에요. 고친 날을 `checked`에 적어요.
 - 지도 모양: `campus.json`은 [OpenStreetMap](https://www.openstreetmap.org/copyright) 자료(ODbL 1.0)로 만든 건물 윤곽, 층수, 길이에요. 손으로 고치지 않아요. 지도에 있는 출처 표시를 지우면 안 돼요.
 
@@ -161,6 +166,7 @@ sudo ./deploy/install.sh
 http://localhost:8080 을 열면 돼요. `deploy/`를 고쳤을 때는 `git pull` 뒤에 `install.sh`를 다시 실행해요.
 
 - DB 비밀번호는 `install.sh`가 만들어서 `/opt/knutips/.env`에 넣어요. 이 파일을 지우면 서버가 DB에 들어가지 못해요. GitHub에 올리지 않아요.
+- 버스 실시간 도착을 켜려면 `/opt/knutips/.env`에 `TAGO_KEY=인증키`를 한 줄 더하고 `install.sh`를 다시 실행해요. 없으면 시간표만 나와요.
 - 학교 공지는 매일 8시와 18시에 저절로 모아요. 학교 전체 게시판 7개(충주생활관 포함)와 학과 게시판 58개에서 1년이 안 된 글만 모아요. 로그인해야 글이 보이는 학과 게시판(철도데이터사이언스전공, 철도인공지능전공)은 모으지 않아요. 시각은 `deploy/compose.yaml`의 `NOTICE_CRON`, 게시판은 `backend/`의 `NoticeBoard.java`에 있어요. 끄려면 `NOTICE_CRON`을 `"-"`로 바꿔요.
 - 학과 공지는 그 학과 학생이나, 학과 이름을 쓰고 물은 사람에게만 보여 줘요.
 - 문제가 생기면 `cd /opt/knutips` 뒤에 `sudo docker compose ps`와 `sudo docker compose logs server`를 봐요.

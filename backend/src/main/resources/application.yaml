@@ -30,6 +30,10 @@ knutips:
     cron: "${NOTICE_CRON:-}"
     # 켜면서 한 번 모을지
     collect-on-start: ${NOTICE_COLLECT_ON_START:false}
+  # 버스 실시간 도착. 인증키는 공공데이터포털(data.go.kr)의 "국토교통부_(TAGO)_버스도착정보"에서 받는다. 없으면 화면에 시간표만 나온다
+  bus:
+    base-url: https://apis.data.go.kr/1613000
+    key: ${TAGO_KEY:}
   # 이 컴퓨터에서 돌리는 AI(Ollama). 자료를 찾고 답을 쓸 때 쓴다
   ai:
     base-url: ${OLLAMA_URL:http://localhost:11434}

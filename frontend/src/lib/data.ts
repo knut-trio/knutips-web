@@ -60,7 +60,8 @@ export type Buildings = { guide: { url: string; checked: string }; buildings: Bu
 
 // out: 학교에서 나가기, in: 학교로 오기. 시각은 stop 에 서는 때다. 모양은 lib/bus.ts 에 적혀 있다.
 // 시 버스정보시스템과 시청 포스터의 시각이 다르면 버스를 놓치지 않게 이른 쪽을 적는다. estimate: 다른 곳에서 출발해 지나가는 버스라 예상 시각이다.
-export type BusLine = { name: string; stop: string; to: string; termOnly?: true; estimate?: true; weekday: string[]; weekend: string[] };
+// stopId, routes: 실시간 버스를 고를 때 쓰는 시의 정류장과 노선 번호. 이름이 같아도 이 정류장에서 반대로 가는 노선은 routes 에 없다
+export type BusLine = { name: string; stop: string; stopId: string; to: string; routes: string[]; termOnly?: true; estimate?: true; weekday: string[]; weekend: string[] };
 // breaks: termOnly 버스가 쉬는 방학, holidays: 주말 시간표로 다니는 평일 날짜의 공휴일
 export type Bus = { checked: string; source: string; breaks: { from: string; to: string }[]; holidays: string[]; out: BusLine[]; in: BusLine[] };
 
