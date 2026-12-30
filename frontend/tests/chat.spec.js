@@ -219,6 +219,54 @@ test('연결되지 않으면 알려 주고 다시 물을 수 있다', async ({ p
   await expect(page.getByRole('log').getByText('휴학하려면?')).toHaveCount(1);
 });
 
+test('질문 횟수를 넘으면 까닭을 알려 주고, 하루 한도가 아니면 다시 물을 수 있다', async ({ page }) => {
+  let blocked;
+  const devices = new Set();
+  await page.route('**/api/chat/stream', (route) => {
+    devices.add(route.request().headers()['x-device-id']);
+    return route.fulfill({ status: 429, json: blocked });
+  });
+  await page.goto('/chat.html');
+  const log = page.getByRole('log');
+  const retry = page.getByRole('button', { name: '다시 묻기' });
+
+  blocked = { limit: 'MINUTE', value: 30 };
+  await ask(page, '휴학하려면?');
+  await expect(log).toContainText('질문이 조금 빨라요. 30초 뒤에 다시 물어봐 주세요.');
+  blocked = { limit: 'BUSY', value: 0 };
+  await retry.click();
+  await expect(log).toContainText('지금 질문이 많아요.');
+  blocked = { limit: 'DAY', value: 50 };
+  await retry.click();
+  await expect(log).toContainText('오늘 물어볼 수 있는 50번을 모두 썼어요.');
+  await expect(retry).toHaveCount(0);
+
+  // 다시 열어도 안내가 남고, 같은 기기로 센다
+  await page.reload();
+  await expect(log).toContainText('내일 다시 만나요.');
+  await ask(page, '복학하려면?');
+  await expect(log.getByText('내일 다시 만나요.')).toHaveCount(2);
+  expect(devices.size).toBe(1);
+  expect([...devices][0]).toMatch(/^[0-9a-f]{32}$/);
+});
+
+test('오늘 물어볼 수 있는 횟수가 5번 이하일 때만 남은 횟수를 보여 준다', async ({ page }) => {
+  let left = 6;
+  await page.route('**/api/chat/stream', (route) => route.fulfill(left < 5
+    ? { status: 429, json: { limit: 'DAY', value: 50 } }
+    : { body: lines({ answer: answered, left: left-- }) }));
+  await page.goto('/chat.html');
+  await ask(page, '첫 질문');
+  await expect(page.getByRole('log')).toContainText('1월 13일까지 신청해요.');
+  await expect(page.locator('.left')).toHaveCount(0);
+  await ask(page, '둘째 질문');
+  await expect(page.locator('.left')).toHaveText('오늘 5번 더 물어볼 수 있어요.');
+  // 다른 탭에서 남은 횟수를 다 썼으면 남은 횟수를 지운다
+  await ask(page, '셋째 질문');
+  await expect(page.getByRole('log')).toContainText('내일 다시 만나요.');
+  await expect(page.locator('.left')).toHaveCount(0);
+});
+
 test('빈 질문은 보내지 않고, 긴 내용도 화면을 넘치지 않는다', async ({ page }) => {
   const long = '아주긴제목'.repeat(30);
   const sent = await answerWith(page, { ...answered, answer: long, sources: [{ ...notice, title: long }] });

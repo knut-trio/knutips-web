@@ -5,7 +5,7 @@ import type { FormEvent } from 'react';
 import { PageBar } from '../components/PageBar';
 import { LineIcon, Svg } from '../components/icons';
 import { AGENT, MAX_QUESTION, ask, deleteChat, openChat, readStudent, useChats, writeStudent } from '../lib/chat';
-import type { Answer, Step, Student, Turn } from '../lib/chat';
+import type { Answer, Blocked, Step, Student, Turn } from '../lib/chat';
 import { asset } from '../lib/links';
 import { usePage } from '../lib/page';
 import { ChatList, EXAMPLES, questionText } from './ChatList';
@@ -14,6 +14,9 @@ import { SourceLink } from './SourceLink';
 
 const STATUSES = { ENROLLED: '재학생', ON_LEAVE: '휴학생', RETURNING: '복학생', NEW: '신입생·편입생', GRADUATING: '졸업예정자' } as const;
 const STEPS: [Step, '자료 찾기' | '답 쓰기' | '답 확인하기'][] = [['SEARCH', '자료 찾기'], ['WRITE', '답 쓰기'], ['CHECK', '답 확인하기']];
+
+// 이만큼 남았을 때부터 남은 횟수를 알려 준다
+const FEW_LEFT = 5;
 
 function describe({ status, grade, department }: Student) {
   return [status && Object.hasOwn(STATUSES, status) && t(STATUSES[status as keyof typeof STATUSES]), grade && t('{}학년', grade), department].filter(Boolean).join(' · ');
@@ -108,7 +111,14 @@ function Progress({ step }: { step: Step }) {
   );
 }
 
+function blockedText({ limit, value }: Blocked) {
+  if (limit === 'MINUTE') return t('질문이 조금 빨라요. {}초 뒤에 다시 물어봐 주세요.', value);
+  if (limit === 'DAY') return t('오늘 물어볼 수 있는 {}번을 모두 썼어요. 내일 다시 만나요. 꿀팁은 계속 볼 수 있어요.', value);
+  return t('지금 질문이 많아요. 잠시 뒤에 다시 물어봐 주세요.');
+}
+
 function TurnView({ turn: { id, question, answer }, step, waiting }: { turn: Turn; step?: Step; waiting: boolean }) {
+  const blocked = typeof answer === 'object' && 'limit' in answer ? answer : undefined;
   const failed = answer === 'failed' || (!answer && !step);
   return (
     <div className="turn">
@@ -118,13 +128,13 @@ function TurnView({ turn: { id, question, answer }, step, waiting }: { turn: Tur
         <div className="reply-body">
           <span className="sr-only">{t('누티의 답:')} </span>
           {step && <Progress step={step} />}
-          {failed && (
+          {(failed || blocked) && (
             <>
-              <p className="bubble">{t('지금은 답할 수 없어요. 잠시 뒤에 다시 물어봐 주세요.')}</p>
-              <button type="button" className="button" disabled={waiting} onClick={() => ask(question, id)}><LineIcon name="rotate-cw" />{t('다시 묻기')}</button>
+              <p className="bubble">{blocked ? blockedText(blocked) : t('지금은 답할 수 없어요. 잠시 뒤에 다시 물어봐 주세요.')}</p>
+              {blocked?.limit !== 'DAY' && <button type="button" className="button" disabled={waiting} onClick={() => ask(question, id)}><LineIcon name="rotate-cw" />{t('다시 묻기')}</button>}
             </>
           )}
-          {answer && answer !== 'failed' && <Reply answer={answer} />}
+          {typeof answer === 'object' && 'status' in answer && <Reply answer={answer} />}
         </div>
       </div>
     </div>
@@ -146,7 +156,7 @@ const Briefing = ({ student, onStudent }: { student: Student | null; onStudent: 
 );
 
 export function Chat() {
-  const { chats, current, pending } = useChats();
+  const { chats, current, pending, left } = useChats();
   const [student, setStudent] = useState(readStudent);
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLDivElement>(null);
@@ -213,6 +223,7 @@ export function Chat() {
             <input aria-label={t('질문')} placeholder={t('궁금한 것을 물어보세요')} autoComplete="off" enterKeyHint="send"
               value={draft} onChange={(event) => setDraft(event.target.value.slice(0, MAX_QUESTION))} />
             <button type="submit" aria-label={t('보내기')} disabled={waiting || !draft.trim()}><Svg><path d="M12 19V5M5 12l7-7 7 7" /></Svg></button>
+            {left !== undefined && left <= FEW_LEFT && <p className="left">{t('오늘 {}번 더 물어볼 수 있어요.', left)}</p>}
           </form>
           {fresh && (
             <ul className="examples" aria-label={t('예시 질문')}>

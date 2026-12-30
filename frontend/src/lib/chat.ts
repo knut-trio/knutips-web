@@ -11,8 +11,21 @@ const TIMEOUT = 180_000;
 export type Student = { status?: string; grade?: number; department?: string };
 export type Source = { type: 'TIP' | 'NOTICE'; id: string; title: string; url: string | null; deadline: string | null; targetUnknown: boolean };
 export type Answer = { status: 'ANSWERED' | 'LINKS_ONLY' | 'NOT_FOUND'; answer: string; sources: Source[] };
+// 서버가 정한 질문 횟수를 넘었다. value 는 MINUTE 이면 기다릴 초, DAY 이면 하루에 물을 수 있는 횟수다
+export type Blocked = { limit: 'MINUTE' | 'DAY' | 'BUSY'; value: number };
 // answer 가 없으면 기다리는 중이거나, 기다리다가 화면이 닫힌 것이다
-export type Turn = { id: number; question: string; answer?: Answer | 'failed' };
+export type Turn = { id: number; question: string; answer?: Answer | Blocked | 'failed' };
+
+// 질문 횟수를 셀 때 기기를 구분하는 이름. 아무 뜻 없는 글자라 누구인지는 알 수 없다
+function deviceId() {
+  const key = 'knutips.device';
+  let id = localStorage.getItem(key);
+  if (!id) {
+    id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(key, id);
+  }
+  return id;
+}
 
 const owner = () => currentAccount()?.sub ?? 'guest';
 
@@ -40,7 +53,8 @@ const MAX_TURNS = 50;
 const chatsKey = (of: string) => `knutips.chats.${of}`;
 const currentKey = (of: string) => `knutips.chat.${of}`;
 
-type State = { owner: string; chats: Chat[]; current: string | null; pending: { turn: number; step: Step } | null };
+// left 는 오늘 더 물을 수 있는 횟수다. 답을 받아야 알 수 있다
+type State = { owner: string; chats: Chat[]; current: string | null; pending: { turn: number; step: Step } | null; left?: number };
 
 function readChats(of: string): Chat[] {
   try {
@@ -116,7 +130,7 @@ export async function readPicks(student: Student | null): Promise<Source[]> {
 }
 
 // 서버가 한 줄에 하나씩 보내는 과정을 읽다가 답이 나오면 돌려준다
-async function readAnswer(response: Response, onStep: (step: Step) => void): Promise<Answer> {
+async function readAnswer(response: Response, onStep: (step: Step) => void): Promise<{ answer: Answer; left: number }> {
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
   let rest = '';
   for (;;) {
@@ -125,8 +139,8 @@ async function readAnswer(response: Response, onStep: (step: Step) => void): Pro
     const lines = (rest + value).split('\n');
     rest = lines.pop()!;
     for (const line of lines) {
-      const { step, answer } = JSON.parse(line);
-      if (answer) return answer;
+      const { step, answer, left } = JSON.parse(line);
+      if (answer) return { answer, left };
       onStep(step);
     }
   }
@@ -149,21 +163,26 @@ export async function ask(question: string, retry?: number) {
   change({ pending: { turn, step: 'SEARCH' } });
   const isMine = () => state.owner === asker && state.pending?.turn === turn;
   let answer: Turn['answer'];
+  let left = state.left;
   try {
     if (!chatReady) throw new Error('chat off');
     const response = await fetch('/api/chat/stream', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Device-Id': deviceId() },
       body: JSON.stringify({ question, ...readStudent() }),
       signal: AbortSignal.timeout(TIMEOUT),
     });
-    if (!response.ok) throw new Error(`chat ${response.status}`);
-    answer = await readAnswer(response, (step) => { if (isMine()) change({ pending: { turn, step } }); });
+    if (response.status === 429) {
+      const blocked: Blocked = await response.json();
+      if (blocked.limit === 'DAY') left = undefined;
+      answer = blocked;
+    } else if (!response.ok) throw new Error(`chat ${response.status}`);
+    else ({ answer, left } = await readAnswer(response, (step) => { if (isMine()) change({ pending: { turn, step } }); }));
   } catch {
     answer = 'failed';
   }
   // 그사이 계정이 바뀌었거나 대화를 지웠으면 버린다
   if (!isMine()) return;
-  change({ pending: null });
+  change({ pending: null, left });
   if (state.chats.some((chat) => chat.id === id)) putTurn({ id: turn, question, answer });
 }
