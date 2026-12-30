@@ -37,6 +37,7 @@ public class PickController {
 		LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
 		return noticeRepository.findAll()
 			.stream()
+			.filter(notice -> notice.getBoard().isFor(student.department()))
 			.map(notice -> new Candidate(notice, notice.readLabels()))
 			.filter(candidate -> candidate.isOpen(today) && student.matches(candidate.labels()))
 			.map(this::toPick)

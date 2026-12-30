@@ -16,7 +16,13 @@ class SchoolPageTest {
 
 	@Test
 	void 목록에서_글_번호를_겹치지_않게_읽는다() throws Exception {
-		assertThat(SchoolPage.readIds(page("list.html"))).containsExactly(101L, 102L);
+		assertThat(SchoolPage.readIds(page("list.html"), LocalDate.of(2026, 12, 1))).containsExactly(101L, 102L);
+	}
+
+	@Test
+	void 오래된_글은_빼고_모두_오래됐어도_고장으로_보지_않는다() throws Exception {
+		assertThat(SchoolPage.readIds(page("list.html"), LocalDate.of(2026, 12, 2))).containsExactly(102L);
+		assertThat(SchoolPage.readIds(page("list.html"), LocalDate.of(2027, 1, 1))).isEmpty();
 	}
 
 	@Test
@@ -55,7 +61,7 @@ class SchoolPageTest {
 	void 모양이_바뀐_페이지는_읽지_않고_알린다() {
 		Document changed = Jsoup.parse("<h1>점검 중</h1>");
 
-		assertThatThrownBy(() -> SchoolPage.readIds(changed)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> SchoolPage.readIds(changed, LocalDate.MIN)).isInstanceOf(IllegalStateException.class);
 		assertThatThrownBy(() -> SchoolPage.readNotice(changed, NoticeBoard.ACADEMIC, 101))
 			.isInstanceOf(IllegalStateException.class);
 	}

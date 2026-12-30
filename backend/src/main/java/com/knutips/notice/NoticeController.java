@@ -29,6 +29,12 @@ public class NoticeController {
 		return notices.stream().map(this::toResponse).toList();
 	}
 
+	// 공지를 모으는 학과. 학생이 자기 학과를 고를 때 보여 준다
+	@GetMapping("/departments")
+	public List<String> departments() {
+		return NoticeBoard.departments();
+	}
+
 	private NoticeResponse toResponse(Notice notice) {
 		return new NoticeResponse(notice.getId(), notice.getBoard(), notice.getTitle(), notice.getDepartment(),
 				notice.getPostedOn(), notice.getStartsOn(), notice.getEndsOn(), notice.getAttachments(),

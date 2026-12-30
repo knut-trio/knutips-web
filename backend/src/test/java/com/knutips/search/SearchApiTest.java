@@ -123,6 +123,16 @@ class SearchApiTest {
 	}
 
 	@Test
+	void 학과_공지는_그_학과_학생이나_학과_이름을_쓴_질문에만_준다() throws Exception {
+		noticeRepository.save(new Notice(1, NoticeBoard.DEPT_437, "고래", "경영학과", TODAY, null, null, "", List.of()));
+
+		search("고래", "").andExpect(jsonPath("$", hasSize(0)));
+		search("고래", ", \"department\": \"융합경영학과\"").andExpect(jsonPath("$", hasSize(0)));
+		search("고래", ", \"department\": \"경영 학과\"").andExpect(jsonPath("$[*].id", contains("1")));
+		search("경영학과 고래", "").andExpect(jsonPath("$[*].id", contains("1")));
+	}
+
+	@Test
 	void 많아도_다섯_개만_준다() throws Exception {
 		for (int id = 1; id <= 7; id++) {
 			save(id, "고래 " + id, "내용");

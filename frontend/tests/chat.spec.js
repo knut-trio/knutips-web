@@ -85,6 +85,13 @@ test('내 정보를 넣으면 질문과 함께 보내고 이 탭에서만 기억
   await expect(other.getByLabel('학생 상태')).toHaveValue('');
 });
 
+test('학과는 공지를 모으는 학과 이름에서 고를 수 있다', async ({ page }) => {
+  await page.route('**/api/notices/departments', (route) => route.fulfill({ json: ['컴퓨터공학과', '간호학과'] }));
+  await openAgent(page);
+  await expect(page.getByLabel('학과')).toHaveAttribute('list', 'departments');
+  await expect(page.locator('#departments option')).toHaveCount(2);
+});
+
 test('내 정보는 건너뛰었다가 나중에 넣을 수 있다', async ({ page }) => {
   await openAgent(page);
   await page.getByRole('button', { name: '건너뛰기' }).click();

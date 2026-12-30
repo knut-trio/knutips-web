@@ -117,6 +117,13 @@ export function deleteChat(id: string) {
   if (id === state.current && id !== AGENT) openChat(null);
 }
 
+// 공지를 모으는 학과 이름
+export async function readDepartments(): Promise<string[]> {
+  const response = await fetch('/api/notices/departments');
+  if (!response.ok) throw new Error(`departments ${response.status}`);
+  return response.json();
+}
+
 // 묻지 않아도 보여 줄 공지. 마감이 남았고 이 학생에게 해당하는 것만 온다.
 export async function readPicks(student: Student | null): Promise<Source[]> {
   if (!chatReady) return [];

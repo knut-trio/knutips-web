@@ -1,6 +1,8 @@
 package com.knutips.notice;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -48,9 +50,10 @@ public class NoticeCollector {
 	}
 
 	private void collect(NoticeBoard board) throws IOException {
+		LocalDate since = LocalDate.now(ZoneId.of("Asia/Seoul")).minusYears(1);
 		Set<Long> ids = new LinkedHashSet<>();
 		for (int page = 1; page <= properties.pages(); page++) {
-			ids.addAll(SchoolPage.readIds(open(board.listPath(page))));
+			ids.addAll(SchoolPage.readIds(open(board.listPath(page)), since));
 		}
 
 		int saved = 0;
