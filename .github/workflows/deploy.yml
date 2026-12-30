@@ -84,6 +84,8 @@ jobs:
       - run: ./gradlew test
         if: needs.changes.outputs.tested != 'true'
       - name: Docker 로 켜서 꿀팁이 나오는지 보기
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
         run: |
           docker compose up -d --build
           curl -fsS --retry 60 --retry-all-errors --retry-delay 1 -o /dev/null http://localhost:8081/api/tips/facility-01
