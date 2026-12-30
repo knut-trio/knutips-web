@@ -29,6 +29,9 @@
   .profile h2 { font-size: var(--text-xl); font-weight: 800; letter-spacing: -.035em; }
   .profile h2 span { color: var(--color-brand-text); margin-left: var(--space-1); }
   .profile-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+  .profile .student-summary { margin-top: var(--space-3); }
+  .first-interests .student { margin-top: var(--space-4); }
+  .leave { display: block; min-height: 44px; margin: var(--space-6) auto 0; padding: 0 var(--space-4); color: var(--color-text-sub); font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 3px; }
   .edit { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-brand-text); font-size: var(--text-sm); font-weight: 700; }
   .edit svg { width: 16px; height: 16px; }
 

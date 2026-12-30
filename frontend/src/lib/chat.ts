@@ -1,6 +1,6 @@
 // 챗봇: 백엔드(/api/chat)에 묻고, 나눈 대화와 학생 정보를 기억한다.
 import { useSyncExternalStore } from 'react';
-import { currentAccount } from './profile';
+import { currentAccount, readIds } from './profile';
 
 // 앱에 백엔드가 없으면 메뉴를 '준비 중'으로 둔다. 배포할 때 VITE_CHAT=off 로 정한다.
 export const chatReady = import.meta.env.VITE_CHAT !== 'off';
@@ -8,7 +8,7 @@ export const chatReady = import.meta.env.VITE_CHAT !== 'off';
 export const MAX_QUESTION = 200;
 const TIMEOUT = 180_000;
 
-export type Student = { status?: string; grade?: number; department?: string };
+export type Student = { status?: string; grade?: number; department?: string; entryYear?: number };
 export type Source = { type: 'TIP' | 'NOTICE'; id: string; title: string; url: string | null; postedOn?: string | null; deadline: string | null; targetUnknown: boolean };
 // NOTICES 는 올라온 날로 고른 공지, TALK 는 인사 같은 일상 대화다
 export type Answer = { status: 'ANSWERED' | 'LINKS_ONLY' | 'NOT_FOUND' | 'NOTICES' | 'TALK'; answer: string; sources: Source[] };
@@ -30,18 +30,19 @@ function deviceId() {
 
 const owner = () => currentAccount()?.sub ?? 'guest';
 
-// 학교 공용 컴퓨터에 남지 않게 탭을 닫으면 지워지는 곳에 둔다. null 이면 아직 묻지 않은 것이다.
+// 로그인하면 다음에도 쓰게 계정별로 이 브라우저에 두고, 로그인하지 않으면 탭을 닫을 때 지워지는 곳에 둔다.
+const studentStore = () => currentAccount() ? localStorage : sessionStorage;
 const studentKey = () => `knutips.student.${owner()}`;
 
 export function readStudent(): Student | null {
   try {
-    return JSON.parse(sessionStorage.getItem(studentKey()) ?? 'null');
+    return JSON.parse(studentStore().getItem(studentKey()) ?? 'null');
   } catch {
     return null;
   }
 }
 
-export const writeStudent = (student: Student) => sessionStorage.setItem(studentKey(), JSON.stringify(student));
+export const writeStudent = (student: Student) => studentStore().setItem(studentKey(), JSON.stringify(student));
 
 // 대화 하나. at 은 마지막으로 물은 시각이다. id 가 AGENT 인 대화는 하나뿐이고 지우지 않는다.
 export type Chat = { id: string; at: number; turns: Turn[] };
@@ -104,6 +105,9 @@ function saveChats(edit: (chats: Chat[]) => Chat[]) {
   change({ chats });
 }
 
+// 계정을 지웠을 때 화면에 남은 대화도 버린다
+export const resetChats = () => change(start());
+
 export const useChats = () => useSyncExternalStore(subscribe, snapshot);
 
 // null 이면 새 대화다. 물어봐야 목록에 생긴다.
@@ -131,7 +135,7 @@ export async function readPicks(student: Student | null): Promise<Source[]> {
   const response = await fetch('/api/picks', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(student ?? {}),
+    body: JSON.stringify({ ...student, interests: readIds('interests') ?? undefined }),
   });
   if (!response.ok) throw new Error(`picks ${response.status}`);
   return response.json();

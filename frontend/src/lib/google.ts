@@ -6,6 +6,7 @@ type GoogleId = {
   initialize(options: { client_id: string; nonce: string; callback: (result: { credential: string }) => void }): void;
   renderButton(element: HTMLElement, options: { type: 'standard'; size: 'large'; shape: 'pill'; locale: 'ko' | 'en' | 'zh_CN'; width: number }): void;
   disableAutoSelect(): void;
+  revoke(sub: string, done: () => void): void;
 };
 
 declare global {

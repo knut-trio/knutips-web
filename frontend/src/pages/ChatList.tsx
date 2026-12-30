@@ -6,10 +6,12 @@ import type { Chat } from '../lib/chat';
 import { asset } from '../lib/links';
 
 export const EXAMPLES = ['지금 신청할 수 있는 장학금 알려줘', '복수전공 언제까지 신청해?', '밤새 공부할 곳 있어?', '충주역까지 어떻게 가?'] as const;
+// 에이전트에게 바로 물을 수 있는 질문
+export const AGENT_ASKS = ['오늘 올라온 공지가 뭐야?', '지금 신청할 수 있는 장학금 알려줘', '최근 기숙사 공지 보여줘'] as const;
 
 // 예시 질문은 고른 언어로 보여 준다
 export function questionText(question: string) {
-  const example = EXAMPLES.find((item) => item === question);
+  const example = [...EXAMPLES, ...AGENT_ASKS].find((item) => item === question);
   return example ? t(example) : question;
 }
 

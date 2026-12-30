@@ -6,7 +6,7 @@ import { LineIcon } from '../components/icons';
 import type { Source } from '../lib/chat';
 import { tipUrl } from '../lib/links';
 
-function deadlineText(date: string) {
+export function deadlineText(date: string) {
   const [year, month, day] = date.split('-').map(Number);
   if (language !== 'ko') return t('{} 마감', new Date(date).toLocaleDateString(language, { dateStyle: 'medium', timeZone: 'UTC' }));
   return `${year}년 ${month}월 ${day}일 마감`;
