@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures.js';
+import { HOME, findPath } from '../src/lib/village.ts';
 
 const key = 'knutips.guest.village';
 const stage = (page) => page.getByRole('application', { name: '사과마을' });
@@ -20,11 +21,20 @@ async function open(page, village) {
 }
 const saved = (page) => page.evaluate((name) => JSON.parse(localStorage.getItem(name)), key);
 
+test('누티는 물건을 돌아서 걷고, 나무는 옆까지만 가고, 막히면 가지 않는다', () => {
+  expect(findPath({}, HOME, HOME + 2)).toEqual([HOME + 1, HOME + 2]);
+  const around = findPath({ [HOME + 1]: 'bench' }, HOME, HOME + 2);
+  expect(around).toHaveLength(4);
+  expect(around).not.toContain(HOME + 1);
+  expect(findPath({}, HOME, HOME + 4).at(-1)).toBe(HOME + 3); // 나무
+  expect(findPath({ [HOME - 1]: 'bush', [HOME + 1]: 'bush', [HOME + 8]: 'bush' }, HOME, HOME + 2)).toBeNull();
+});
+
 test('메뉴에서 마을을 열면 3D 도구를 그때 받는다', async ({ page }) => {
   const scripts = [];
   page.on('request', (request) => { if (request.resourceType() === 'script' || request.url().endsWith('.js')) scripts.push(request.url()); });
   await page.goto('/category.html');
-  await expect(page.locator('.card').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(scripts.filter((url) => url.includes('Village'))).toEqual([]);
   await page.getByRole('link', { name: '마을', exact: true }).click();
   await expect(page.locator('.village-stage canvas')).toBeVisible();
@@ -46,8 +56,8 @@ test('사과를 따서 꽃밭을 놓고, 새로고침해도 남고, 치우면 �
 
   await page.getByRole('button', { name: '꾸미기' }).click();
   await page.getByRole('button', { name: /꽃밭/ }).click();
-  await press(page, [...toTree, 'ArrowLeft', 'Enter']);
-  await expect(spot(page)).toHaveText('꽃밭 (6, 3)');
+  await press(page, ['ArrowLeft', 'Enter']); // 누티는 사과를 딴 나무 옆 (6, 3)에 있다
+  await expect(spot(page)).toHaveText('꽃밭 (5, 3)');
   await expect(apples(page)).toHaveText('3');
 
   await page.reload();
@@ -56,7 +66,7 @@ test('사과를 따서 꽃밭을 놓고, 새로고침해도 남고, 치우면 �
 
   await page.getByRole('button', { name: '꾸미기' }).click();
   await page.getByRole('button', { name: '치우기' }).click();
-  await press(page, [...toTree, 'ArrowLeft', 'Enter']);
+  await press(page, ['ArrowRight', 'ArrowRight', 'Enter']);
   await expect(apples(page)).toHaveText('5');
   expect((await saved(page)).items).toEqual({});
 });
