@@ -147,10 +147,10 @@ class SearchApiTest {
 	}
 
 	@Test
-	void 기숙사라고_물으면_학교가_쓰는_이름인_생활관도_함께_찾는다() throws Exception {
+	void 학생이_쓰는_말을_학교_공지에_쓰는_말로_바꿔_찾는다() throws Exception {
 		embedded.clear();
-		search("기숙사 신청은?", "");
-		assertThat(embedded).contains("기숙사(생활관) 신청은?");
+		search("겨울방학 기숙사 신청은?", "");
+		assertThat(embedded).contains("동계 생활관 신청은?");
 	}
 
 	@Test
