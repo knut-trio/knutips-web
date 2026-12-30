@@ -34,6 +34,12 @@
   .scroll-bar i { display: block; width: 50%; height: 100%; border-radius: 2px; background: var(--color-text); }
   .all-tips { display: grid; grid-auto-flow: column; place-content: center; align-items: center; gap: var(--space-1); height: 48px; margin-top: var(--space-4); border-top: 1px solid var(--color-line); font-size: 14px; }
 
+  /* 학교 공지: 분류마다 고른 탭의 색이 다르다 */
+  .tab[data-board="학사"] { --tab-soft: var(--color-sage-soft); --tab-text: var(--color-sage-text); }
+  .tab[data-board="장학"] { --tab-soft: var(--color-gold-soft); --tab-text: var(--color-gold-text); }
+  .tab[data-board="일반"] { --tab-soft: var(--color-blue-soft); --tab-text: var(--color-blue-text); }
+  .tab[data-board="채용"] { --tab-soft: var(--color-purple-soft); --tab-text: var(--color-purple-text); }
+
   .content { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .footer { padding: var(--space-5) var(--space-4); text-align: center; font-size: var(--text-xs); color: var(--color-text-sub); }
 

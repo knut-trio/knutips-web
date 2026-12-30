@@ -7,7 +7,7 @@
 
 ## 기술
 
-React + TypeScript + Vite로 만들어요. 백엔드와 DB는 나중에 `backend/`에 넣을 예정이에요.
+화면(`frontend/`)은 React + TypeScript + Vite로, 백엔드(`backend/`)는 Spring Boot + MySQL로 만들어요. 백엔드는 챗봇 화면만 써서, 다른 화면을 고칠 때는 켜지 않아도 돼요.
 
 ## 내 컴퓨터에서 열기
 
@@ -27,17 +27,79 @@ http://localhost:5180 을 열면 돼요. 파일을 고치면 화면이 바로 �
 | `npm test` | 빌드한 뒤 휴대폰·PC 크기로 화면을 시험해요 (`npm start`는 끄고 돌려요) |
 | `npm run build` | 타입을 검사하고 배포용 파일을 `dist/`에 만들어요 |
 
+## 백엔드 켜기
+
+Docker만 있으면 서버와 DB가 함께 켜져요.
+
+```bash
+cd backend
+docker compose up -d --build
+```
+
+| 주소 | 내용 |
+|---|---|
+| http://localhost:8081/api/tips | 꿀팁 목록 |
+| http://localhost:8081/api/tips/facility-01 | 꿀팁 하나의 상세 내용. 없으면 404예요 |
+| http://localhost:8081/api/notices | 모아 둔 학교 공지 중 최근 100개. `?board=ACADEMIC`(학사), `SCHOLARSHIP`(장학), `GENERAL`(일반)로 골라요. `labels`에 마감일과 대상(학생 상태, 학년, 학과)이 있어요 |
+| http://localhost:8081/api/search | 질문과 뜻이 가까운 꿀팁과 공지를 5개까지 찾아요. 주소창에서는 안 되고 아래처럼 보내요 |
+| http://localhost:8081/api/picks | 묻지 않아도 먼저 보여 줄 공지 3개. 마감이 남고 학생에게 해당하는 것만, 마감이 가까운 순서로 줘요. 대상을 읽지 못한 공지는 뒤에 와요. 학생 정보만 보내고(없으면 `{}`) AI는 쓰지 않아요 |
+| http://localhost:8081/api/chat | 찾은 자료만 보고 답해요. 보내는 방법은 찾기와 같아요 |
+
+끌 때는 `docker compose down`을 실행해요.
+
+챗봇 화면(http://localhost:5180/chat.html)은 `/api`로 보낸 질문을 8081로 넘겨요. 학교 서버에서도 화면이 `/api`를 백엔드로 넘겨요(`frontend/nginx.conf`). 앱 주소(GitHub Pages)에는 백엔드가 없어서 챗봇이 "준비 중"으로 나와요.
+
+학교 공지는 저절로 모으지 않아서 처음에는 목록이 비어 있어요. 켜면서 한 번 모으려면 `NOTICE_COLLECT_ON_START=true docker compose up -d --build`로 켜요. 게시판마다 첫 쪽만 1초 간격으로 읽고, 1분쯤 걸려요. 이미 저장한 글은 다시 열지 않아서, 학교가 나중에 고친 내용은 반영되지 않아요.
+
+이름표는 본문에 적힌 것만 읽어요. `labels`의 값이 `null`이거나 비어 있으면 "조건 없음"이 아니라 "원문 확인 필요"예요. 첨부파일 안의 내용은 읽지 않아요.
+
+찾기와 답하기는 이 컴퓨터에서 도는 AI가 필요해요. [Ollama](https://ollama.com)를 켜고 `ollama pull bge-m3`(찾기, 1.2GB)와 `ollama pull qwen3:4b`(답하기, 2.5GB)로 모델을 받아요. AI가 꺼져 있으면 이 둘만 503이 나오고 나머지는 그대로 돼요.
+
+```bash
+curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"question": "복수전공 신청하고 싶어", "status": "ENROLLED", "grade": 3, "department": "컴퓨터학부"}'
+```
+
+`question`만 꼭 있으면 돼요. 학생 정보를 넣으면 대상이 아닌 공지를 빼요. `status`는 `ENROLLED`(재학), `ON_LEAVE`(휴학), `RETURNING`(복학), `NEW`(신입·편입), `GRADUATING`(졸업예정) 중 하나예요. 마감이 지난 공지는 늘 빼요. 질문과 학생 정보는 저장하지 않아요. 서버를 켠 뒤 첫 질문은 자료를 읽느라 10초쯤 걸려요.
+
+답하기(`/api/chat`)의 `status`는 셋 중 하나예요. 답의 날짜·숫자가 자료에 있는지 서버가 보고, 질문에 맞는 답인지 AI가 한 번 더 읽어요.
+
+| `status` | 뜻 |
+|---|---|
+| `ANSWERED` | 확인을 통과한 답이에요. `sources`는 답에 쓴 자료예요 |
+| `LINKS_ONLY` | 확인을 통과하지 못해서 답은 버렸어요. `sources`는 찾은 자료 전부예요 |
+| `NOT_FOUND` | 자료가 없어요 |
+
+확인을 통과해도 틀릴 수 있으니, 화면에는 `sources`의 원문 링크를 꼭 함께 보여 줘요. 답을 쓰는 모델은 `CHAT_MODEL=qwen3.6:27b docker compose up -d`처럼 바꿀 수 있어요. 큰 모델은 답이 더 정확하지만 느려요. 작은 모델(`qwen3:4b`)은 "통금 시간"을 외박 신청 마감 시간으로 잘못 답한 적이 있어서, 학교 컴퓨터에서는 `qwen3.6:27b`를 써요. 작은 모델은 개발할 때만 써요.
+
+코드를 고치면서 볼 때는 Java 21이 필요해요. DB만 Docker로 켜고 서버는 직접 실행해요.
+
+```bash
+docker compose up -d db
+./gradlew bootRun
+```
+
+`./gradlew test`는 시험용 MySQL을 따로 켜서 시험해요. Docker가 켜져 있어야 해요.
+
+| 위치 (`backend/` 안) | 내용 |
+|---|---|
+| `src/main/java/com/knutips/tip/` | 꿀팁 넣기(`TipImporter`)와 조회 주소(`TipController`) |
+| `src/main/java/com/knutips/notice/` | 학교 공지 모으기(`NoticeCollector`), 학교 화면 읽기(`SchoolPage`), 본문에서 이름표 읽기(`NoticeLabels`), 조회 주소(`NoticeController`) |
+| `src/main/java/com/knutips/search/` | 대상이 아닌 공지 거르기(`Student`), 뜻이 가까운 자료 찾기(`SearchService`), 먼저 보여 줄 공지 고르기(`PickController`) |
+| `src/main/java/com/knutips/chat/` | 자료로 답하기(`ChatService`), 답의 날짜·숫자 확인(`AnswerChecker`) |
+| `src/main/java/com/knutips/ai/` | AI 부르기(`OllamaClient`) |
+| `src/main/resources/db/migration/` | DB 표를 만드는 파일. 이미 합친 파일은 고치지 말고 `V2__`처럼 새로 만들어요 |
+
 ## 폴더
 
-아래 위치는 모두 `frontend/` 안이에요.
+화면 코드의 위치예요. 모두 `frontend/` 안이에요.
 
 | 위치 | 내용 |
 |---|---|
 | `src/main.tsx` | 주소마다 어떤 화면을 보여 줄지 정해요 |
-| `src/pages/` | 화면. `Home`(홈), `Category`(분류), `Tip`(상세), `Map`(지도)과 화면마다 CSS가 있어요 |
+| `src/pages/` | 화면. `Home`(홈), `Category`(분류), `Tip`(상세), `Map`(지도), `Chat`(챗봇)과 화면마다 CSS가 있어요 |
 | `src/components/` | 여러 화면이 함께 쓰는 부품 (메뉴, 상단 바, 카드, 아이콘, 안내) |
 | `src/map/` | 지도 그림. 캠퍼스 그리기(`scene.ts`), 손으로 움직이기(`CampusMap`), 층 그림(`FloorStack`), 길 계산(`route.ts`)과 길찾기 칸(`Directions`), 내 위치(`location.ts`) |
-| `src/lib/` | 함께 쓰는 기능 (내용 읽기, 저장, 안내 띄우기, 보던 자리 되살리기) |
+| `src/lib/` | 함께 쓰는 기능 (내용 읽기, 챗봇에 묻기, 저장, 안내 띄우기, 보던 자리 되살리기) |
 | `src/styles/tokens.css` | 색·글자·간격 기준. 값은 여기서만 바꿔요 |
 | `src/styles/components.css` | 여러 화면에서 함께 쓰는 부품의 모양 |
 | `design-system/` | 디자인 시스템 페이지 |
@@ -52,7 +114,7 @@ http://localhost:5180 을 열면 돼요. 파일을 고치면 화면이 바로 �
 
 ## 내용 바꾸기
 
-`frontend/public/data/`에 있어요.
+`frontend/public/data/`에 있어요. 꿀팁은 백엔드도 이 파일을 읽어서, 여기만 고치면 서버를 다시 만들 때 DB에도 들어가요.
 
 - 꿀팁: `categories.json`에 대분류 → 소분류(`topics`) → 카드(`cards`) 순서로 들어 있어요. 카드의 `image`는 `public/assets/cards`의 파일 이름이면서 상세 내용의 이름이에요. 화면의 개수는 저절로 세요.
 - 상세 내용: `tips.json`에서 카드 이름(예: `facility-01`)을 찾아 고쳐요. `content`(내용)는 꼭 있어야 하고, 나머지는 있을 때만 화면에 나와요. 고친 날을 `checked`에 적어요. 아직 모르는 건 지어내지 말고 `caution`에 적어요.
@@ -67,7 +129,9 @@ http://localhost:5180 을 열면 돼요. 파일을 고치면 화면이 바로 �
 
 `main`에 합치면 GitHub가 테스트하고 Docker 이미지를 만들어요. 학교 컴퓨터는 1분마다 새 이미지를 확인하고 받아서 다시 켜요.
 
-학교 컴퓨터에서 처음 한 번만 실행해요. Docker가 있어야 해요.
+화면, 백엔드, DB, AI가 함께 켜져요. 바깥에는 화면(8080)만 열려요. DB와 AI 버전은 저절로 바뀌지 않아요.
+
+학교 컴퓨터에서 처음 한 번만 실행해요. Docker와 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)(Docker가 그래픽카드를 쓰게 해 주는 도구)이 있어야 해요. AI 모델을 18GB쯤 받아서 처음에는 오래 걸려요.
 
 ```bash
 git clone https://github.com/knut-trio/knutips-web.git
@@ -77,9 +141,13 @@ sudo ./deploy/install.sh
 
 http://localhost:8080 을 열면 돼요. `deploy/`를 고쳤을 때는 `git pull` 뒤에 `install.sh`를 다시 실행해요.
 
+- DB 비밀번호는 `install.sh`가 만들어서 `/opt/knutips/.env`에 넣어요. 이 파일을 지우면 서버가 DB에 들어가지 못해요. GitHub에 올리지 않아요.
+- 학교 공지는 저절로 모으지 않아요. 학교 전산 담당자에게 확인한 뒤 `deploy/compose.yaml`의 `NOTICE_CRON`에 시각을 적어요. 예: `"0 0 8,18 * * *"`(매일 8시와 18시)
+- 문제가 생기면 `cd /opt/knutips` 뒤에 `sudo docker compose ps`와 `sudo docker compose logs server`를 봐요.
+
 ## 함께 작업하기
 
 1. `main`에서 브랜치를 만들어요. (예: `feature/search`)
-2. 고친 뒤 `frontend/`에서 `npm test`를 돌려요.
+2. 고친 뒤 `frontend/`에서 `npm test`를 돌려요. 백엔드를 고쳤으면 `backend/`에서 `./gradlew test`를 돌려요.
 3. PR을 올리고 팀원이 확인하면 `main`에 합쳐요.
 4. `main`에 합치면 테스트를 거쳐 앱 주소에 자동으로 올라가요.

@@ -47,6 +47,31 @@ test('공지 탭을 누르면 목록과 더보기 주소가 바뀐다', async ({
   expect(await page.locator('#notice-more').getAttribute('href')).not.toBe(before);
 });
 
+test('고른 공지 탭만 분류마다 다른 바탕색이 있고, 누르기 충분히 크다', async ({ page }) => {
+  const background = (tab) => tab.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const seen = new Set();
+  for (const name of ['학사', '장학', '일반', '채용']) {
+    const tab = page.getByRole('tab', { name });
+    if (name !== '학사') expect(await background(tab)).toBe('rgba(0, 0, 0, 0)');
+    await tab.click();
+    seen.add(await background(tab));
+    expect((await tab.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
+  expect(seen.size).toBe(4);
+  expect(seen).not.toContain('rgba(0, 0, 0, 0)');
+});
+
+test('긴 공지 제목은 두 줄에서 잘리고 날짜를 밀어내지 않는다', async ({ page }) => {
+  const row = page.locator('#notice-items li').first();
+  await row.locator('.list-title').evaluate((el) => { el.textContent = '아주 긴 공지 제목이에요 '.repeat(30); });
+  await row.scrollIntoViewIfNeeded();
+  const title = await row.locator('.list-title').boundingBox();
+  const date = await row.locator('.list-date').boundingBox();
+  expect(title.height).toBeCloseTo(45, 0); // 15px × 1.5 × 두 줄
+  expect(date.x - (title.x + title.width)).toBeGreaterThanOrEqual(16);
+  await expect(row.locator('.list-date')).toBeInViewport({ ratio: 1 });
+});
+
 test('어두운 화면과 퀘스트 닫기는 다시 열어도 그대로다', async ({ page }) => {
   await page.locator('#theme').click();
   await page.locator('#quest-close').click();
@@ -55,10 +80,9 @@ test('어두운 화면과 퀘스트 닫기는 다시 열어도 그대로다', as
   await expect(page.locator('#quest')).toBeHidden();
 });
 
-test('메뉴는 네 개이고, 화면이 없는 메뉴는 준비 중이라고 알려 준다', async ({ page }) => {
+test('메뉴는 네 개이고 모두 화면으로 이어진다', async ({ page }) => {
   await expect(page.locator('.nav > *')).toHaveText(['홈', '지도', '챗봇', '프로필']);
-  await page.getByRole('button', { name: '챗봇' }).click();
-  await expect(page.getByRole('status')).toHaveText('챗봇은 준비 중이에요');
+  await expect(page.locator('.nav > a')).toHaveCount(4);
 });
 
 test('화면이 옆으로 넘치지 않는다', async ({ page }) => {
