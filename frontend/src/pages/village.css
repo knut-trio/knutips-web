@@ -118,8 +118,8 @@
 /* 끝나기 조금 전에 누티 얼굴이 보이는 작은 원으로 잠깐 머문다 */
 @keyframes iris-close {
   0% { --hole: var(--reach); animation-timing-function: cubic-bezier(0.3, 0.5, 0.6, 1); }
-  70% { --hole: 84px; }
-  86% { --hole: 76px; animation-timing-function: ease-in; }
+  70% { --hole: var(--face); }
+  86% { --hole: calc(var(--face) * 0.9); animation-timing-function: ease-in; }
   100% { --hole: 0px; }
 }
 @keyframes iris-open {

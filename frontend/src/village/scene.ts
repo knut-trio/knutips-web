@@ -284,7 +284,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
     if (!width || !height) return;
     const { from, edges } = VIEWS[place];
     const { x, z } = hero.group.position;
-    const portrait = close === 'nuti' && ([[x - 0.75, 0, z], [x + 0.75, 0, z], [x, 1.5, z]] as Point[]);
+    const portrait = close === 'nuti' && ([[x - 0.75, -0.08, z], [x + 0.75, -0.08, z], [x, 1.32, z]] as Point[]);
     const near = portrait || (close && close !== 'nuti' && CLOSE[close]);
     const corners = (near || edges).map((at) => new Vector3(...at));
     // 위쪽의 사과 개수와 안내에 가리지 않을 만큼 비운다
@@ -320,6 +320,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
 
   function glide(seconds: number) {
     if (!gliding) return;
+    if (!close) glideSpeed = Math.min(9, glideSpeed + seconds * 8);
     const step = 1 - Math.exp(-seconds * glideSpeed);
     eye.target.lerp(goal.target, step);
     eye.distance += (goal.distance - eye.distance) * step;
@@ -481,16 +482,20 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
 
     // 문을 드나들 때 누티를 크게 잡는다. now 면 다가가지 않고 바로 잡는다
     focusNuti(now = false) {
+      stir();
       close = 'nuti';
       gliding = !now;
-      glideSpeed = 4;
+      glideSpeed = 5;
+      flakes.visible = false; // 카메라 바로 앞을 지나가면 얼굴을 가린다
       aim();
     },
     // 크게 잡은 누티에서 천천히 물러나 전체를 보여 준다
     pullBack() {
+      stir();
       close = null;
       gliding = true;
-      glideSpeed = 4;
+      glideSpeed = 0.2; // 누티가 먼저 보이게 천천히 물러나기 시작한다
+      flakes.visible = !light;
       aim();
     },
 

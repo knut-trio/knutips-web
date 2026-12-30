@@ -131,7 +131,7 @@ export function Village({ cards, topics, important, onLogin, onLeave }: Props) {
     const [x, y] = [left + width / 2, top + height / 2];
     const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)); // 화면 구석까지 덮는 원
     setCursor(null);
-    setDoor({ step: 'closing', to, style: { '--x': `${x}px`, '--y': `${y}px`, '--reach': `${reach}px` } as CSSProperties });
+    setDoor({ step: 'closing', to, style: { '--x': `${x}px`, '--y': `${y}px`, '--reach': `${reach}px`, '--face': `${Math.min(width, height) * 0.21}px` } as CSSProperties });
   }
 
   // 까만 화면 뒤에서 자리를 옮기고, 원이 커지기 시작할 때 카메라가 물러난다
