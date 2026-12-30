@@ -372,6 +372,15 @@ test('남은 날을 보여 주고, 사흘 안에 끝나면 급하다고 표시�
   await expect(page.locator('.left-days.soon')).toHaveCount(2);
 });
 
+test('이어서 물으면 바로 앞 질문을 함께 보낸다', async ({ page }) => {
+  const sent = await answerWith(page, answered);
+  await openAgent(page);
+  await ask(page, '휴학하려면 어떻게 해?');
+  await expect(page.getByRole('log')).toContainText('1월 13일까지 신청해요.');
+  await ask(page, '그거 언제까지야?');
+  await expect.poll(() => sent).toEqual([{ question: '휴학하려면 어떻게 해?' }, { question: '그거 언제까지야?', previous: '휴학하려면 어떻게 해?' }]);
+});
+
 test('에이전트의 예시 질문은 누르면 바로 묻고, 대화가 시작되면 사라진다', async ({ page }) => {
   await pickWith(page, [notice]);
   const sent = await answerWith(page, answered);

@@ -115,8 +115,8 @@ public class ChatController {
 	}
 
 	private ChatAnswer answer(Ticket ticket, SearchRequest request, Consumer<Step> onStep) {
-		return chatLimiter.run(ticket, () -> chatService.answer(request.question(), request.student(),
-				LocalDate.now(ZoneId.of("Asia/Seoul")), onStep));
+		return chatLimiter.run(ticket, () -> chatService.answer(request.question(), request.previous(), request.student(),
+				request.interests(), LocalDate.now(ZoneId.of("Asia/Seoul")), onStep));
 	}
 
 	private void writeLine(OutputStream output, HttpServletResponse response, Object line) {
