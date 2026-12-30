@@ -2,6 +2,7 @@ package com.knutips.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.hamcrest.Matchers.startsWith;
@@ -54,6 +55,9 @@ import com.knutips.TestcontainersConfiguration;
 import com.knutips.notice.Notice;
 import com.knutips.notice.NoticeBoard;
 import com.knutips.notice.NoticeRepository;
+import com.knutips.tip.Tip;
+import com.knutips.tip.TipDetail;
+import com.knutips.tip.TipRepository;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -93,6 +97,9 @@ class ChatApiTest {
 	NoticeRepository noticeRepository;
 
 	@Autowired
+	TipRepository tipRepository;
+
+	@Autowired
 	MockMvc mockMvc;
 
 	@DynamicPropertySource
@@ -103,6 +110,7 @@ class ChatApiTest {
 	@BeforeEach
 	void reset() {
 		noticeRepository.deleteAll();
+		tipRepository.deleteAll();
 		asked.clear();
 		verdict = "{\"ok\": true}";
 		broken = false;
@@ -140,6 +148,22 @@ class ChatApiTest {
 				{"question": "고래", "status": "ENROLLED", "grade": 3, "department": "컴퓨터공학과", "entryYear": 2023}"""))
 			.andExpect(status().isOk());
 		assertThat(asked.getFirst()).contains("학생 정보: 재학생, 3학년, 컴퓨터공학과, 2023학번\n질문: 고래");
+	}
+
+	@Test
+	void 무엇인지_말하지_않고_꿀팁을_물으면_관심_주제에서_골라_준다() throws Exception {
+		tipRepository.save(tip("test-food", "food", "고래 빵집"));
+		tipRepository.save(tip("test-dorm", "dorm", "고래 기숙사"));
+
+		String body = "{\"question\": \"오늘의 꿀팁 알려줘\", \"interests\": [\"dorm\"]}";
+		mockMvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(jsonPath("$.status").value("ANSWERED"))
+			.andExpect(jsonPath("$.sources[*].id", contains("test-dorm")));
+		ask("꿀팁 있어?").andExpect(jsonPath("$.sources[*].id", containsInAnyOrder("test-food", "test-dorm")));
+		assertThat(asked).isEmpty();
+
+		ask("고래 꿀팁 알려줘").andExpect(status().isOk());
+		assertThat(asked).isNotEmpty();
 	}
 
 	@Test
@@ -400,6 +424,10 @@ class ChatApiTest {
 
 	private void save(long id, NoticeBoard board, String title, LocalDate postedOn) {
 		noticeRepository.save(new Notice(id, board, title, "부서", postedOn, null, null, "내용", List.of()));
+	}
+
+	private static Tip tip(String id, String categoryId, String title) {
+		return new Tip(id, 1, categoryId, "분류", null, title, new TipDetail(null, null, null, null, null, List.of(), null, null, null, null));
 	}
 
 	private void save(long id, String title, String content) {
