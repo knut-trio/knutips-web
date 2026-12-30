@@ -24,9 +24,10 @@ export type Banner = { tag: string; title: string; url: string; until?: string }
 export type Shortcut = { name: string; icon: string; url: string | null };
 export type Shortcuts = { school: Shortcut[]; ask: Shortcut[] };
 export type ScheduleEvent = { name: string; date: string; source: string };
+// live: 서버가 모은 공지를 합쳤다. collectedOn 은 앱에 든 공지를 모은 날이라 맞지 않는다
 export type Notices = {
   collectedOn: string;
-  boards: { name: string; label?: string; url: string; items: { title: string; date: string; url: string }[] }[];
+  boards: { name: string; label?: string; live?: boolean; url: string; items: { title: string; date: string; url: string }[] }[];
 };
 
 // 지도의 좌표는 왼쪽 위가 (0, 0), 오른쪽 아래가 (1, 1)이다. width 와 height 는 실제 길이(m).

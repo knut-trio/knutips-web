@@ -47,6 +47,31 @@ test('공지 탭을 누르면 목록과 더보기 주소가 바뀐다', async ({
   expect(await page.locator('#notice-more').getAttribute('href')).not.toBe(before);
 });
 
+test('서버가 모은 새 공지를 합쳐 최근 5개를 보여 준다', async ({ page }) => {
+  const known = 'https://www.ut.ac.kr/cop/bbs/BBSMSTR_000000000055/selectBoardArticle.do?nttId=1126885';
+  await page.route('**/api/notices?board=*', (route) => route.fulfill({ json: route.request().url().endsWith('ACADEMIC') ? [
+    { title: '고래 학사 안내', postedOn: '2099-01-04', url: 'https://www.ut.ac.kr/1' },
+    { title: '서버에도 있는 공지', postedOn: '2026-12-21', url: known },
+  ] : [] }));
+  await page.goto('/');
+  const items = page.locator('#notice-items li');
+  await expect(items).toHaveCount(5);
+  await expect(items.first()).toContainText('고래 학사 안내');
+  await expect(page.locator(`#notice-items a[href="${known}"]`)).toHaveCount(1);
+  await expect(page.locator('#notice-items')).not.toContainText('서버에도 있는 공지');
+  await expect(page.locator('.notices .note')).toContainText('학교 홈페이지에서 모은 공지예요.');
+  // 서버에 없는 게시판은 앱에 든 공지를 모은 날과 함께 보여 준다
+  await page.getByRole('tab', { name: '장학' }).click();
+  await expect(items).toHaveCount(5);
+  await expect(page.locator('.notices .note')).toContainText('에 모은 공지예요.');
+});
+
+test('서버가 답하지 않아도 홈은 앱에 든 공지로 열린다', async ({ page }) => {
+  await page.route('**/api/notices?board=*', () => { /* 답하지 않는다 */ });
+  await page.goto('/');
+  await expect(page.locator('#notice-items li')).toHaveCount(5);
+});
+
 test('고른 공지 탭만 분류마다 다른 바탕색이 있고, 누르기 충분히 크다', async ({ page }) => {
   const background = (tab) => tab.evaluate((el) => getComputedStyle(el).backgroundColor);
   const seen = new Set();
