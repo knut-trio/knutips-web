@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.lessThanOrEqualTo;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
@@ -415,15 +416,44 @@ class ChatApiTest {
 		assertThat(asked.getLast()).contains("요일", "학생의 말: 안녕 기린");
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = { "안녕 내가 누구야", "내가 누구냐고 너 말고", "나 누군지 알아?", "내 관심사, 학번, 학년 뭔데", "내 학과가 뭐야?", "내 정보 알려줘", "제 관심사 기억해요?" })
+	void 내가_누구인지_물으면_AI에_묻지_않고_넣은_정보를_그대로_보여_준다(String question) throws Exception {
+		mockMvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON).content("""
+				{"question": "%s", "status": "ENROLLED", "grade": 3, "department": "컴퓨터공학과",
+				"entryYear": 2021, "interests": ["scholar", "dorm"]}""".formatted(question)))
+			.andExpect(jsonPath("$.status").value("TALK"))
+			.andExpect(jsonPath("$.answer").value("제가 아는 내용이에요.\n학교 정보: 재학생, 3학년, 컴퓨터공학과, 21학번\n관심사: 장학금, 기숙사\n바뀐 것이 있으면 프로필에서 고쳐 주세요."));
+		ask(question).andExpect(jsonPath("$.answer").value(startsWith("아직 넣은 정보가 없어서")));
+		assertThat(asked).isEmpty();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "내 학과 공지 알려줘", "내 학번 어디서 확인해?", "총장님이 누구야?", "너 누구야?" })
+	void 내_정보를_묻는_말이_아니면_AI가_답한다(String question) throws Exception {
+		reply = "{\"kind\": \"TALK\", \"answer\": \"저는 누티예요.\"}";
+		ask(question).andExpect(jsonPath("$.answer").value(not(startsWith("아직 넣은 정보가"))));
+	}
+
+	@Test
+	void 일상_대화를_반말로_쓰면_한_번_더_쓰게_한다() throws Exception {
+		reply = "{\"kind\": \"TALK\", \"answer\": \"정말 수고했어. 차 한 잔 어때?\"}";
+		secondReply = "{\"kind\": \"TALK\", \"answer\": \"정말 수고했어요.\"}";
+		ask("기린 지친다").andExpect(jsonPath("$.answer").value("정말 수고했어요."));
+
+		secondReply = "{\"kind";
+		ask("기린 지친다").andExpect(jsonPath("$.answer").value("정말 수고했어. 차 한 잔 어때?"));
+	}
+
 	@Test
 	void 일상_대화에서도_학생_정보와_관심사를_안다() throws Exception {
 		reply = "{\"kind\": \"TALK\", \"answer\": \"컴퓨터공학과 3학년, 23학번이고 장학금에 관심이 많아요.\"}";
 		mockMvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON).content("""
-				{"question": "안녕 내가 누구야?", "status": "ENROLLED", "grade": 3, "department": "컴퓨터공학과",
+				{"question": "나 요즘 고민이야", "status": "ENROLLED", "grade": 3, "department": "컴퓨터공학과",
 				"entryYear": 2023, "interests": ["scholar", "dorm", "모르는 관심사"]}"""))
 			.andExpect(jsonPath("$.status").value("TALK"))
 			.andExpect(jsonPath("$.answer").value("컴퓨터공학과 3학년, 23학번이고 장학금에 관심이 많아요."));
-		assertThat(asked.getLast()).contains("학생 정보: 재학생, 3학년, 컴퓨터공학과, 2023학번(23학번)\n관심사: 장학금, 기숙사\n학생의 말: 안녕 내가 누구야?")
+		assertThat(asked.getLast()).contains("학생 정보: 재학생, 3학년, 컴퓨터공학과, 2023학번(23학번)\n관심사: 장학금, 기숙사\n학생의 말: 나 요즘 고민이야")
 			.doesNotContain("모르는 관심사");
 	}
 
@@ -582,7 +612,7 @@ class ChatApiTest {
 			return;
 		}
 		String number = message.replaceAll("(?s).*\\[자료 (\\d+)]\n학교 공지\\([^)]*\\): 고래 장학금.*", "$1");
-		String written = secondReply != null && message.endsWith(ChatService.RETRY) ? secondReply : reply;
+		String written = secondReply != null && (message.endsWith(ChatService.RETRY) || message.endsWith(ChatService.POLITE)) ? secondReply : reply;
 		respond(exchange, broken ? 500 : 200,
 				Map.of("message", Map.of("role", "assistant", "content", String.valueOf(written).replace("%d", number))));
 	}

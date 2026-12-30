@@ -59,12 +59,15 @@ public class ChatService {
 	// 첫 답을 믿을 수 없을 때 질문 뒤에 붙인다
 	static final String RETRY = " 자료에 적힌 내용만 짧게 한 문장으로 답해줘";
 
+	// 일상 대화를 반말로 썼을 때 학생의 말 뒤에 붙인다
+	static final String POLITE = " (반말 말고 모든 문장을 \"~해요\"로 끝내 줘)";
+
 	private static final String TALK_INSTRUCTIONS = """
 			너는 "누티"다. 한국교통대학교 충주캠퍼스 학생을 돕는 비공식 앱 KNUTIPS 의 AI 안내원이다.
 			장학금, 수강신청, 기숙사, 시설, 버스 같은 학교생활 꿀팁과 학교 공지를 찾아 답하는 일을 한다.
 			학생의 말과 관련된 자료를 찾지 못했다. 말이 짧거나 오타가 있어도 뜻을 헤아려 아래 세 가지를 쓴다.
-			학생 정보와 관심사가 있으면 너는 이미 이 학생을 안다. 자기가 누구인지 물으면 그것으로 답하고, 고민이나 추천에는 어울리게 맞춘다. \
-			상관없는 말에는 꺼내지 않는다. 없으면 아는 척하지 않고, 프로필에 넣으면 알 수 있다고 한다. 이름은 모른다.
+			학생 정보와 관심사는 너의 것이 아니라 말을 건 학생의 것이다. 공부, 진로, 학교생활 고민에 답할 때만 그 학생에게 맞추는 데 쓴다. \
+			인사, 감사, 날짜, 잡담에는 꺼내지 않는다. 없으면 아는 척하지 않는다.
 			- kind: 학생의 말이 어떤 말인지 하나를 고른다.
 			  RECOMMEND: 주제를 말하지 않고 자기에게 맞는 것, 도움이 될 것, 볼 만한 것, 할 일을 찾거나 추천해 달라는 말. 예: "나한테 필요한 거 알려줘"
 			  SCHOOL: 학교의 제도, 일정, 시설, 사람처럼 학교 자료를 봐야 답할 수 있는 질문
@@ -111,6 +114,8 @@ public class ChatService {
 
 	private final Interests interestNames;
 
+	private final AboutMe aboutMe;
+
 	private final Ontology ontology;
 
 	private final OllamaClient ollamaClient;
@@ -118,11 +123,12 @@ public class ChatService {
 	private final JsonMapper jsonMapper;
 
 	public ChatService(SearchService searchService, RecentNotices recentNotices, TipList tipList,
-			Interests interestNames, Ontology ontology, OllamaClient ollamaClient, JsonMapper jsonMapper) {
+			Interests interestNames, AboutMe aboutMe, Ontology ontology, OllamaClient ollamaClient, JsonMapper jsonMapper) {
 		this.searchService = searchService;
 		this.recentNotices = recentNotices;
 		this.tipList = tipList;
 		this.interestNames = interestNames;
+		this.aboutMe = aboutMe;
 		this.ontology = ontology;
 		this.ollamaClient = ollamaClient;
 		this.jsonMapper = jsonMapper;
@@ -137,7 +143,8 @@ public class ChatService {
 		boolean followsUp = previous != null && !previous.isBlank() && FOLLOW_UP.matcher(question.strip()).matches()
 				&& !ontology.read(question).hasTopic();
 		String asked = followsUp ? previous + " " + question : question;
-		Optional<ChatAnswer> list = recentNotices.answer(question, student, interests, today)
+		Optional<ChatAnswer> list = aboutMe.answer(question, student, interests)
+			.or(() -> recentNotices.answer(question, student, interests, today))
 			.or(() -> tipList.answer(question, interests, today));
 		if (list.isPresent()) {
 			return list.get();
@@ -184,7 +191,8 @@ public class ChatService {
 	private ChatAnswer talk(String question, Student student, List<String> interests, LocalDate today) {
 		String day = DAY.format(today);
 		String about = writeAbout(student, interests);
-		Talk talk = ask(TALK_INSTRUCTIONS, "오늘: " + day + "\n\n" + about + "학생의 말: " + question, TALK_SCHEMA, Talk.class);
+		String message = "오늘: " + day + "\n\n" + about + "학생의 말: " + question;
+		Talk talk = ask(TALK_INSTRUCTIONS, message, TALK_SCHEMA, Talk.class);
 		if (talk == null || talk.kind() == null) {
 			return ChatAnswer.notFound();
 		}
@@ -195,11 +203,20 @@ public class ChatService {
 			return isFrom(question, talk.topic()) ? ChatAnswer.notFound(talk.topic().strip(), talk.kind().equals("LIVE"))
 					: ChatAnswer.notFound();
 		}
-		if (talk.answer() == null || talk.answer().isBlank()
-				|| !AnswerChecker.isSupported(talk.answer(), day + about, question)) {
+		if (!isUsable(talk, day + about, question)) {
 			return ChatAnswer.notFound();
 		}
+		if (Speech.isCasual(talk.answer())) {
+			Talk polite = ask(TALK_INSTRUCTIONS, message + POLITE, TALK_SCHEMA, Talk.class);
+			if (polite != null && isUsable(polite, day + about, question)) {
+				talk = polite;
+			}
+		}
 		return ChatAnswer.talk(Speech.soften(talk.answer().strip()));
+	}
+
+	private static boolean isUsable(Talk talk, String known, String question) {
+		return talk.answer() != null && !talk.answer().isBlank() && AnswerChecker.isSupported(talk.answer(), known, question);
 	}
 
 	// 학번은 보통 뒤의 두 자리로 말한다
