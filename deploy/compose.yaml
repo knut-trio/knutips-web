@@ -16,6 +16,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?install.sh 가 만드는 .env 에 있어요}
       OLLAMA_URL: http://ollama:11434
       CHAT_MODEL: qwen3.6:27b
+      # 버스 실시간 도착에 쓴다. .env 에 없으면 시간표만 나온다
+      TAGO_KEY: ${TAGO_KEY:-}
       # 학교 공지를 매일 8시와 18시에 모은다. 끄려면 "-" 로 바꾼다
       NOTICE_CRON: "0 0 8,18 * * *"
     depends_on:
