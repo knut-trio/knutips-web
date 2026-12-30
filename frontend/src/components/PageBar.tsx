@@ -1,5 +1,6 @@
 import { t } from '../lib/i18n';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { Logo } from './Logo';
 import { Nav } from './Nav';
 import { ThemeButton } from './ThemeButton';
 import { Svg } from './icons';
@@ -16,7 +17,7 @@ export function PageBar({ back, current = '홈' }: { back: string; current?: str
           event.preventDefault();
           navigate(-1);
         }}><Svg><path d="M15 4 7 12l8 8" /></Svg></Link>
-        <Link className="logo" to="/" aria-label={t('KNUTIPS 홈')}>KNUTIPS</Link>
+        <Link className="logo" to="/" aria-label={t('KNUTIPS 홈')}><Logo color="burgundy" /></Link>
         <Nav current={current} />
         <ThemeButton />
       </div>

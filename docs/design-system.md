@@ -17,6 +17,8 @@
 | `public/assets/icons/topic/` | 소분류 3D 아이콘 |
 | `public/assets/icons/line/` | 선 아이콘 ([Lucide](https://lucide.dev)) |
 | `public/assets/cards/` | 꿀팁 카드 그림 (360×420 webp) |
+| `public/assets/logo-*.webp` | 글자 로고. 버건디와 크림 |
+| `public/assets/app-*.png` | 앱 아이콘. 192·512는 둥근 모양, 180은 아이폰용, `maskable`은 안드로이드용 |
 
 잘 만든 예시로 `src/pages/Tip.tsx`와 `src/pages/tip.css`를 봐요.
 
@@ -61,6 +63,7 @@
 | 클래스 | 쓰는 곳 |
 |---|---|
 | `.page-bar` | 안쪽 화면의 상단 바 (뒤로, 로고, 메뉴, 어두운 화면). `<PageBar back="/" />`, 홈이 아닌 메뉴면 `current="지도"`처럼 적어요 |
+| `.logo` | 글자 로고. 버건디 바탕에는 `<Logo color="cream" />`, 크림색이나 흰 바탕에는 `<Logo color="burgundy" />`를 써요. 버건디는 어두운 화면에서 크림으로 바뀌어요 |
 | `.nav` | 메뉴. `<Nav current="홈" />` |
 | `.language-picker`, `.language-menu` | 로그인과 프로필에는 `<LanguagePicker />`, 홈에는 `<LanguagePicker compact />`를 써요. 언어 이름은 해당 언어로 보여 줘요. |
 | `.card-row`, `.card` | 꿀팁 카드. `<TipCard title="…" image="…" />` |
