@@ -82,6 +82,9 @@ class ChatApiTest {
 
 	static volatile String reply;
 
+	// 첫 답이 버려진 뒤 다시 쓴 답. 없으면 처음과 같은 답을 쓴다
+	static volatile String secondReply;
+
 	// 답을 다시 읽은 AI 의 판정
 	static volatile String verdict;
 
@@ -112,6 +115,7 @@ class ChatApiTest {
 		noticeRepository.deleteAll();
 		tipRepository.deleteAll();
 		asked.clear();
+		secondReply = null;
 		verdict = "{\"ok\": true}";
 		broken = false;
 		gate = new CountDownLatch(0);
@@ -164,6 +168,25 @@ class ChatApiTest {
 
 		ask("고래 꿀팁 알려줘").andExpect(status().isOk());
 		assertThat(asked).isNotEmpty();
+	}
+
+	@Test
+	void 답을_믿을_수_없으면_한_번_더_쓰게_한다() throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생\n신청기간: 2099. 1. 4. ~ 1. 18.");
+		reply = """
+				{"answer": "90일쯤 남았어요.", "sources": [%d]}""";
+		secondReply = """
+				{"answer": "1월 18일까지예요.", "sources": [%d]}""";
+
+		ask("고래 장학금 언제까지야?").andExpect(jsonPath("$.status").value("ANSWERED"))
+			.andExpect(jsonPath("$.answer").value("1월 18일까지예요."));
+
+		secondReply = """
+				{"answer": "80일쯤 남았어요.", "sources": [%d]}""";
+		ask("고래 장학금 언제까지야?").andExpect(jsonPath("$.status").value("LINKS_ONLY"));
+		secondReply = """
+				{"answer": "잘 모르겠어요.", "sources": []}""";
+		ask("고래 장학금 언제까지야?").andExpect(jsonPath("$.status").value("LINKS_ONLY"));
 	}
 
 	@Test
@@ -506,8 +529,9 @@ class ChatApiTest {
 			return;
 		}
 		String number = message.replaceAll("(?s).*\\[자료 (\\d+)]\n학교 공지\\([^)]*\\): 고래 장학금.*", "$1");
+		String written = secondReply != null && message.endsWith(ChatService.RETRY) ? secondReply : reply;
 		respond(exchange, broken ? 500 : 200,
-				Map.of("message", Map.of("role", "assistant", "content", String.valueOf(reply).replace("%d", number))));
+				Map.of("message", Map.of("role", "assistant", "content", String.valueOf(written).replace("%d", number))));
 	}
 
 	private static void respond(HttpExchange exchange, int status, Object answer) throws IOException {
