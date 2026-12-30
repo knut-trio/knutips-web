@@ -43,7 +43,7 @@ docker compose up -d --build
 | http://localhost:8081/api/notices | 모아 둔 학교 공지 중 최근 100개. `?board=ACADEMIC`(학사), `SCHOLARSHIP`(장학), `GENERAL`(일반), `DORMITORY`(충주생활관), `DEPT_352`(컴퓨터공학과) 같은 `NoticeBoard.java`의 이름으로 골라요. `labels`에 마감일과 대상(학생 상태, 학년, 학과)이 있어요 |
 | http://localhost:8081/api/notices/departments | 공지를 모으는 학과 이름 |
 | http://localhost:8081/api/search | 질문과 뜻이 가까운 꿀팁과 공지를 5개까지 찾아요. 주소창에서는 안 되고 아래처럼 보내요 |
-| http://localhost:8081/api/picks | 묻지 않아도 먼저 보여 줄 공지 3개. 마감이 남고 학생에게 해당하는 것만, 마감이 가까운 순서로 줘요. 대상을 읽지 못한 공지는 뒤에 와요. 학생 정보만 보내고(없으면 `{}`) AI는 쓰지 않아요 |
+| http://localhost:8081/api/picks | 묻지 않아도 먼저 보여 줄 공지 3개. 마감이 남고 학생에게 해당하는 것만, 마감이 가까운 순서로 줘요. `interests`(고른 관심사)를 보내면 그 주제의 공지가 앞에 와요. 대상을 읽지 못한 공지는 뒤에 와요. 학생 정보만 보내고(없으면 `{}`) AI는 쓰지 않아요 |
 | http://localhost:8081/api/chat | 찾은 자료만 보고 답해요. 보내는 방법은 찾기와 같아요 |
 | http://localhost:8081/api/chat/stream | 답을 만드는 과정(`SEARCH` → `WRITE` → `CHECK`)을 한 줄씩 보내고, 마지막 줄에 답을 보내요. 챗봇 화면이 써요 |
 
@@ -61,7 +61,7 @@ docker compose up -d --build
 curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"question": "복수전공 신청하고 싶어", "status": "ENROLLED", "grade": 3, "department": "컴퓨터학부"}'
 ```
 
-`question`만 꼭 있으면 돼요. 학생 정보를 넣으면 대상이 아닌 공지를 빼요. `status`는 `ENROLLED`(재학), `ON_LEAVE`(휴학), `RETURNING`(복학), `NEW`(신입·편입), `GRADUATING`(졸업예정) 중 하나예요. 마감이 지난 공지는 늘 빼요. 질문과 학생 정보는 저장하지 않아요. 줄임말과 학교 말은 온톨로지(`backend/src/main/resources/ontology.json`)로 이어요. 서버를 켠 뒤 첫 질문은 자료를 읽느라 10초쯤 걸려요.
+`question`만 꼭 있으면 돼요. 학생 정보를 넣으면 대상이 아닌 공지를 빼요. `status`는 `ENROLLED`(재학), `ON_LEAVE`(휴학), `RETURNING`(복학), `NEW`(신입·편입), `GRADUATING`(졸업예정) 중 하나예요. `entryYear`(입학한 해, 23학번이면 2023)는 챗봇이 답을 고를 때만 봐요. 마감이 지난 공지는 늘 빼요. 질문과 학생 정보는 저장하지 않아요. 줄임말과 학교 말은 온톨로지(`backend/src/main/resources/ontology.json`)로 이어요. 서버를 켠 뒤 첫 질문은 자료를 읽느라 10초쯤 걸려요.
 
 온톨로지는 학생이 쓰는 말, 학교가 쓰는 말, 주제 사이의 관계를 적은 사전이에요. 챗봇이 못 알아듣는 말이 있으면 여기에 더해요.
 
@@ -72,6 +72,7 @@ curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"
 | `parent` | 더 넓은 주제 | `장학금` |
 | `titles` | 공지 제목에 있으면 같은 주제로 보는 말 | `장학` |
 | `boards`, `tips` | 여기에 있는 글은 모두 이 주제 | `DORMITORY`, `dorm` |
+| `interests` | 이 관심사를 고른 학생에게 먼저 추천할 주제 | `scholar` |
 | `within` | 이 주제를 함께 물을 때만 읽기 | "신청"은 `생활관`과 함께일 때만 `모집` |
 
 답하기(`/api/chat`)의 `status`는 다섯 중 하나예요. 답의 날짜·숫자가 자료에 있는지 서버가 보고, 질문에 맞는 답인지 AI가 한 번 더 읽어요.

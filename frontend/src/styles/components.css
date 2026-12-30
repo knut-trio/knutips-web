@@ -103,6 +103,21 @@ body {
 .link-list a { display: flex; align-items: center; gap: var(--space-3); min-height: 50px; padding: var(--space-2) var(--space-4); font-weight: 600; word-break: keep-all; }
 .link-list .mask-icon { width: 20px; height: 20px; color: var(--color-brand-text); }
 
+/* 학생 정보: 누르면 고치는 줄과 입력 칸 */
+.student p { font-size: var(--text-sm); color: var(--color-text-sub); }
+.student { padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); }
+.student .fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: var(--space-4) 0; }
+.student .fields label { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--text-sm); font-weight: 700; }
+.student .fields:last-child { margin-bottom: 0; }
+/* 16px 보다 작으면 아이폰이 화면을 키운다 */
+.student .fields select, .student .fields input { width: 100%; min-width: 0; min-height: 48px; padding: 0 var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: 500 16px var(--font); }
+.student-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.student-summary { display: flex; align-items: center; justify-self: start; gap: var(--space-2); max-width: 100%; min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-full); font-size: var(--text-sm); font-weight: 600; text-align: left; }
+.student-summary .line-icon { width: 18px; height: 18px; color: var(--color-text-sub); }
+.student-summary small { flex: none; font-size: var(--text-xs); color: var(--color-brand-text); }
+.student h2 { font-size: 17px; font-weight: 800; letter-spacing: -.03em; }
+@media (hover: hover) { .student-summary:hover { border-color: var(--color-text-sub); } }
+
 /* 확인이 필요한 내용 안내 */
 .caution { display: flex; gap: 10px; padding: 14px var(--space-4); border-radius: var(--radius-md); background: var(--color-brand-soft); line-height: 1.55; word-break: keep-all; }
 .caution .mask-icon { width: 22px; height: 22px; color: var(--color-brand-text); }
@@ -112,6 +127,8 @@ body {
 .toast.show { opacity: 1; visibility: visible; }
 
 @media (min-width: 900px) {
+  .student .fields { grid-template-columns: repeat(3, 1fr) 1.5fr; }
+  .student-actions { display: flex; justify-content: flex-end; }
   body { padding-bottom: 0; }
   .nav { position: static; display: flex; height: 72px; padding: 0; border: 0; background: none; color: inherit; }
   .page-bar { border-bottom: 1px solid var(--color-line); }

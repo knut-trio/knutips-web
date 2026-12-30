@@ -131,6 +131,18 @@ class ChatApiTest {
 	}
 
 	@Test
+	void 학생_정보를_AI_에_알려_준다() throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생");
+		reply = """
+				{"answer": "고래 장학금이 있어요.", "sources": [%d]}""";
+
+		mockMvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON).content("""
+				{"question": "고래", "status": "ENROLLED", "grade": 3, "department": "컴퓨터공학과", "entryYear": 2023}"""))
+			.andExpect(status().isOk());
+		assertThat(asked.getFirst()).contains("학생 정보: 재학생, 3학년, 컴퓨터공학과, 2023학번\n질문: 고래");
+	}
+
+	@Test
 	void 대상을_모르는_공지로_답하면_원문을_보라고_알려_준다() throws Exception {
 		save(1, "고래 장학금", "자세한 내용은 첨부 참고");
 		reply = """

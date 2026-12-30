@@ -8,19 +8,33 @@ import static com.knutips.notice.StudentStatus.RETURNING;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.knutips.notice.NoticeLabels;
 import com.knutips.notice.StudentStatus;
 
 /**
  * 질문한 학생. 모르는 값은 null 이고, 그 조건으로는 거르지 않는다. 저장하지 않는다.
+ *
+ * @param entryYear 입학한 해. 23학번이면 2023
  */
-public record Student(StudentStatus status, Integer grade, String department) {
+public record Student(StudentStatus status, Integer grade, String department, Integer entryYear) {
 
 	// 확실히 대상이 아닐 때만 false 다. 공지에 조건이 안 적혀 있으면 대상으로 본다
 	boolean matches(NoticeLabels labels) {
 		return matchesStatus(labels.statuses()) && matchesGrade(labels) && matchesDepartment(labels.departments());
+	}
+
+	// AI 에 알려 줄 말. 예: 재학생, 3학년, 컴퓨터공학과, 2023학번. 아는 것이 없으면 빈 글이다
+	public String describe() {
+		return Stream
+			.of(status == null ? null : status.text(), grade == null ? null : grade + "학년", department,
+					entryYear == null ? null : entryYear + "학번")
+			.filter(Objects::nonNull)
+			.collect(Collectors.joining(", "));
 	}
 
 	private boolean matchesStatus(Set<StudentStatus> targets) {

@@ -3,7 +3,6 @@
   background: var(--color-canvas);
 
   .chat { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; min-height: calc(100dvh - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 0 var(--space-4); word-break: keep-all; overflow-wrap: anywhere; }
-  .student p { font-size: var(--text-sm); color: var(--color-text-sub); }
 
   /* 휴대폰에서는 대화 목록을 여는 단추와 제목이 위에 붙는다 */
   .chat-side { display: none; }
@@ -43,18 +42,8 @@
   .fresh .composer { position: static; padding: var(--space-3) 0 0; }
   .fresh .examples { padding-bottom: var(--space-6); }
 
-  .student { padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); }
   .chat h2 { margin-bottom: var(--space-1); font-size: 17px; font-weight: 800; letter-spacing: -0.03em; }
   .chat .hello h2 { margin: 0; font-size: 26px; }
-  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: var(--space-4) 0; }
-  .fields label { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--text-sm); font-weight: 700; }
-  .fields label:last-child { grid-column: 1 / -1; }
-  /* 16px 보다 작으면 아이폰이 화면을 키운다 */
-  .fields select, .fields input { width: 100%; min-width: 0; min-height: 48px; padding: 0 var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: 500 16px var(--font); }
-  .student-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-  .student-summary { display: flex; align-items: center; justify-self: start; gap: var(--space-2); max-width: 100%; min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-full); font-size: var(--text-sm); font-weight: 600; text-align: left; }
-  .student-summary .line-icon { width: 18px; height: 18px; color: var(--color-text-sub); }
-  .student-summary small { flex: none; font-size: var(--text-xs); color: var(--color-brand-text); }
 
   /* 에이전트: 묻기 전에 먼저 보여 주는 오늘의 브리핑 */
   .briefing { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-top: var(--space-2); }
@@ -123,7 +112,7 @@
   }
   @media (hover: hover) {
     .examples button:hover { background: var(--color-icon-bg); color: var(--color-text); }
-    .picks a:hover, .asks button:hover, .student-summary:hover { border-color: var(--color-text-sub); }
+    .picks a:hover, .asks button:hover { border-color: var(--color-text-sub); }
     .copy:hover { color: var(--color-text); }
     .chat-new:hover, .chat-agent:hover { background: var(--color-line); }
     /* 지우기는 가리킨 대화에만 보인다. 키보드로 옮겨 가도 보인다 */
@@ -142,9 +131,6 @@
     .briefing header img { width: 88px; height: 88px; }
     .chat .briefing header h2 { font-size: 26px; }
     .chat .hello h2 { font-size: 30px; }
-    .fields { grid-template-columns: 1fr 1fr 1.4fr; }
-    .fields label:last-child { grid-column: auto; }
-    .student-actions { display: flex; justify-content: flex-end; }
     .turn { scroll-margin-top: 140px; }
     .turn:last-child:not(:first-child), .briefing ~ .log .turn:last-child { min-height: calc(100dvh - 250px); }
     .composer { bottom: 0; padding-bottom: var(--space-3); }

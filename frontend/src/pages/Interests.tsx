@@ -5,19 +5,19 @@ import type { Interest } from '../lib/data';
 import { readIds, writeIds } from '../lib/profile';
 import { toast } from '../lib/toast';
 
-export function Interests({ topics, onDone }: { topics: Interest[]; onDone?: () => void }) {
+export function Interests({ topics, onDone }: { topics: Interest[]; onDone?: (skipped: boolean) => void }) {
   const [saved, setSaved] = useState(() => readIds('interests'));
   const [editing, setEditing] = useState(saved === null);
   const [draft, setDraft] = useState(saved ?? []);
   const selected = topics.filter(({ id }) => saved?.includes(id));
 
-  function save(ids: string[]) {
+  function save(ids: string[], skipped = false) {
     try {
       writeIds('interests', ids);
       setSaved(ids);
       setEditing(false);
       if (ids.length || saved !== null) toast(t('관심사를 저장했어요'));
-      onDone?.();
+      onDone?.(skipped);
     } catch {
       toast(t('저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요'));
     }
@@ -61,7 +61,7 @@ export function Interests({ topics, onDone }: { topics: Interest[]; onDone?: () 
       <div className="interest-actions">
         <span aria-live="polite">{t('{}개 선택', draft.length)}</span>
         {saved === null
-          ? <button type="button" onClick={() => save([])}>{t('나중에 할게요')}</button>
+          ? <button type="button" onClick={() => save([], true)}>{t('나중에 할게요')}</button>
           : <button type="button" onClick={() => setEditing(false)}>{t('취소')}</button>}
         <button type="button" className="button primary" onClick={() => save(draft)}>{t('관심사 저장')}</button>
       </div>
