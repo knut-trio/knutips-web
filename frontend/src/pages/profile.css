@@ -21,6 +21,11 @@
   }
   .first-interests .interest-actions { position: sticky; bottom: 0; padding: var(--space-3) 0 max(var(--space-3), env(safe-area-inset-bottom)); background: var(--color-canvas); }
   .profile section { margin-top: var(--space-6); }
+  .language-setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .language-setting .language-picker { flex: 1 1 270px; }
+  @media (max-width: 480px) {
+    .language-setting .language-picker { max-width: none; flex-basis: 100%; }
+  }
   .profile h2 { font-size: var(--text-xl); font-weight: 800; letter-spacing: -.035em; }
   .profile h2 span { color: var(--color-brand-text); margin-left: var(--space-1); }
   .profile-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
@@ -29,11 +34,12 @@
 
   .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
   .choices label, .chosen li { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; }
+  .choices label:lang(en) { padding-inline: var(--space-2); gap: var(--space-1); }
   .choices label { position: relative; min-height: 52px; padding: var(--space-2) var(--space-3); cursor: pointer; border-radius: var(--radius-md); border: 1px solid var(--color-line); background: var(--color-card); }
   .choices .mask-icon { width: 20px; height: 20px; }
   .choices label:has(:focus-visible) { outline: 2px solid var(--color-brand-text); outline-offset: 2px; }
   .choices label:has(:checked) { color: var(--color-brand-text); background: var(--color-brand-soft); border-color: currentColor; }
-  .choices svg { margin-left: auto; width: 16px; height: 16px; stroke-width: 3; }
+  .choices svg { flex: none; margin-left: auto; width: 16px; height: 16px; stroke-width: 3; }
   .interest-actions { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-4); font-size: var(--text-sm); color: var(--color-text-sub); }
   .interest-actions span { margin-right: auto; font-weight: 700; color: var(--color-brand-text); }
   .interest-actions button { min-height: 44px; }

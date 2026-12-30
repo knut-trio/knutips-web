@@ -1,4 +1,5 @@
 // 손으로 움직이는 캠퍼스 지도와 그 위의 단추
+import { t } from '../lib/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { Outside } from '../components/Outside';
@@ -17,7 +18,7 @@ const LOCATION_NOTE = {
   denied: '위치 권한이 꺼져 있어요. 브라우저 설정에서 이 사이트의 위치를 허용해 주세요.',
   insecure: '이 주소(http)에서는 위치를 쓸 수 없어요. https 주소로 열어 주세요.',
   unavailable: '위치를 찾지 못했어요. 기기의 위치 기능이 켜져 있는지 확인해 주세요.',
-};
+} as const;
 const ROUGH = 50; // 오차가 이보다 크면(m) 점이 어긋날 수 있다고 알려 준다
 
 type Props = {
@@ -45,17 +46,17 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
     [routes, scene, trip],
   );
   const marked = useMemo(() => new Map(buildings.flatMap(({ id, name }): [string, string][] => {
-    if (id === trip?.from) return [[id, `출발 · ${name}`]];
-    if (id === trip?.to) return [[id, `도착 · ${name}`]];
+    if (id === trip?.from) return [[id, `${t('출발')} · ${name}`]];
+    if (id === trip?.to) return [[id, `${t('도착')} · ${name}`]];
     return id === selected ? [[id, name]] : [];
   })), [buildings, trip, selected]);
   const { state, point, away, accuracy, heading, start, stop } = location;
   const here = useMemo(() => point && scene.at(point), [point, scene]);
   const me = useMemo<Me | null>(() => here && { at: here, heading }, [here, heading]);
   const note = state === 'off' ? null
-    : state !== 'on' ? LOCATION_NOTE[state]
-    : away ? `지금 캠퍼스 밖이에요 · 약 ${Math.max(1, Math.round(away / 1000))}km`
-    : accuracy > ROUGH ? `위치가 약 ${Math.round(accuracy)}m까지 어긋날 수 있어요` : null;
+    : state !== 'on' ? t(LOCATION_NOTE[state])
+    : away ? t('지금 캠퍼스 밖이에요 · 약 {}km', Math.max(1, Math.round(away / 1000)))
+    : accuracy > ROUGH ? t('위치가 약 {}m까지 어긋날 수 있어요', Math.round(accuracy)) : null;
   // 내가 움직이면 지도도 따라간다. 지도를 직접 움직이거나 다른 곳을 보면 멈춘다.
   const following = useRef(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -250,16 +251,16 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
   return (
     <>
       <div className="map-head">
-        <strong>충주캠퍼스</strong>
+        <strong>{t('충주캠퍼스')}</strong>
         {children}
-        <div className="map-mode" role="group" aria-label="지도 보기 방식">
+        <div className="map-mode" role="group" aria-label={t('지도 보기 방식')}>
           {([3, 2] as const).map((item) => <button key={item} type="button" aria-pressed={mode === item} onClick={() => changeMode(item)}>{item}D</button>)}
         </div>
       </div>
       <div className="map-stage">
         <canvas
           ref={canvas} tabIndex={0} role="application"
-          aria-label="캠퍼스 지도. 방향키로 움직이고 +와 -로 확대·축소해요. 건물은 건물 목록에서도 고를 수 있어요."
+          aria-label={t('캠퍼스 지도. 방향키로 움직이고 +와 -로 확대·축소해요. 건물은 건물 목록에서도 고를 수 있어요.')}
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onKeyDown={onKeyDown}
         />
         <div className="map-notes">
@@ -267,11 +268,11 @@ export function CampusMap({ campus, buildings, selected, highlighted, trip, chos
           <span role="status">{note && <span className="map-note">{note}</span>}</span>
         </div>
         <div className="map-controls">
-          <button type="button" aria-label="지도 확대" onClick={() => zoomBy(1.27)}><LineIcon name="plus" /></button>
-          <button type="button" aria-label="지도 축소" onClick={() => zoomBy(1 / 1.27)}><LineIcon name="minus" /></button>
-          <button type="button" aria-label="지도 회전" onClick={() => animate({ angle: target.current.angle + Math.PI / 6 })}><LineIcon name="rotate-cw" /></button>
-          <button type="button" aria-label="전체 캠퍼스 보기" onClick={reset}><LineIcon name="house" /></button>
-          <button type="button" aria-label="내 위치" aria-pressed={state === 'on' || state === 'finding'} onClick={locate}><LineIcon name="locate-fixed" /></button>
+          <button type="button" aria-label={t('지도 확대')} onClick={() => zoomBy(1.27)}><LineIcon name="plus" /></button>
+          <button type="button" aria-label={t('지도 축소')} onClick={() => zoomBy(1 / 1.27)}><LineIcon name="minus" /></button>
+          <button type="button" aria-label={t('지도 회전')} onClick={() => animate({ angle: target.current.angle + Math.PI / 6 })}><LineIcon name="rotate-cw" /></button>
+          <button type="button" aria-label={t('전체 캠퍼스 보기')} onClick={reset}><LineIcon name="house" /></button>
+          <button type="button" aria-label={t('내 위치')} aria-pressed={state === 'on' || state === 'finding'} onClick={locate}><LineIcon name="locate-fixed" /></button>
         </div>
         {/* OpenStreetMap 자료를 쓰는 조건이라 지우면 안 된다 */}
         <Outside className="map-source" href="https://www.openstreetmap.org/copyright"><span>{campus.attribution}</span></Outside>

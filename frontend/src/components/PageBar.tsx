@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Nav } from './Nav';
 import { ThemeButton } from './ThemeButton';
@@ -10,12 +11,12 @@ export function PageBar({ back, current = '홈' }: { back: string; current?: str
   return (
     <header className="page-bar">
       <div className="page-bar-inner">
-        <Link className="icon-button" to={back} aria-label="뒤로" onClick={(event) => {
+        <Link className="icon-button" to={back} aria-label={t('뒤로')} onClick={(event) => {
           if (openedByLink) return;
           event.preventDefault();
           navigate(-1);
         }}><Svg><path d="M15 4 7 12l8 8" /></Svg></Link>
-        <Link className="logo" to="/" aria-label="KNUTIPS 홈">KNUTIPS</Link>
+        <Link className="logo" to="/" aria-label={t('KNUTIPS 홈')}>KNUTIPS</Link>
         <Nav current={current} />
         <ThemeButton />
       </div>

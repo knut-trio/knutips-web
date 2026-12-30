@@ -1,4 +1,5 @@
 // 오늘의 추천: 묻지 않아도 마감이 가까운 공지와 오늘의 꿀팁을 보여 준다
+import { t } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import { readPicks } from '../lib/chat';
 import type { Source, Student } from '../lib/chat';
@@ -42,7 +43,7 @@ export function Picks({ student }: { student: Student | null }) {
   if (!picks.length) return null;
   return (
     <section aria-labelledby="picks-title">
-      <h2 id="picks-title">오늘의 추천</h2>
+      <h2 id="picks-title">{t('오늘의 추천')}</h2>
       <ul className="link-list">
         {picks.map((source) => <li key={source.type + source.id}><SourceLink source={source} /></li>)}
       </ul>

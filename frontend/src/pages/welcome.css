@@ -16,13 +16,16 @@
   .welcome-content { width: 100%; font-size: clamp(46px, 8vmin, 72px); }
   header { background: var(--knut-burgundy); }
   h1 { font-size: 1em; font-weight: 900; line-height: 1; letter-spacing: -.055em; }
-  header p { margin-top: var(--space-2); font-weight: 600; font-size: var(--text-md); }
+  header p { text-wrap: balance; margin-top: var(--space-2); font-weight: 600; font-size: var(--text-md); }
   section { font-size: var(--text-md); }
+  .language-picker { margin: var(--space-5) auto 0; color: var(--color-on-brand); background: color-mix(in srgb, currentColor 10%, transparent); border-color: color-mix(in srgb, currentColor 26%, transparent); }
+  .language-picker [aria-pressed="true"] { background: var(--color-on-brand); color: var(--knut-burgundy); }
+  .language-picker button:focus-visible { outline-color: var(--color-on-brand); }
   .wave { width: min(48vw, 26svh, 216px); aspect-ratio: 1; object-fit: contain; margin: clamp(20px, 5svh, 52px) auto var(--space-4); }
   h2 { font-size: clamp(21px, 3svh, 26px); font-weight: 800; letter-spacing: -.04em; }
   section p { margin-top: var(--space-2); opacity: .85; text-wrap: balance; }
-  .google-login, .login-note, .retry { display: grid; place-items: center; width: min(100%, 320px); min-height: 44px; margin: clamp(20px, 4svh, 40px) auto 0; }
-  .google-login:empty::before { content: '로그인을 불러오고 있어요'; font-size: var(--text-sm); }
+  .google-login, .login-note, .retry { display: grid; place-items: center; width: min(100%, 320px); min-height: 44px; margin: var(--space-4) auto 0; }
+  .google-login:empty::before { content: attr(data-loading); font-size: var(--text-sm); }
   .retry { border-radius: var(--radius-full); background: var(--color-on-brand); color: var(--knut-burgundy); font-weight: 700; }
   .guest { min-height: 44px; margin-top: var(--space-3); font-weight: 600; opacity: .9; }
   .guest:hover, .retry:hover { text-decoration: underline; text-underline-offset: 4px; }

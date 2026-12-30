@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { useState } from 'react';
 import { syncThemeColor } from '../lib/page';
 import { Svg } from './icons';
@@ -14,7 +15,7 @@ export function ThemeButton() {
   }
 
   return (
-    <button type="button" className="icon-button" id="theme" aria-label="어두운 화면" aria-pressed={dark} onClick={toggle}>
+    <button type="button" className="icon-button" id="theme" aria-label={t('어두운 화면')} aria-pressed={dark} onClick={toggle}>
       <Svg><path d="M20 14.5A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z" /></Svg>
     </button>
   );
