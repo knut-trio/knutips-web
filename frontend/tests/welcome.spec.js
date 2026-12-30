@@ -61,6 +61,7 @@ test('둘러보면 관심사를 묻지 않고 프로필에서 다시 로그인�
   await page.reload();
   await page.getByRole('link', { name: '프로필' }).click();
   await expect(page.getByText('무엇이 궁금하세요?')).toHaveCount(0);
+  await page.getByRole('button', { name: '설정' }).click();
   await page.getByRole('button', { name: '로그인', exact: true }).click();
   await expect(page.locator('.login')).toBeVisible();
   await expect(page.locator('.intro')).toHaveCount(0);
