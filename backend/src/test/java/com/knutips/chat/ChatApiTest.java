@@ -162,6 +162,17 @@ class ChatApiTest {
 	}
 
 	@Test
+	void 답을_쓸_때_본_자료를_모두_보고_다시_읽는다() throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생");
+		save(2, "고래 특강", "평일에만 열려요");
+		reply = """
+				{"answer": "고래 장학금은 평일에만 신청해요.", "sources": [%d]}""";
+
+		ask("고래").andExpect(jsonPath("$.sources", hasSize(1)));
+		assertThat(asked.getLast()).contains("답변: ", "고래 장학금", "평일에만 열려요");
+	}
+
+	@Test
 	void 자료에_답이_없으면_찾지_못했다고_한다() throws Exception {
 		save(1, "고래 장학금", "내용");
 		reply = """

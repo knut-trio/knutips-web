@@ -127,8 +127,9 @@ public class ChatService {
 		if (!AnswerChecker.isSupported(reply.answer(), String.join("\n", used), question)) {
 			return false;
 		}
+		// AI 는 답에 쓴 자료의 번호를 빠뜨리기도 한다. 고른 자료만 보여 주면 맞는 답도 버리게 된다
 		Review review = ask(REVIEW_INSTRUCTIONS,
-				write(used, today) + "질문: " + question + "\n답변: " + reply.answer(), REVIEW_SCHEMA, Review.class);
+				write(sources, today) + "질문: " + question + "\n답변: " + reply.answer(), REVIEW_SCHEMA, Review.class);
 		return review != null && review.ok();
 	}
 

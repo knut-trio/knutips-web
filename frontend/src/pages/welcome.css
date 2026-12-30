@@ -26,6 +26,8 @@
   h2 { font-size: clamp(21px, 3svh, 26px); font-weight: 800; letter-spacing: -.04em; }
   section p { margin-top: var(--space-2); opacity: .85; text-wrap: balance; }
   .google-login, .login-note, .retry { display: grid; place-items: center; width: min(100%, 320px); min-height: 44px; margin: var(--space-4) auto 0; }
+  /* 구글 단추는 밝은 화면용이다. 어두운 설정이 전해지면 브라우저가 단추 뒤를 흰색으로 채운다 */
+  .google-login { color-scheme: light; }
   .google-login:empty::before { content: attr(data-loading); font-size: var(--text-sm); }
   .retry { border-radius: var(--radius-full); background: var(--color-on-brand); color: var(--knut-burgundy); font-weight: 700; }
   .guest { min-height: 44px; margin-top: var(--space-3); font-weight: 600; opacity: .9; }
