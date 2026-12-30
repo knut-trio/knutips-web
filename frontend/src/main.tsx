@@ -49,8 +49,6 @@ const router = createBrowserRouter([
           { path: '/category.html', loader: loadCategory, Component: Category },
           { path: '/map.html', loader: loadMap, Component: MapPage },
           { path: '/chat.html', Component: Chat },
-          // 3D 도구가 커서 마을을 열 때만 받는다
-          { path: '/village.html', lazy: async () => ({ Component: (await import('./pages/Village')).Village }) },
           { path: '/tip.html', loader: loadTip, Component: Tip },
           { path: '/profile.html', loader: () => needsLogin() ? null : loadProfile(), Component: Profile },
           { path: '*', element: <Navigate to="/" replace /> },

@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 // 화면 주소마다 index.html 을 복사해 둔다. 그래야 링크로 바로 들어와도 열린다. 새 화면을 만들면 여기에 주소를 더한다.
-const pages = ['category.html', 'tip.html', 'map.html', 'chat.html', 'village.html', 'profile.html'];
+const pages = ['category.html', 'tip.html', 'map.html', 'chat.html', 'profile.html'];
 
 // 챗봇은 백엔드에 묻는다. 백엔드를 켜는 법은 README 에 있다
 const proxy = { '/api': 'http://localhost:8081' };

@@ -28,13 +28,13 @@ export function setAccount(account: Account | null) {
 }
 
 // 비회원의 기존 savedTips는 그대로 둔다. 공용 기기에서 다른 계정으로 옮기지 않는다.
-export function profileKey(field: 'savedTips' | 'interests' | 'village') {
+export function profileKey(field: 'savedTips' | 'interests' | 'village' | 'readMail') {
   const account = currentAccount();
   if (account) return `knutips.google.${account.sub}.${field}`;
   return field === 'savedTips' ? field : `knutips.guest.${field}`;
 }
 
-export function readIds(field: 'savedTips' | 'interests'): string[] | null {
+export function readIds(field: 'savedTips' | 'interests' | 'readMail'): string[] | null {
   const raw = localStorage.getItem(profileKey(field));
   if (!raw) return null;
   try {
@@ -44,6 +44,6 @@ export function readIds(field: 'savedTips' | 'interests'): string[] | null {
   return null;
 }
 
-export function writeIds(field: 'savedTips' | 'interests', ids: string[]) {
+export function writeIds(field: 'savedTips' | 'interests' | 'readMail', ids: string[]) {
   localStorage.setItem(profileKey(field), JSON.stringify(ids));
 }

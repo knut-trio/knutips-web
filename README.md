@@ -117,7 +117,7 @@ docker compose up -d db
 | `src/pages/` | 화면. `Home`(홈), `Category`(분류), `Tip`(상세), `Map`(지도), `Chat`(챗봇)과 화면마다 CSS가 있어요 |
 | `src/components/` | 여러 화면이 함께 쓰는 부품 (메뉴, 상단 바, 카드, 아이콘, 안내) |
 | `src/map/` | 지도 그림. 캠퍼스 그리기(`scene.ts`), 손으로 움직이기(`CampusMap`), 층 그림(`FloorStack`), 길 계산(`route.ts`)과 길찾기 칸(`Directions`), 내 위치(`location.ts`) |
-| `src/village/` | 사과마을의 3D 모양(`models.ts`)과 움직임(`scene.ts`). 사과와 꾸미기 규칙은 `src/lib/village.ts`에 있어요 |
+| `src/village/` | 프로필에 나오는 집과 사과마을의 3D 모양(`models.ts`)과 움직임(`scene.ts`). 사과, 꾸미기, 옷 규칙은 `src/lib/village.ts`에 있어요 |
 | `src/lib/` | 함께 쓰는 기능 (내용 읽기, 챗봇에 묻기, 저장, 안내 띄우기, 보던 자리 되살리기) |
 | `src/styles/tokens.css` | 색·글자·간격 기준. 값은 여기서만 바꿔요 |
 | `src/styles/components.css` | 여러 화면에서 함께 쓰는 부품의 모양 |

@@ -44,10 +44,12 @@ test('학교 정보는 건너뛰고, 나중에 프로필에서 넣을 수 있다
   await firstLogin(page);
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   await page.goto('/profile.html');
+  await page.getByRole('button', { name: '내 정보', exact: true }).click();
   await page.getByRole('button', { name: '내 정보 넣기' }).click();
   await page.getByLabel('학년').selectOption({ label: '2학년' });
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await page.reload();
+  await page.getByRole('button', { name: '내 정보', exact: true }).click();
   await expect(page.locator('.student-summary')).toContainText('2학년');
 });
 
@@ -59,12 +61,14 @@ test('탈퇴하면 그 계정의 정보만 모두 지운다', async ({ page }) =
   await page.evaluate(() => {
     localStorage.setItem('knutips.chats.student', JSON.stringify([{ id: '1', at: 1, turns: [{ id: 1, question: '지울 질문' }] }]));
     localStorage.setItem('knutips.google.student.savedTips', '["life-02"]');
+    localStorage.setItem('knutips.google.student.village', '{"apples":3}');
     localStorage.setItem('knutips.google.other.savedTips', '["life-02"]');
     localStorage.setItem('savedTips', '["life-02"]');
   });
   await page.goto('/profile.html');
   const left = () => page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) => key.split('.').includes('student')).length);
 
+  await page.getByRole('button', { name: '설정' }).click();
   page.once('dialog', (dialog) => dialog.dismiss());
   await page.getByRole('button', { name: '회원 탈퇴' }).click();
   expect(await left()).toBeGreaterThan(2);
