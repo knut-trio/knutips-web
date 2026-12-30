@@ -43,7 +43,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
   let frames = 0;
   let average = 1 / 60; // 한 장면을 그리는 데 걸린 시간(초)의 평균
   let restless = 0; // 가볍게 그릴 때 더 그려야 하는 장면 수
-  const stir = () => { restless = 10; };
+  const stir = () => { restless = 3; };
 
   const renderer = new WebGLRenderer({ antialias: !light, alpha: true });
   renderer.shadowMap.enabled = true;
@@ -218,8 +218,10 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
       } else hero.group.position.add(way.setLength(step));
     }
     pace += ((path.length ? 1 : 0) - pace) * Math.min(1, seconds * 12);
+    if (pace > 0.02) stir();
     const turn = Math.atan2(Math.sin(heading - hero.group.rotation.y), Math.cos(heading - hero.group.rotation.y));
     hero.group.rotation.y += turn * Math.min(1, seconds * 10);
+    if (Math.abs(turn) > 0.02) stir();
     const swing = Math.sin(time * 13) * 0.7 * pace;
     hero.legs[0].rotation.x = hero.arms[1].rotation.x = swing;
     hero.legs[1].rotation.x = hero.arms[0].rotation.x = -swing;
@@ -328,7 +330,8 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
     stir();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1 : 2));
+    // 가볍게 그릴 때는 큰 화면도 50만 점까지만 그리고 늘려서 보여 준다
+    renderer.setPixelRatio(Math.min(devicePixelRatio, light ? Math.min(1, Math.sqrt(500_000 / (width * height))) : 2));
     renderer.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -442,7 +445,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
     if (place === 'yard') moveMailbox(time);
     glide(seconds);
     const lid = close === 'chest' ? -1.15 : 0;
-    treasure.lid.rotation.x += (lid - treasure.lid.rotation.x) * (calm ? 1 : Math.min(1, seconds * 9));
+    treasure.lid.rotation.x += (lid - treasure.lid.rotation.x) * (calm || light ? 1 : Math.min(1, seconds * 9));
     treasure.inside.visible = treasure.lid.rotation.x < -0.35;
     motions = motions.filter((motion) => motion(seconds));
     if (flakes.visible && place === 'yard') moveFlakes(time);
@@ -471,7 +474,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
       if (spot === close) return;
       stir();
       close = spot;
-      gliding = !calm;
+      gliding = !calm && !light;
       aim();
     },
 
