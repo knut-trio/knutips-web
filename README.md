@@ -89,6 +89,20 @@ curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"
 
 확인을 통과해도 틀릴 수 있으니, 화면에는 `sources`의 원문 링크를 꼭 함께 보여 줘요. 답을 쓰는 모델은 `CHAT_MODEL=qwen3.6:27b docker compose up -d`처럼 바꿀 수 있어요. 큰 모델은 답이 더 정확하지만 느려요. 작은 모델(`qwen3:4b`)은 "통금 시간"을 외박 신청 마감 시간으로 잘못 답한 적이 있어서, 학교 컴퓨터에서는 `qwen3.6:27b`를 써요. 작은 모델은 개발할 때만 써요.
 
+구글 계정마다 학교 정보, 관심사, 저장한 꿀팁을 DB에 저장해요. 이메일, 이름, 사진은 저장하지 않아요. 화면은 아직 이 주소를 쓰지 않아요.
+
+| 주소 | 하는 일 |
+|---|---|
+| `POST /api/login` | 구글 로그인 버튼이 준 `credential`을 확인하고 로그인 쿠키를 줘요. 처음이면 회원이 돼요 |
+| `DELETE /api/login` | 이 기기에서 로그아웃해요 |
+| `GET /api/me` | 내 정보. `interests`가 `null`이면 아직 고르지 않은 거예요. `savedTips`는 나중에 저장한 것부터예요 |
+| `PUT /api/me/student` | 학교 정보를 통째로 바꿔요. 예: `{"status": "ENROLLED", "grade": 3, "department": "컴퓨터공학과", "entryYear": 2023}` |
+| `PUT /api/me/interests` | 관심사를 통째로 바꿔요. 예: `["scholar", "dorm"]` |
+| `PUT`, `DELETE /api/me/saved-tips/{꿀팁 id}` | 꿀팁을 저장하거나 저장을 풀어요 |
+| `DELETE /api/me` | 탈퇴해요. DB에 있는 내 정보를 모두 지우고 모든 기기에서 로그아웃해요 |
+
+로그인은 30일 동안 이어지고, 로그인하지 않았으면 401이에요. 쿠키는 `Secure`라서 `https` 주소나 `localhost`에서만 돼요. 서버를 직접 실행할 때는 `GOOGLE_CLIENT_ID`에 화면의 `VITE_GOOGLE_CLIENT_ID`와 같은 값을 넣어요. 비어 있으면 아무도 로그인하지 못해요.
+
 코드를 고치면서 볼 때는 Java 21이 필요해요. DB만 Docker로 켜고 서버는 직접 실행해요.
 
 ```bash
@@ -104,6 +118,7 @@ docker compose up -d db
 | `src/main/java/com/knutips/notice/` | 학교 공지 모으기(`NoticeCollector`), 학교 화면 읽기(`SchoolPage`), 본문에서 이름표 읽기(`NoticeLabels`), 조회 주소(`NoticeController`) |
 | `src/main/java/com/knutips/search/` | 대상이 아닌 공지 거르기(`Student`), 뜻이 가까운 자료 찾기(`SearchService`), 먼저 보여 줄 공지 고르기(`PickController`) |
 | `src/main/java/com/knutips/chat/` | 자료로 답하기(`ChatService`), 답의 날짜·숫자 확인(`AnswerChecker`) |
+| `src/main/java/com/knutips/member/` | 회원. 구글 로그인 확인(`GoogleLogin`), 내 정보·저장·탈퇴(`MemberService`), 주소(`MemberController`) |
 | `src/main/java/com/knutips/ai/` | AI 부르기(`OllamaClient`) |
 | `src/main/resources/db/migration/` | DB 표를 만드는 파일. 이미 합친 파일은 고치지 말고 `V2__`처럼 새로 만들어요 |
 

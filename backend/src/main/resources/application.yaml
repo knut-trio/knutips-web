@@ -30,6 +30,10 @@ knutips:
     cron: "${NOTICE_CRON:-}"
     # 켜면서 한 번 모을지
     collect-on-start: ${NOTICE_COLLECT_ON_START:false}
+  # 구글 로그인 확인. client-id 는 비밀이 아니고 화면(VITE_GOOGLE_CLIENT_ID)과 같은 값이다. 비어 있으면 아무도 로그인하지 못한다
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
   # 이 컴퓨터에서 돌리는 AI(Ollama). 자료를 찾고 답을 쓸 때 쓴다
   ai:
     base-url: ${OLLAMA_URL:http://localhost:11434}
