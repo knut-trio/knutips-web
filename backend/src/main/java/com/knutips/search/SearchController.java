@@ -21,6 +21,8 @@ public class SearchController {
 
 	private static final int MAX_QUESTION_LENGTH = 200;
 
+	private static final int MAX_DEPARTMENT_LENGTH = 30;
+
 	private final SearchService searchService;
 
 	public SearchController(SearchService searchService) {
@@ -42,16 +44,18 @@ public class SearchController {
 		}
 	}
 
-	public record SearchRequest(String question, StudentStatus status, Integer grade, String department) {
+	public record SearchRequest(String question, StudentStatus status, Integer grade, String department,
+			Integer entryYear) {
 
 		public void requireQuestion() {
-			if (question == null || question.isBlank() || question.length() > MAX_QUESTION_LENGTH) {
+			if (question == null || question.isBlank() || question.length() > MAX_QUESTION_LENGTH
+					|| (department != null && department.length() > MAX_DEPARTMENT_LENGTH)) {
 				throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 			}
 		}
 
 		public Student student() {
-			return new Student(status, grade, department);
+			return new Student(status, grade, department, entryYear);
 		}
 
 	}

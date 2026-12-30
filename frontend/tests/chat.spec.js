@@ -69,6 +69,7 @@ test('꿀팁을 보고 돌아와도 대화가 남아 있다', async ({ page }) =
 test('내 정보를 넣으면 질문과 함께 보내고 이 탭에서만 기억한다', async ({ page, context }) => {
   const sent = await answerWith(page, answered);
   await openAgent(page);
+  await page.getByRole('button', { name: '내 정보 넣기' }).click();
   await page.getByLabel('학생 상태').selectOption({ label: '휴학생' });
   await page.getByLabel('학년').selectOption({ label: '3학년' });
   await page.getByLabel('학과').fill(' 컴퓨터학부 ');
@@ -82,22 +83,24 @@ test('내 정보를 넣으면 질문과 함께 보내고 이 탭에서만 기억
 
   const other = await context.newPage();
   await openAgent(other);
-  await expect(other.getByLabel('학생 상태')).toHaveValue('');
+  await expect(other.locator('.student-summary')).toHaveText('내 정보 넣기');
 });
 
 test('학과는 공지를 모으는 학과 이름에서 고를 수 있다', async ({ page }) => {
   await page.route('**/api/notices/departments', (route) => route.fulfill({ json: ['컴퓨터공학과', '간호학과'] }));
   await openAgent(page);
+  await page.getByRole('button', { name: '내 정보 넣기' }).click();
   await expect(page.getByLabel('학과')).toHaveAttribute('list', 'departments');
   await expect(page.locator('#departments option')).toHaveCount(2);
 });
 
-test('내 정보는 건너뛰었다가 나중에 넣을 수 있다', async ({ page }) => {
+test('내 정보는 눌렀을 때만 묻고, 취소하면 닫힌다', async ({ page }) => {
   await openAgent(page);
-  await page.getByRole('button', { name: '건너뛰기' }).click();
   await expect(page.getByLabel('학년')).toHaveCount(0);
   await page.getByRole('button', { name: '내 정보 넣기' }).click();
   await expect(page.getByLabel('학년')).toBeVisible();
+  await page.getByRole('button', { name: '취소' }).click();
+  await expect(page.getByLabel('학년')).toHaveCount(0);
 });
 
 // 서버가 보낸 줄을 하나씩 받게 한다. page.evaluate 로 push(줄) 을 부른다
@@ -361,10 +364,28 @@ test('묻지 않아도 마감이 가까운 공지와 오늘의 꿀팁을 보여 
   await expect(page).toHaveURL(/tip\.html\?id=/);
 });
 
+test('남은 날을 보여 주고, 사흘 안에 끝나면 급하다고 표시한다', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-30T00:30:00+09:00'));
+  await pickWith(page, ['2026-12-30', '2027-01-02', '2027-01-13'].map((deadline, id) => ({ ...notice, id: String(id), deadline })));
+  await openAgent(page);
+  await expect(page.locator('.left-days')).toHaveText(['오늘', 'D-3', 'D-14']);
+  await expect(page.locator('.left-days.soon')).toHaveCount(2);
+});
+
+test('에이전트의 예시 질문은 누르면 바로 묻고, 대화가 시작되면 사라진다', async ({ page }) => {
+  await pickWith(page, [notice]);
+  const sent = await answerWith(page, answered);
+  await openAgent(page);
+  await page.getByRole('button', { name: '오늘 올라온 공지가 뭐야?' }).click();
+  await expect.poll(() => sent).toEqual([{ question: '오늘 올라온 공지가 뭐야?' }]);
+  await expect(page.getByRole('list', { name: '예시 질문' })).toHaveCount(0);
+});
+
 test('에이전트에 내 정보를 넣으면 추천도 다시 고르고, 질문해도 추천이 남아 있다', async ({ page }) => {
   const sent = await pickWith(page, [notice]);
   await answerWith(page, answered);
   await openAgent(page);
+  await page.getByRole('button', { name: '내 정보 넣기' }).click();
   await page.getByLabel('학년').selectOption({ label: '3학년' });
   await page.getByRole('button', { name: '저장' }).click();
   await expect.poll(() => sent.at(-1)).toEqual({ grade: 3 });
