@@ -2,6 +2,7 @@ package com.knutips.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -44,6 +46,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.knutips.TestcontainersConfiguration;
 import com.knutips.notice.Notice;
@@ -192,6 +195,30 @@ class ChatApiTest {
 				"{\"step\":\"CHECK\"}");
 		assertThat(lines).hasSize(4);
 		assertThat(JSON.readTree(lines.getLast()).at("/answer/status").asString()).isEqualTo("ANSWERED");
+		assertThat(JSON.readTree(lines.getLast()).get("left").isInt()).isTrue();
+	}
+
+	@Test
+	void 한도를_넘으면_까닭을_알려_주고_AI에_묻지_않는다() throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생");
+		reply = """
+				{"answer": "고래 장학금이 있어요.", "sources": [%d]}""";
+		String device = UUID.randomUUID().toString();
+		for (int i = 0; i < 5; i++) {
+			mockMvc.perform(askFrom(device)).andExpect(status().isOk());
+		}
+		asked.clear();
+		mockMvc.perform(askFrom(device))
+			.andExpect(status().isTooManyRequests())
+			.andExpect(jsonPath("$.limit").value("MINUTE"))
+			.andExpect(jsonPath("$.value").value(lessThanOrEqualTo(60)));
+		assertThat(asked).isEmpty();
+	}
+
+	private static MockHttpServletRequestBuilder askFrom(String device) {
+		return post("/api/chat").header("X-Device-Id", device)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"question\": \"고래\"}");
 	}
 
 	// 모아 두었다가 한꺼번에 보내면 AI 가 답하기 전에는 아무 줄도 오지 않는다
