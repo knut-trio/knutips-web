@@ -70,6 +70,8 @@ curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"
 | `ANSWERED` | 확인을 통과한 답이에요. `sources`는 답에 쓴 자료예요 |
 | `LINKS_ONLY` | 확인을 통과하지 못해서 답은 버렸어요. `sources`는 찾은 자료 전부예요 |
 | `NOT_FOUND` | 자료가 없어요 |
+| `NOTICES` | "오늘 올라온 공지 뭐야?"처럼 날짜로 묻는 질문이에요. AI 없이 올라온 날로 골라요 |
+| `TALK` | 인사, 날짜 질문 같은 일상 대화예요. 자료 없이 AI가 답해요 |
 
 한 기기에서 1분에 5번, 하루에 50번까지 물을 수 있어요. 같은 인터넷 주소는 1분에 30번까지 받고, 서버는 한 번에 하나씩 답하며 10개까지 기다리게 해요. 넘으면 429와 까닭(`limit`: `MINUTE`, `DAY`, `BUSY`)을 줘요. 횟수는 서버 메모리에만 있어서 다시 켜면 0부터 세요. 숫자는 `ChatLimiter`에서 바꿔요.
 

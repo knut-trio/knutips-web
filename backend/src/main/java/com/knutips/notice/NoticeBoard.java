@@ -91,6 +91,11 @@ public enum NoticeBoard {
 		return Stream.of(values()).filter(board -> board.department != null).map(board -> board.department).toList();
 	}
 
+	// 학교 전체 게시판이면 null 이다
+	public String getDepartment() {
+		return department;
+	}
+
 	// 학교 전체 공지는 누구나, 학과 공지는 그 학과 학생만 본다
 	public boolean isFor(String studentDepartment) {
 		return department == null

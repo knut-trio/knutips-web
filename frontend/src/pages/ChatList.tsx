@@ -1,6 +1,6 @@
 // 챗봇의 왼쪽 목록: 새 대화, 하나뿐인 에이전트, 지난 대화
 import { t } from '../lib/i18n';
-import { LineIcon } from '../components/icons';
+import { LineIcon, Svg } from '../components/icons';
 import { AGENT, deleteChat } from '../lib/chat';
 import type { Chat } from '../lib/chat';
 import { asset } from '../lib/links';
@@ -27,7 +27,7 @@ export function ChatList({ chats, current, onOpen }: { chats: Chat[]; current: s
   const past = chats.filter(({ id }) => id !== AGENT);
   return (
     <nav className="chat-list" aria-label={t('대화 목록')}>
-      <button type="button" className="button primary" onClick={() => onOpen(null)}><LineIcon name="plus" />{t('새 대화')}</button>
+      <button type="button" className="chat-new" onClick={() => onOpen(null)}><Svg><path d="M12 4.5H6.5A2.5 2.5 0 0 0 4 7v10.5A2.5 2.5 0 0 0 6.5 20H17a2.5 2.5 0 0 0 2.5-2.5V12" /><path d="m18 3.5 2.5 2.5-8.5 8.5-3.5 1 1-3.5z" /></Svg>{t('새 대화')}</button>
       <button type="button" className="chat-agent" aria-current={current === AGENT || undefined} onClick={() => onOpen(AGENT)}>
         <span className="nuti-face"><img src={asset('nuti-wave.webp')} alt="" /></span>
         <span>{t('누티 에이전트')}<small>{t('오늘 챙길 것을 먼저 알려 줘요')}</small></span>

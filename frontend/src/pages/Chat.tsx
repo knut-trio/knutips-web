@@ -1,19 +1,22 @@
 // 챗봇 화면: 왼쪽은 대화 목록, 오른쪽은 대화창 하나. 답은 백엔드가 모아 둔 꿀팁과 학교 공지에서 찾아 만든다.
 import { t, language } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
 import { PageBar } from '../components/PageBar';
 import { LineIcon, Svg } from '../components/icons';
 import { AGENT, MAX_QUESTION, ask, deleteChat, openChat, readDepartments, readStudent, useChats, writeStudent } from '../lib/chat';
 import type { Answer, Blocked, Step, Student, Turn } from '../lib/chat';
 import { asset } from '../lib/links';
 import { usePage } from '../lib/page';
+import { toast } from '../lib/toast';
 import { ChatList, EXAMPLES, questionText } from './ChatList';
 import { Picks } from './Picks';
 import { SourceLink } from './SourceLink';
 
 const STATUSES = { ENROLLED: '재학생', ON_LEAVE: '휴학생', RETURNING: '복학생', NEW: '신입생·편입생', GRADUATING: '졸업예정자' } as const;
 const STEPS: [Step, '자료 찾기' | '답 쓰기' | '답 확인하기'][] = [['SEARCH', '자료 찾기'], ['WRITE', '답 쓰기'], ['CHECK', '답 확인하기']];
+
+const SOURCE_TITLES = { ANSWERED: '참고한 자료', NOTICES: '학교 공지', LINKS_ONLY: '관련 있어 보이는 자료', NOT_FOUND: '관련 있어 보이는 자료', TALK: '관련 있어 보이는 자료' } as const;
 
 // 이만큼 남았을 때부터 남은 횟수를 알려 준다
 const FEW_LEFT = 5;
@@ -90,30 +93,53 @@ function StudentInfo({ student, onChange }: { student: Student | null; onChange:
   );
 }
 
+// 서버가 정해 둔 문구는 한국어라서, 다른 언어에서는 번역한 문구로 바꾼다
+function answerText({ status, answer, sources }: Answer) {
+  if (language === 'ko' || status === 'ANSWERED' || status === 'TALK') return answer;
+  if (status === 'NOT_FOUND') return t('모아 둔 꿀팁과 공지에서 찾지 못했어요. 다른 말로 물어보거나 학교 홈페이지에서 확인해 주세요.');
+  if (status === 'NOTICES') return sources.length ? t('가장 최근에 올라온 공지예요.') : t('아직 모아 둔 공지가 없어요.');
+  return t('정확한 답을 확인하지 못해서 관련 있어 보이는 자료를 모았어요.');
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const copy = () => navigator.clipboard.writeText(text).then(() => setCopied(true), () => toast(t('복사하지 못했어요')));
+  return (
+    <button type="button" className="copy" onClick={copy}>
+      <Svg>{copied ? <path d="M5 12.5 10 17.5 19 7" /> : <><rect x="9" y="9" width="11" height="11" rx="2.5" /><path d="M5.5 15H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h8.5A1.5 1.5 0 0 1 15 5v.5" /></>}</Svg>
+      {copied ? t('복사했어요') : t('복사')}
+    </button>
+  );
+}
+
 const Reply = ({ answer }: { answer: Answer }) => (
   <>
-    <p className="bubble">{language === 'ko' || answer.status === 'ANSWERED' ? answer.answer : answer.status === 'NOT_FOUND'
-      ? t('모아 둔 꿀팁과 공지에서 찾지 못했어요.') : t('정확한 답을 확인하지 못해서 관련 있어 보이는 자료를 모았어요.')}</p>
+    <p className="bubble">{answerText(answer)}</p>
     {answer.sources.length > 0 && (
       <section className="sources">
-        <h3>{answer.status === 'ANSWERED' ? t('참고한 자료') : t('관련 있어 보이는 자료')}</h3>
+        <h3>{t(SOURCE_TITLES[answer.status])}</h3>
         <ul className="link-list">
           {answer.sources.map((source) => <li key={source.type + source.id}><SourceLink source={source} /></li>)}
         </ul>
       </section>
     )}
-    {answer.status === 'ANSWERED' && <p className="ai-note">{t('AI가 쓴 답이라 틀릴 수 있어요. 위 자료에서 꼭 확인해 주세요.')}</p>}
+    {navigator.clipboard && <CopyButton text={answerText(answer)} />}
   </>
 );
 
-// 답을 기다리는 동안만 보이고, 답이 나오면 사라진다
+// 지금까지 한 일을 한 줄씩 쌓는다. 답을 기다리는 동안만 보이고, 답이 나오면 사라진다
 function Progress({ step }: { step: Step }) {
   const now = STEPS.findIndex(([name]) => name === step);
   return (
     <ol className="progress">
-      {STEPS.map(([name, text], index) => (
+      {STEPS.slice(0, now + 1).map(([name, text], index) => (
         <li key={name} className={index < now ? 'done' : undefined} aria-current={index === now ? 'step' : undefined}>
-          <Svg>{index < now ? <path d="M5 12.5 10 17.500 19 7" /> : <circle cx="12" cy="12" r="8" />}</Svg>{t(text)}
+          <Svg>{index < now ? <path d="M5 12.5 10 17.5 19 7" /> : <circle cx="12" cy="12" r="8" />}</Svg>{t(text)}
         </li>
       ))}
     </ol>
@@ -133,34 +159,26 @@ function TurnView({ turn: { id, question, answer }, step, waiting }: { turn: Tur
     <div className="turn">
       <p className="question"><span className="sr-only">{t('내 질문:')} </span>{questionText(question)}</p>
       <div className="reply">
-        <NutiFace />
-        <div className="reply-body">
-          <span className="sr-only">{t('누티의 답:')} </span>
-          {step && <Progress step={step} />}
-          {(failed || blocked) && (
-            <>
-              <p className="bubble">{blocked ? blockedText(blocked) : t('지금은 답할 수 없어요. 잠시 뒤에 다시 물어봐 주세요.')}</p>
-              {blocked?.limit !== 'DAY' && <button type="button" className="button" disabled={waiting} onClick={() => ask(question, id)}><LineIcon name="rotate-cw" />{t('다시 묻기')}</button>}
-            </>
-          )}
-          {typeof answer === 'object' && 'status' in answer && <Reply answer={answer} />}
-        </div>
+        <span className="sr-only">{t('누티의 답:')} </span>
+        {step && <Progress step={step} />}
+        {(failed || blocked) && (
+          <>
+            <p className="bubble">{blocked ? blockedText(blocked) : t('지금은 답할 수 없어요. 잠시 뒤에 다시 물어봐 주세요.')}</p>
+            {blocked?.limit !== 'DAY' && <button type="button" className="button" disabled={waiting} onClick={() => ask(question, id)}><LineIcon name="rotate-cw" />{t('다시 묻기')}</button>}
+          </>
+        )}
+        {typeof answer === 'object' && 'status' in answer && <Reply answer={answer} />}
       </div>
     </div>
   );
 }
 
-const NutiFace = () => <span className="nuti-face"><img src={asset('nuti-wave.webp')} alt="" /></span>;
-
 // 에이전트는 묻기 전에 먼저 오늘 챙길 것을 알려 준다
 const Briefing = ({ student, onStudent }: { student: Student | null; onStudent: (student: Student) => void }) => (
   <div className="reply">
-    <NutiFace />
-    <div className="reply-body">
-      <p className="bubble">{t('안녕하세요, 누티예요. 내 정보에 맞춰 오늘 챙길 것을 골랐어요. 궁금한 건 이어서 물어보세요.')}</p>
-      <StudentInfo student={student} onChange={onStudent} />
-      <Picks student={student} />
-    </div>
+    <p className="bubble">{t('안녕하세요, 누티예요. 내 정보에 맞춰 오늘 챙길 것을 골랐어요. 궁금한 건 이어서 물어보세요.')}</p>
+    <StudentInfo student={student} onChange={onStudent} />
+    <Picks student={student} />
   </div>
 );
 
@@ -187,12 +205,19 @@ export function Chat() {
     seen.current = { current, last };
   }, [current, last]);
 
-  function send(event: FormEvent) {
-    event.preventDefault();
+  function send(event?: FormEvent) {
+    event?.preventDefault();
     const question = draft.trim();
     if (!question || waiting) return;
     setDraft('');
     void ask(question);
+  }
+
+  // Enter 는 보내기, Shift+Enter 는 줄바꿈. 한글을 조합하는 중의 Enter 는 글자를 끝내는 것이다
+  function pressKey(event: KeyboardEvent) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    send();
   }
 
   function open(id: string | null) {
@@ -229,10 +254,13 @@ export function Chat() {
             {turns.map((turn) => <TurnView key={turn.id} turn={turn} step={pending?.turn === turn.id ? pending.step : undefined} waiting={waiting} />)}
           </div>
           <form className="composer" onSubmit={send}>
-            <input aria-label={t('질문')} placeholder={t('궁금한 것을 물어보세요')} autoComplete="off" enterKeyHint="send"
-              value={draft} onChange={(event) => setDraft(event.target.value.slice(0, MAX_QUESTION))} />
-            <button type="submit" aria-label={t('보내기')} disabled={waiting || !draft.trim()}><Svg><path d="M12 19V5M5 12l7-7 7 7" /></Svg></button>
+            <div className="composer-box">
+              <textarea aria-label={t('질문')} placeholder={t('궁금한 것을 물어보세요')} rows={1} autoComplete="off" enterKeyHint="send"
+                value={draft} onChange={(event) => setDraft(event.target.value.slice(0, MAX_QUESTION))} onKeyDown={pressKey} />
+              <button type="submit" aria-label={t('보내기')} disabled={waiting || !draft.trim()}><Svg><path d="M12 19V5M5 12l7-7 7 7" /></Svg></button>
+            </div>
             {left !== undefined && left <= FEW_LEFT && <p className="left">{t('오늘 {}번 더 물어볼 수 있어요.', left)}</p>}
+            <p className="ai-note">{t('누티는 틀릴 수 있어요. 중요한 내용은 원문에서 확인해 주세요.')}</p>
           </form>
           {fresh && (
             <ul className="examples" aria-label={t('예시 질문')}>

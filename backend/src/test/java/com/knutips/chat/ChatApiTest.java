@@ -1,8 +1,10 @@
 package com.knutips.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.lessThanOrEqualTo;
+import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -179,7 +181,7 @@ class ChatApiTest {
 	void 자료에_답이_없으면_찾지_못했다고_한다() throws Exception {
 		save(1, "고래 장학금", "내용");
 		reply = """
-				{"answer": "관련 내용이 없어요.", "sources": []}""";
+				{"needsSource": true, "answer": "관련 내용이 없어요.", "sources": []}""";
 
 		ask("고래").andExpect(jsonPath("$.status").value("NOT_FOUND")).andExpect(jsonPath("$.sources", hasSize(0)));
 	}
@@ -259,9 +261,50 @@ class ChatApiTest {
 	}
 
 	@Test
-	void 찾은_자료가_없으면_AI에_묻지_않는다() throws Exception {
+	void 자료가_없어도_인사와_날짜_질문에는_답한다() throws Exception {
+		reply = "{\"needsSource\": false, \"answer\": \"안녕하세요, 저는 누티예요. 오늘은 " + TODAY.getMonthValue() + "월 "
+				+ TODAY.getDayOfMonth() + "일이에요.\"}";
+
+		ask("안녕 기린").andExpect(jsonPath("$.status").value("TALK"))
+			.andExpect(jsonPath("$.answer").value(startsWith("안녕하세요, 저는 누티예요.")))
+			.andExpect(jsonPath("$.sources", hasSize(0)));
+		assertThat(asked.getLast()).contains("요일", "학생의 말: 안녕 기린");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "{\"needsSource\": true, \"answer\": \"총장님은 누티예요.\"}",
+			"{\"needsSource\": false, \"answer\": \"등록금은 200만 원이에요.\"}", "{\"needs" })
+	void 자료가_없는데_학교_정보를_묻거나_지어낸_숫자가_있으면_찾지_못했다고_한다(String made) throws Exception {
+		reply = made;
 		ask("기린").andExpect(jsonPath("$.status").value("NOT_FOUND"));
+	}
+
+	@Test
+	void 오늘_올라온_공지는_AI에_묻지_않고_날짜로_고른다() throws Exception {
+		save(1, NoticeBoard.SCHOLARSHIP, "고래 장학금", TODAY);
+		save(2, NoticeBoard.DORMITORY, "생활관 안내", TODAY);
+		save(3, NoticeBoard.ACADEMIC, "지난 학사 안내", TODAY.minusDays(30));
+		save(4, NoticeBoard.DEPT_352, "컴공 졸업작품", TODAY);
+
+		ask("오늘 올라온 공지가 뭐야?").andExpect(jsonPath("$.status").value("NOTICES"))
+			.andExpect(jsonPath("$.answer").value("오늘 올라온 공지는 2개예요."))
+			.andExpect(jsonPath("$.sources[*].id", contains("2", "1")))
+			.andExpect(jsonPath("$.sources[0].postedOn").value(TODAY.toString()));
+		ask("오늘 장학금 공지 있어?").andExpect(jsonPath("$.sources[*].id", contains("1")));
+		ask("컴퓨터공학과 최근 공지 알려줘").andExpect(jsonPath("$.sources[*].id", contains("4")));
+		ask("최근 공지 보여줘").andExpect(jsonPath("$.sources[*].id", contains("2", "1", "3")));
+		ask("오늘 학사 공지 있나요?").andExpect(jsonPath("$.answer").value(startsWith("오늘 올라온 공지는 찾지 못했어요.")))
+			.andExpect(jsonPath("$.sources[*].id", contains("3")));
 		assertThat(asked).isEmpty();
+	}
+
+	@Test
+	void 모은_공지가_없으면_없다고_하고_주제가_있는_질문은_뜻으로_찾는다() throws Exception {
+		ask("오늘 공지 뭐야").andExpect(jsonPath("$.answer").value("아직 모아 둔 공지가 없어요."));
+		save(1, "고래 장학금", "신청대상: 재학생");
+		reply = """
+				{"answer": "고래 장학금이 있어요.", "sources": [%d]}""";
+		ask("최근 고래 공지 알려줘").andExpect(jsonPath("$.status").value("ANSWERED"));
 	}
 
 	@Test
@@ -270,6 +313,10 @@ class ChatApiTest {
 		save(1, "고래", "내용");
 		broken = true;
 		ask("고래").andExpect(status().isServiceUnavailable());
+	}
+
+	private void save(long id, NoticeBoard board, String title, LocalDate postedOn) {
+		noticeRepository.save(new Notice(id, board, title, "부서", postedOn, null, null, "내용", List.of()));
 	}
 
 	private void save(long id, String title, String content) {

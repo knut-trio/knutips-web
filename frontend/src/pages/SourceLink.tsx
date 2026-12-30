@@ -1,5 +1,5 @@
 // 챗봇의 답과 오늘의 추천에서 꿀팁이나 공지 원문으로 가는 링크
-import { t, language } from '../lib/i18n';
+import { t, language, shortDate } from '../lib/i18n';
 import { Link } from 'react-router';
 import { Outside } from '../components/Outside';
 import { LineIcon } from '../components/icons';
@@ -15,6 +15,7 @@ function deadlineText(date: string) {
 export function SourceLink({ source }: { source: Source }) {
   const facts = [
     source.type === 'TIP' ? t('꿀팁') : t('학교 공지 원문'),
+    source.postedOn && t('{} 올라옴', shortDate(source.postedOn)),
     source.deadline && deadlineText(source.deadline),
     source.targetUnknown && t('대상은 원문에서 확인해요'),
   ].filter(Boolean).join(' · ');
