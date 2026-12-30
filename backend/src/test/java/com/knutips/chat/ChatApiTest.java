@@ -280,6 +280,25 @@ class ChatApiTest {
 	}
 
 	@Test
+	void AI가_고른_자료가_없어도_주제가_맞는_공지는_버리지_않는다() throws Exception {
+		save(1, "고래 장학금", "자세한 내용은 첨부 참고");
+		save(2, NoticeBoard.GENERAL, "고래 특강", TODAY);
+		reply = """
+				{"needsSource": true, "answer": "", "sources": []}""";
+		ask("고래 장학금 언제야?").andExpect(jsonPath("$.status").value("LINKS_ONLY"))
+			.andExpect(jsonPath("$.sources[*].id", contains("1")));
+	}
+
+	@Test
+	void 줄임말의_뜻을_AI에게_알려_준다() throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생");
+		reply = """
+				{"answer": "고래 장학금이 있어요.", "sources": [%d]}""";
+		ask("고래 국장 있어?").andExpect(jsonPath("$.status").value("ANSWERED"));
+		assertThat(asked).hasSize(2).allMatch(message -> message.contains("말풀이: 국장 = 국가장학금\n질문: 고래 국장 있어?"));
+	}
+
+	@Test
 	void 답의_말끝을_해요로_맞춘다() throws Exception {
 		save(1, "고래 장학금", "신청대상: 재학생");
 		reply = """
@@ -392,7 +411,7 @@ class ChatApiTest {
 			respond(exchange, 200, Map.of("message", Map.of("role", "assistant", "content", verdict)));
 			return;
 		}
-		String number = message.replaceAll("(?s).*\\[자료 (\\d+)]\n학교 공지: 고래 장학금.*", "$1");
+		String number = message.replaceAll("(?s).*\\[자료 (\\d+)]\n학교 공지\\([^)]*\\): 고래 장학금.*", "$1");
 		respond(exchange, broken ? 500 : 200,
 				Map.of("message", Map.of("role", "assistant", "content", String.valueOf(reply).replace("%d", number))));
 	}

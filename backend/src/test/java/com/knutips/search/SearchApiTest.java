@@ -150,7 +150,15 @@ class SearchApiTest {
 	void 학생이_쓰는_말을_학교_공지에_쓰는_말로_바꿔_찾는다() throws Exception {
 		embedded.clear();
 		search("겨울방학 기숙사 신청은?", "");
-		assertThat(embedded).contains("동계 생활관 신청은?");
+		assertThat(embedded).contains("동계 생활관 모집은?");
+	}
+
+	@Test
+	void 질문의_주제를_모두_담은_공지를_앞세운다() throws Exception {
+		noticeRepository.save(new Notice(1, NoticeBoard.GENERAL, "고래 안내", "부서", TODAY, null, null, "", List.of()));
+		noticeRepository.save(new Notice(2, NoticeBoard.DORMITORY, "고래 퇴거 안내", "부서", TODAY, null, null, "", List.of()));
+
+		search("고래 기숙사 방 언제 빼야 해?", "").andExpect(jsonPath("$[*].id", contains("2", "1")));
 	}
 
 	@Test

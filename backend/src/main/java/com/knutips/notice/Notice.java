@@ -91,7 +91,7 @@ public class Notice {
 	}
 
 	public NoticeLabels readLabels() {
-		return NoticeLabels.read(content, postedOn);
+		return NoticeLabels.read(title, content, postedOn);
 	}
 
 }

@@ -10,7 +10,7 @@ import com.knutips.notice.NoticeLabels;
  * @param postedOn 공지가 올라온 날. 꿀팁은 null
  * @param deadline 공지의 신청 마감일. 모르면 null
  * @param targetUnknown 누구에게 하는 공지인지 읽지 못해서 원문을 확인해야 하는지
- * @param score 질문과 가까운 정도. 1 에 가까울수록 가깝다
+ * @param score 질문과 가까운 정도. 클수록 가깝다. 주제가 맞으면 더 커진다
  */
 public record SearchResult(Type type, String id, String title, String url, LocalDate postedOn, LocalDate deadline,
 		boolean targetUnknown, double score) {

@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.DoubleFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -30,6 +32,12 @@ public class SearchService {
 
 	private static final int MAX_RESULTS = 5;
 
+	// 질문의 주제를 모두 담은 자료는 이만큼 앞세운다
+	private static final double TOPIC_BONUS = 0.1;
+
+	// 질문의 주제를 모두 담은 자료는 뜻이 조금 멀어도 보여 준다
+	private static final double MIN_TOPIC_SCORE = 0.4;
+
 	// AI 에 한 번에 보낼 글 수
 	private static final int BATCH_SIZE = 16;
 
@@ -43,19 +51,24 @@ public class SearchService {
 
 	private final AiProperties aiProperties;
 
+	private final Ontology ontology;
+
 	// 자료가 많지 않아 메모리에 둔다. 서버를 다시 켜면 첫 질문 때 다시 만든다
 	private final Map<String, float[]> vectors = new HashMap<>();
 
 	public SearchService(TipRepository tipRepository, NoticeRepository noticeRepository,
-			NoticeProperties noticeProperties, OllamaClient ollamaClient, AiProperties aiProperties) {
+			NoticeProperties noticeProperties, OllamaClient ollamaClient, AiProperties aiProperties,
+			Ontology ontology) {
 		this.tipRepository = tipRepository;
 		this.noticeRepository = noticeRepository;
 		this.noticeProperties = noticeProperties;
 		this.ollamaClient = ollamaClient;
 		this.aiProperties = aiProperties;
+		this.ontology = ontology;
 	}
 
 	public List<Found> search(String question, Student student, LocalDate today) {
+		Ontology.Question asked = ontology.read(question);
 		List<Document> documents = Stream
 			.concat(tipRepository.findAllByOrderByPosition().stream().map(this::toDocument),
 					noticeRepository.findAll()
@@ -66,20 +79,24 @@ public class SearchService {
 			.filter(document -> document.isFor(student, today))
 			.toList();
 		Map<String, float[]> known = prepareVectors(documents.stream().map(Document::text).toList());
-		float[] questionVector = ollamaClient.embed(List.of(toSchoolWords(question))).getFirst();
+		float[] questionVector = ollamaClient.embed(List.of(asked.inSchoolWords())).getFirst();
 
 		return documents.stream()
-			.map(document -> new Found(document.toResult().apply(similarity(questionVector, known.get(document.text()))),
-					document.text()))
-			.filter(found -> found.result().score() >= aiProperties.minScore())
+			.flatMap(document -> score(document, asked, similarity(questionVector, known.get(document.text()))).stream())
 			.sorted(Comparator.comparingDouble((Found found) -> found.result().score()).reversed())
 			.limit(MAX_RESULTS)
 			.toList();
 	}
 
-	// 학교 공지에 쓰는 말로 바꿔서 찾는다. 원래 말을 함께 적으면 "겨울방학 기숙사"로 동계 생활관 공지를 찾지 못한다
-	private static String toSchoolWords(String question) {
-		return question.replace("기숙사", "생활관").replace("겨울방학", "동계").replace("여름방학", "하계");
+	// 찾은 자료가 아니면 비어 있다
+	private Optional<Found> score(Document document, Ontology.Question asked, double similarity) {
+		double closeness = asked.closeness(document.topics());
+		boolean onTopic = closeness == 1;
+		if (similarity < (onTopic ? MIN_TOPIC_SCORE : aiProperties.minScore())) {
+			return Optional.empty();
+		}
+		double score = similarity + TOPIC_BONUS * closeness;
+		return Optional.of(new Found(document.toResult().apply(score), document.source(), document.text(), onTopic));
 	}
 
 	// 이 학생에게 보여 줄 글 가운데 아직 안 읽은 글만 AI 에 보낸다
@@ -121,12 +138,13 @@ public class SearchService {
 		});
 		lines.add(detail.caution());
 		return new Document(score -> new SearchResult(Type.TIP, tip.getId(), tip.getTitle(), null, null, null, false, score),
-				null, join(lines));
+				"꿀팁", ontology.readTip(tip.getTitle(), tip.getCategoryId()), null, join(lines));
 	}
 
 	private Document toDocument(Notice notice) {
 		NoticeLabels labels = notice.readLabels();
-		return new Document(score -> SearchResult.of(notice, noticeProperties.articleUrl(notice), labels, score), labels,
+		return new Document(score -> SearchResult.of(notice, noticeProperties.articleUrl(notice), labels, score),
+				"학교 공지(" + notice.getDepartment() + ")", ontology.readNotice(notice.getTitle(), notice.getBoard()), labels,
 				join(List.of(notice.getTitle(), notice.getContent())));
 	}
 
@@ -135,13 +153,16 @@ public class SearchService {
 	}
 
 	/**
+	 * @param source 어디에 있는 자료인지. 예: 학교 공지(충주생활관)
 	 * @param text 찾을 때 읽은 글 전체. 앱에는 보내지 않는다
+	 * @param onTopic 질문의 주제를 모두 담고 있는지
 	 */
-	public record Found(SearchResult result, String text) {
+	public record Found(SearchResult result, String source, String text, boolean onTopic) {
 	}
 
 	// labels 는 공지에만 있다
-	private record Document(DoubleFunction<SearchResult> toResult, NoticeLabels labels, String text) {
+	private record Document(DoubleFunction<SearchResult> toResult, String source, Set<String> topics,
+			NoticeLabels labels, String text) {
 
 		boolean isFor(Student student, LocalDate today) {
 			if (labels == null) {
