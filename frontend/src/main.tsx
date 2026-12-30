@@ -23,6 +23,7 @@ import './pages/category.css';
 import './pages/tip.css';
 import './pages/chat.css';
 import './pages/profile.css';
+import './pages/village.css';
 import './pages/welcome.css';
 
 function Layout() {
