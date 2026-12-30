@@ -82,6 +82,15 @@ public class Ontology {
 		return readTitle(title, concept -> concept.tips().contains(categoryId));
 	}
 
+	// 프로필에서 고른 관심사에 드는 주제
+	Set<String> topicsOf(List<String> interests) {
+		return concepts.values()
+			.stream()
+			.filter(concept -> concept.interests().stream().anyMatch(interests::contains))
+			.map(Concept::name)
+			.collect(Collectors.toSet());
+	}
+
 	private Set<String> readTitle(String title, Predicate<Concept> isPlace) {
 		return concepts.values()
 			.stream()
@@ -163,15 +172,17 @@ public class Ontology {
 	 * @param within 이 주제를 함께 물을 때만 읽는다. words 는 제목에서 읽지 않는다
 	 * @param boards 여기에 올라온 공지는 모두 이 주제다
 	 * @param tips 이 분류의 꿀팁은 모두 이 주제다
+	 * @param interests 프로필에서 이 관심사를 고르면 이 주제의 공지를 먼저 추천한다
 	 */
 	record Concept(String name, List<String> words, List<String> titles, String parent, String within,
-			List<NoticeBoard> boards, List<String> tips) {
+			List<NoticeBoard> boards, List<String> tips, List<String> interests) {
 
 		Concept {
 			words = words == null ? List.of() : words;
 			titles = titles == null ? List.of() : titles;
 			boards = boards == null ? List.of() : boards;
 			tips = tips == null ? List.of() : tips;
+			interests = interests == null ? List.of() : interests;
 		}
 
 		boolean isIn(String title) {

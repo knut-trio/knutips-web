@@ -40,6 +40,7 @@ public class ChatService {
 			너는 한국교통대학교 충주캠퍼스 학생을 돕는 안내원이다. <자료>를 읽고 학생의 질문에 답한다.
 			- 자료에 적힌 내용만 쓴다. 질문과 상관없는 자료는 쓰지 않는다.
 			- 말풀이가 있으면 질문의 그 말을 풀이한 뜻으로 읽는다.
+			- 학생 정보가 있으면 자료에서 그 학생에게 맞는 내용을 고를 때 쓴다. 학생 정보를 answer 에 옮겨 쓰지 않는다.
 			- 날짜, 시간, 금액, 전화번호는 자료의 숫자를 그대로 옮긴다. 계산하지 않는다.
 			- 자료에 없다고 해서 "없다"고 단정하지 않는다.
 			- answer 는 "~해요" 말투로 세 문장 안에서 쉽게 쓴다. 자료가 "~합니다"로 쓰여 있어도 "~해요"로 바꾼다. 자료 번호나 인터넷 주소는 쓰지 않는다.
@@ -106,14 +107,14 @@ public class ChatService {
 			return talk(question, today);
 		}
 		List<String> sources = found.stream().map(ChatService::write).toList();
-		Reply reply = ask(ANSWER_INSTRUCTIONS, write(sources, today) + write(question), ANSWER_SCHEMA, Reply.class);
+		Reply reply = ask(ANSWER_INSTRUCTIONS, write(sources, today) + write(question, student), ANSWER_SCHEMA, Reply.class);
 		if (reply != null && reply.sources() != null && reply.sources().isEmpty()) {
 			ChatAnswer talk = talk(question, today);
 			return talk.status() == ChatAnswer.Status.NOT_FOUND && found.stream().anyMatch(Found::onTopic)
 					? linksOnly(found) : talk;
 		}
 		onStep.accept(Step.CHECK);
-		if (reply == null || !isTrustworthy(reply, sources, question, today)) {
+		if (reply == null || !isTrustworthy(reply, sources, question, student, today)) {
 			return linksOnly(found);
 		}
 		List<SearchResult> used = reply.sources()
@@ -157,9 +158,11 @@ public class ChatService {
 			.collect(Collectors.joining("\n\n", "오늘: " + today + "\n\n<자료>\n", "\n</자료>\n\n"));
 	}
 
-	private String write(String question) {
+	private String write(String question, Student student) {
+		String about = student.describe();
 		String meanings = ontology.read(question).explain();
-		return (meanings.isEmpty() ? "" : "말풀이: " + meanings + "\n") + "질문: " + question;
+		return (about.isEmpty() ? "" : "학생 정보: " + about + "\n")
+				+ (meanings.isEmpty() ? "" : "말풀이: " + meanings + "\n") + "질문: " + question;
 	}
 
 	private static String write(Found found) {
@@ -171,7 +174,8 @@ public class ChatService {
 	}
 
 	// 답의 날짜와 숫자가 답에 쓴 자료에 있어야 하고, 다시 읽어 봐도 질문에 맞는 답이어야 한다
-	private boolean isTrustworthy(Reply reply, List<String> sources, String question, LocalDate today) {
+	private boolean isTrustworthy(Reply reply, List<String> sources, String question, Student student,
+			LocalDate today) {
 		if (reply.answer() == null || reply.answer().isBlank() || reply.sources() == null
 				|| !reply.sources().stream().allMatch(number -> number >= 1 && number <= sources.size())) {
 			return false;
@@ -182,7 +186,7 @@ public class ChatService {
 		}
 		// AI 는 답에 쓴 자료의 번호를 빠뜨리기도 한다. 고른 자료만 보여 주면 맞는 답도 버리게 된다
 		Review review = ask(REVIEW_INSTRUCTIONS,
-				write(sources, today) + write(question) + "\n답변: " + reply.answer(), REVIEW_SCHEMA, Review.class);
+				write(sources, today) + write(question, student) + "\n답변: " + reply.answer(), REVIEW_SCHEMA, Review.class);
 		return review != null && review.ok();
 	}
 

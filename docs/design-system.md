@@ -72,6 +72,7 @@
 | `.tile`, `.tile-circle`, `.tile-row` | 아이콘과 이름. 대분류, 바로가기 |
 | `.button`, `.button.primary` | 단추. `.primary`는 한 화면에 하나만 써요 |
 | `.link-list` | 누르면 이동하는 목록 |
+| `.student`, `.student-summary` | 학생 정보 넣는 칸과 요약 단추. `<StudentInfo student={…} onChange={…} />` |
 | `.caution` | 확인이 필요한 내용 안내 |
 | `.section`, `.section-head`, `.more-link` | 홈의 구역과 제목 줄 |
 | `.tabs` | 글자 탭. 고른 탭의 색은 화면 CSS에서 `--tab-soft`(바탕)와 `--tab-text`(글자)로 바꿔요 |

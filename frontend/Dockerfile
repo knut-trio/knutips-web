@@ -4,6 +4,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# 구글 로그인에 쓰는 앱 이름표. 비밀 값이 아니라 화면에 그대로 들어간다
+ARG VITE_GOOGLE_CLIENT_ID
 RUN npm run build
 
 # 2단계: 만든 파일만 nginx 로 보여 주기

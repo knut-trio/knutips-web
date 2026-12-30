@@ -1,9 +1,12 @@
 import { t } from '../lib/i18n';
 import { LanguagePicker } from '../components/LanguagePicker';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLoaderData, useNavigate } from 'react-router';
 import { Icon, LineIcon } from '../components/icons';
 import { PageBar } from '../components/PageBar';
+import { StudentFields, StudentInfo, readFields } from '../components/StudentInfo';
+import { deleteAccount } from '../lib/account';
+import { readStudent, writeStudent } from '../lib/chat';
 import { load } from '../lib/data';
 import type { Card, QuestStamp } from '../lib/data';
 import { asset, tipUrl } from '../lib/links';
@@ -79,11 +82,20 @@ export function Profile() {
   const account = currentAccount();
   const first = account && readIds('interests') === null;
   const navigate = useNavigate();
+  const [student, setStudent] = useState(readStudent);
+  const studentForm = useRef<HTMLFormElement>(null);
   usePage('profile', first ? t('관심사 선택 · KNUTIPS') : t('내 프로필 · KNUTIPS'));
 
   function showLogin() {
     if (account) window.google?.accounts.id.disableAutoSelect();
     setAccount(null);
+    navigate('/profile.html', { replace: true });
+  }
+
+  function leave() {
+    if (!confirm(t('탈퇴할까요? 이 브라우저에 있는 내 정보, 관심사, 찜, 챗봇 대화가 모두 지워지고 되돌릴 수 없어요.'))) return;
+    deleteAccount();
+    toast(t('탈퇴했어요. 내 정보를 모두 지웠어요'));
     navigate('/profile.html', { replace: true });
   }
 
@@ -93,7 +105,15 @@ export function Profile() {
         <img src={asset('nuti-map.webp')} alt="" width={104} height={104} />
         <strong>{t('{}님, 반가워요!', account.name)}</strong>
       </header>
-      <Interests topics={topics} onDone={() => navigate('/', { replace: true })} />
+      <form ref={studentForm} className="student" onSubmit={(event) => event.preventDefault()}>
+        <h2>{t('학교 정보를 알려 주세요')}</h2>
+        <p>{t('누티가 나에게 맞는 공지를 골라 줘요. 아는 것만 넣어도 돼요.')}</p>
+        <StudentFields student={student} />
+      </form>
+      <Interests topics={topics} onDone={(skipped) => {
+        if (!skipped) writeStudent(readFields(studentForm.current!));
+        navigate('/', { replace: true });
+      }} />
     </main>
   );
 
@@ -115,9 +135,17 @@ export function Profile() {
           <h2>{t('언어')}</h2>
           <LanguagePicker />
         </section>
+        {account && (
+          <section aria-labelledby="student-title">
+            <h2 id="student-title">{t('내 학교 정보')}</h2>
+            <p>{t('누티 에이전트가 이 정보로 답하고 추천해요.')}</p>
+            <StudentInfo student={student} onChange={setStudent} />
+          </section>
+        )}
         {account && <Interests topics={topics} />}
         <QuestEntry stamps={stamps} />
         <Bookmarks cards={cards} />
+        {account && <button type="button" className="leave" onClick={leave}>{t('회원 탈퇴')}</button>}
       </main>
     </>
   );

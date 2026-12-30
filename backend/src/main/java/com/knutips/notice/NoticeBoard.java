@@ -1,6 +1,7 @@
 package com.knutips.notice;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 // 공지를 모으는 학교 게시판. DEPT_ 는 학과 게시판이고, 뒤의 숫자는 학교 게시판 번호다
@@ -26,6 +27,7 @@ public enum NoticeBoard {
 	DEPT_1501("BBSMSTR_000000001501", "나노메디컬공학부"),
 	DEPT_285("BBSMSTR_000000000285", "나노화학소재공학과"),
 	DEPT_269("BBSMSTR_000000000269", "도시·교통공학전공"),
+	DEPT_1503("BBSMSTR_000000001503", "드론공학전공"),
 	DEPT_534("BBSMSTR_000000000534", "물리치료학과"),
 	DEPT_1147("BBSMSTR_000000001147", "미디어&콘텐츠학과"),
 	DEPT_1139("BBSMSTR_000000001139", "바이오메디컬융합학과"),
@@ -71,6 +73,10 @@ public enum NoticeBoard {
 	DEPT_277("BBSMSTR_000000000277", "화공생물공학과"),
 	DEPT_264("BBSMSTR_000000000264", "환경공학전공");
 
+	// 공지를 모으는 게시판이 없는 학과. 학생이 자기 학과로 고를 수는 있다 (2026년 12월 학교 홈페이지의 학부안내)
+	private static final List<String> WITHOUT_BOARD = List.of("AI데이터공학부", "건설환경도시교통공학부", "바이오융합전공", "배터리산업전공",
+			"시스템반도체전공", "자유전공학부", "창의융합학부", "철도데이터사이언스전공", "철도인공지능전공", "항공모빌리티학부");
+
 	private final String code;
 
 	private final String department;
@@ -84,9 +90,10 @@ public enum NoticeBoard {
 		this.department = department;
 	}
 
-	// 학과 게시판의 학과 이름. 학교 전체 게시판은 뺀다
+	// 학생이 고를 수 있는 학과 이름
 	static List<String> departments() {
-		return Stream.of(values()).filter(board -> board.department != null).map(board -> board.department).toList();
+		Stream<String> withBoard = Stream.of(values()).map(NoticeBoard::getDepartment).filter(Objects::nonNull);
+		return Stream.concat(withBoard, WITHOUT_BOARD.stream()).sorted().toList();
 	}
 
 	// 학교 전체 게시판이면 null 이다

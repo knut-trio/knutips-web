@@ -80,7 +80,7 @@ jobs:
       IMAGE: ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t $IMAGE:latest -t $IMAGE:${{ github.sha }} frontend
+      - run: docker build --build-arg VITE_GOOGLE_CLIENT_ID="${{ vars.VITE_GOOGLE_CLIENT_ID }}" -t $IMAGE:latest -t $IMAGE:${{ github.sha }} frontend
       - name: 이미지를 켜서 화면이 열리는지 보기
         run: |
           docker run -d -p 8080:80 $IMAGE:latest
