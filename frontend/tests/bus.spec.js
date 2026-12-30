@@ -39,7 +39,7 @@ test('시간표의 시각과 방학, 공휴일이 알맞게 적혀 있다', () =
 test('평일, 주말, 공휴일, 방학을 가려 다음 버스 2대를 고른다', () => {
   const [school, , city] = bus.out;
   const times = (item, now) => nextBuses(bus, item, now).map(({ time }) => time);
-  expect(nextBuses(bus, school, '2027-03-02T08:42')).toEqual([{ time: '08:42', number: '', left: 0 }, { time: '09:05', number: '', left: 23 }]);
+  expect(nextBuses(bus, school, '2027-03-02T08:42')).toEqual([{ time: '08:42', number: '', left: 0, item: '08:42' }, { time: '09:05', number: '', left: 23, item: '09:05' }]);
   expect(times(school, '2027-03-02T20:32')).toEqual(['20:32']);
   expect(times(school, '2027-03-02T20:33')).toEqual([]);
   expect(times(school, '2027-02-26T08:00')).toEqual([]); // 방학의 마지막 평일
@@ -65,7 +65,7 @@ test('오고 있는 버스를 시간표와 합치고 같은 버스는 한 번만
   const [school] = bus.out;
   const onSchool = { stopId: school.stopId, routeId: school.routes[0], number: '999', time: '09:07', stops: 1 };
   expect(nextBuses(bus, school, '2026-12-30T09:00', [onSchool])).toEqual([]); // 방학에는 쉰다
-  expect(nextBuses(bus, school, '2027-03-02T09:00', [onSchool])[0]).toEqual({ time: '09:07', number: '', stops: 1, left: 7 });
+  expect(nextBuses(bus, school, '2027-03-02T09:00', [onSchool])[0]).toEqual({ time: '09:07', number: '', stops: 1, left: 7, item: '09:05' });
 });
 
 test('오고 있는 버스를 실시간으로 보여 주고, 끊기면 시간표로 돌아간다', async ({ page }) => {
@@ -82,7 +82,7 @@ test('오고 있는 버스를 실시간으로 보여 주고, 끊기면 시간표
   await expect(next.first()).toHaveText('다음 버스실시간17:00172번 · 곧 도착해요1정류장 전');
   arrivals = null;
   await page.clock.runFor(31_000);
-  await expect(city.locator('em')).toHaveCount(0);
+  await expect(city.locator('.bus-next em')).toHaveCount(0);
   await expect(next).toHaveCount(2);
   await expect(city.locator('.bus-estimate')).toBeVisible();
 });
@@ -127,10 +127,40 @@ test('방향을 바꾸고 전체 시간표를 편다', async ({ page }) => {
   const school = line(page, '999번');
   await expect(school.locator('.bus-stop')).toContainText('터미널(하이마트 건너편)');
   await school.getByText('전체 시간표').click();
-  await expect(school.locator('.bus-times li')).toHaveText(bus.in[0].weekday);
+  await expect(school.locator('.bus-times li:not([class])')).toHaveText(bus.in[0].weekday.filter((time) => time < '09:00' || time > nextBuses(bus, bus.in[0], '2027-03-02T09:00')[1].time));
   const city = line(page, '100번대');
   await city.getByText('전체 시간표').click();
-  await expect(city.locator('.bus-times').first().locator('li')).toHaveCount(bus.in[2].weekday.length);
+  await expect(city.locator('section').first().locator('li')).toHaveCount(bus.in[2].weekday.length);
+  await expect(city.locator('section').first().getByRole('heading')).toHaveText(['평일', '오전', '오후']);
+  await expect(city.locator('section').first().locator('.bus-times').first().locator('li').last()).toContainText(bus.in[2].weekday.findLast((item) => item < '12').slice(0, 5));
+});
+
+test('다음 버스와 그다음 버스를 오늘 시간표에서 색으로 알려 준다', async ({ page }) => {
+  let arrivals = null;
+  await answerWith(page, () => arrivals);
+  await openAt(page, '2027-03-02T17:00');
+  const marked = (name) => line(page, name).locator('.bus-times li[class]');
+  for (const summary of await page.locator('summary').all()) await summary.click();
+  await expect(marked('999번')).toHaveText(['17:28다음 버스', '18:47그다음 버스']);
+  await expect(marked('700번')).toHaveText(['17:00다음 버스', '18:15그다음 버스']);
+  await expect(marked('100번대')).toHaveText(['17:08172번다음 버스', '17:23111번그다음 버스']);
+  // 늦게 오는 버스는 시간표에 적힌 원래 시각에 표시한다. 순서가 바뀌면 색도 따라간다
+  arrivals = [coming('172', 30 * 60, 12)];
+  await page.clock.runFor(31_000);
+  await expect(marked('100번대')).toHaveText(['17:23111번다음 버스', '17:28141번그다음 버스']);
+  arrivals = [coming('172', 14 * 60, 9)];
+  await page.clock.runFor(31_000);
+  await expect(marked('100번대')).toHaveText(['17:08172번다음 버스', '17:23111번그다음 버스']);
+  await expect(line(page, '100번대').locator('.bus-next li').first()).toContainText('17:15');
+});
+
+test('주말에는 주말 시간표를 위에 두고 거기에만 색을 칠한다', async ({ page }) => {
+  await openAt(page, '2027-03-06T10:00');
+  const city = line(page, '100번대');
+  await city.getByText('전체 시간표').click();
+  await expect(city.locator('section h3')).toHaveText(['주말·공휴일', '평일']);
+  await expect(city.locator('section').first().locator('li[class]')).toHaveCount(2);
+  await expect(city.locator('section').last().locator('li[class]')).toHaveCount(0);
 });
 
 for (const [theme, locale] of [['light', 'ko'], ['dark', 'en'], ['light', 'zh-CN']]) {

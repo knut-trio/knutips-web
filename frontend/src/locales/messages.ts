@@ -233,6 +233,8 @@ export const messages = {
   '실시간: 국토교통부': ['Live data: MOLIT', '实时数据：国土交通部'],
   '곧 도착해요': ['Arriving now', '即将到站'],
   '{}정류장 전': ['Stops away: {}', '还有{}站'],
+  '오전': ['AM', '上午'],
+  '오후': ['PM', '下午'],
   '전체 시간표': ['Full timetable', '完整时刻表'],
   '시간표의 시각은 실제와 몇 분 다를 수 있어요. 설날과 추석에는 더 적게 다녀요.': ['Buses may come a few minutes earlier or later than the timetable, and fewer run on Seollal and Chuseok.', '实际到站时间可能与时刻表相差几分钟。春节和中秋班次较少。'],
   '충주시 버스정보시스템': ['Chungju Bus Information System', '忠州市公交信息系统'],
