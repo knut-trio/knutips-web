@@ -1,4 +1,4 @@
-// 학생 정보: 프로필과 누티 에이전트에서 함께 쓴다. 넣은 정보는 챗봇의 답과 오늘의 추천에 쓰인다
+// 학생 정보: 프로필과 누티에서 함께 쓴다. 넣은 정보는 챗봇의 답과 오늘의 추천에 쓰인다
 import { t, language } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';

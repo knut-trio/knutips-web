@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Svg } from '../components/icons';
 import { Outside } from '../components/Outside';
-import { readPicks } from '../lib/chat';
-import type { Source, Student } from '../lib/chat';
+import type { Source } from '../lib/chat';
 import { load } from '../lib/data';
 import { asset, tipUrl } from '../lib/links';
 import { readIds } from '../lib/profile';
@@ -48,19 +47,12 @@ async function tipOfToday(): Promise<Source[]> {
   return [{ type: 'TIP', id: card.image, title: card.title, url: null, deadline: null, targetUnknown: false }];
 }
 
-export function Picks({ student }: { student: Student | null }) {
-  const [notices, setNotices] = useState<Source[]>([]);
+export function Picks({ notices }: { notices: Source[] }) {
   const [tips, setTips] = useState<Source[]>([]);
 
   useEffect(() => {
     let active = true;
-    // 못 받은 것은 빼고 보여 준다
-    readPicks(student).catch(() => []).then((next) => { if (active) setNotices(next); });
-    return () => { active = false; };
-  }, [student]);
-
-  useEffect(() => {
-    let active = true;
+    // 못 받으면 빼고 보여 준다
     tipOfToday().catch(() => []).then((next) => { if (active) setTips(next); });
     return () => { active = false; };
   }, []);

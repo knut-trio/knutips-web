@@ -29,7 +29,7 @@ async function chatList(page) {
 
 async function openAgent(page) {
   await page.goto('/chat.html');
-  await (await chatList(page)).getByRole('button', { name: /누티 에이전트/ }).click();
+  await (await chatList(page)).getByRole('button', { name: /^누티/ }).click();
 }
 
 async function ask(page, question) {
@@ -188,13 +188,28 @@ test('에이전트는 하나뿐이고, 비워도 목록에 남는다', async ({ 
   await ask(page, '오늘 뭐 해야 해?');
   await expect(page.getByRole('log')).toContainText('1월 13일까지 신청해요.');
   const list = await chatList(page);
-  await expect(list.getByRole('button', { name: /누티 에이전트/ })).toHaveCount(1);
+  await expect(list.getByRole('button', { name: /^누티/ })).toHaveCount(1);
   await expect(list.getByRole('button', { name: /대화 지우기/ })).toHaveCount(0);
-  await list.getByRole('button', { name: /누티 에이전트/ }).click();
+  await list.getByRole('button', { name: /^누티/ }).click();
   page.on('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '비우기' }).click();
   await expect(page.getByRole('log')).toBeEmpty();
-  await expect(page.locator('.chat-bar')).toContainText('누티 에이전트');
+  await expect(page.locator('.chat-bar')).toContainText('누티');
+});
+
+test('누티가 새로 챙긴 공지 개수를 보여 주고, 열어 보면 사라진다', async ({ page }) => {
+  let picks = [notice, { ...notice, id: '2' }];
+  await page.route('**/api/picks', (route) => route.fulfill({ json: picks }));
+  await page.goto('/chat.html');
+  await expect((await chatList(page)).getByRole('button', { name: '누티 새로 챙긴 공지 2개' })).toBeVisible();
+  await page.getByRole('button', { name: /^누티/ }).click();
+  await expect(page.locator('.picks')).toContainText('공지 2개');
+
+  picks = [...picks, { ...notice, id: '3' }];
+  await (await chatList(page)).getByRole('button', { name: '새 대화' }).click();
+  await expect((await chatList(page)).getByRole('button', { name: '누티', exact: true })).toBeVisible();
+  await page.reload();
+  await expect((await chatList(page)).getByRole('button', { name: '누티 새로 챙긴 공지 1개' })).toBeVisible();
 });
 
 test('다른 계정의 대화는 보이지 않는다', async ({ page }) => {

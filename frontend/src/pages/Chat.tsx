@@ -5,8 +5,8 @@ import type { FormEvent, KeyboardEvent } from 'react';
 import { PageBar } from '../components/PageBar';
 import { StudentInfo } from '../components/StudentInfo';
 import { LineIcon, Svg } from '../components/icons';
-import { AGENT, MAX_QUESTION, ask, deleteChat, openChat, readStudent, useChats } from '../lib/chat';
-import type { Answer, Blocked, Step, Student, Turn } from '../lib/chat';
+import { AGENT, MAX_QUESTION, ask, deleteChat, openChat, readPicks, readSeenPicks, readStudent, useChats, writeSeenPicks } from '../lib/chat';
+import type { Answer, Blocked, Source, Step, Student, Turn } from '../lib/chat';
 import { asset } from '../lib/links';
 import { usePage } from '../lib/page';
 import { toast } from '../lib/toast';
@@ -103,7 +103,7 @@ function TurnView({ turn: { id, question, answer }, step, waiting }: { turn: Tur
 }
 
 // 에이전트는 묻기 전에 먼저 오늘 챙길 것을 알려 준다
-const Briefing = ({ student, onStudent }: { student: Student | null; onStudent: (student: Student) => void }) => (
+const Briefing = ({ student, notices, onStudent }: { student: Student | null; notices: Source[]; onStudent: (student: Student) => void }) => (
   <div className="briefing">
     <header>
       <img src={asset('nuti-wave.webp')} alt="" width={360} height={360} />
@@ -113,13 +113,15 @@ const Briefing = ({ student, onStudent }: { student: Student | null; onStudent: 
       </div>
     </header>
     <StudentInfo student={student} onChange={onStudent} />
-    <Picks student={student} />
+    <Picks notices={notices} />
   </div>
 );
 
 export function Chat() {
   const { chats, current, pending, left } = useChats();
   const [student, setStudent] = useState(readStudent);
+  const [notices, setNotices] = useState<Source[]>([]);
+  const [seen, setSeen] = useState(readSeenPicks);
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLDivElement>(null);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -129,16 +131,31 @@ export function Chat() {
   const fresh = !agent && turns.length === 0;
   const waiting = pending !== null;
   const last = turns.at(-1)?.id;
-  const seen = useRef({ current, last });
-  const title = agent ? t('누티 에이전트') : turns[0] ? questionText(turns[0].question) : t('새 대화');
+  const shown = useRef({ current, last });
+  const title = agent ? t('누티') : turns[0] ? questionText(turns[0].question) : t('새 대화');
   usePage('chat', t('챗봇 · KNUTIPS'));
 
   // 새로 물으면 그 질문이 맨 위에 오게 옮긴다. 다른 화면에서 돌아왔을 때는 옮기지 않는다.
   useEffect(() => {
-    if (seen.current.current !== current) window.scrollTo(0, 0);
-    else if (last && seen.current.last !== last) log.current!.lastElementChild!.scrollIntoView({ block: 'start' });
-    seen.current = { current, last };
+    if (shown.current.current !== current) window.scrollTo(0, 0);
+    else if (last && shown.current.last !== last) log.current!.lastElementChild!.scrollIntoView({ block: 'start' });
+    shown.current = { current, last };
   }, [current, last]);
+
+  // 추천은 못 받으면 비워 둔다
+  useEffect(() => {
+    let active = true;
+    readPicks(student).catch(() => []).then((next) => { if (active) setNotices(next); });
+    return () => { active = false; };
+  }, [student]);
+
+  // 누티를 열면 지금 추천은 모두 본 것이다
+  useEffect(() => {
+    if (!agent || !notices.length) return;
+    const ids = notices.map(({ id }) => id);
+    writeSeenPicks(ids);
+    setSeen(ids);
+  }, [agent, notices]);
 
   function send(event?: FormEvent) {
     event?.preventDefault();
@@ -161,7 +178,7 @@ export function Chat() {
     openChat(id);
   }
 
-  const list = <ChatList chats={chats} current={current} onOpen={open} />;
+  const list = <ChatList chats={chats} current={current} news={agent ? 0 : notices.filter(({ id }) => !seen.includes(id)).length} onOpen={open} />;
   return (
     <>
       <PageBar back="/" current="챗봇" />
@@ -184,7 +201,7 @@ export function Chat() {
               <p>{t('모아 둔 꿀팁과 학교 공지에서 찾아 답해요.')}</p>
             </div>
           )}
-          {agent && <Briefing student={student} onStudent={setStudent} />}
+          {agent && <Briefing student={student} notices={notices} onStudent={setStudent} />}
           <div className="log" role="log" ref={log}>
             {turns.map((turn) => <TurnView key={turn.id} turn={turn} step={pending?.turn === turn.id ? pending.step : undefined} waiting={waiting} />)}
           </div>
