@@ -39,6 +39,7 @@ async function enter(page) {
 const goOut = async (page) => {
   await page.getByRole('button', { name: '밖으로' }).click();
   await expect(page.locator('h1')).toHaveText(/마을$/);
+  await expect(page.locator('.iris')).toHaveCount(0); // 원 전환이 끝날 때까지
 };
 const dock = (page, name) => page.locator('.dock').getByRole('button', { name });
 const saved = (page) => page.evaluate((name) => JSON.parse(localStorage.getItem(name)), key);
@@ -220,6 +221,31 @@ test('중요한 편지를 다 읽을 때까지 우체통이 울리고, 읽은 �
   await page.reload();
   await expect(page.locator('.village-stage canvas')).toBeVisible();
   await expect(page.locator('.alert')).toHaveCount(0);
+});
+
+test('문을 드나들면 원이 닫혔다가 열리고, 움직임을 줄인 기기에서는 바로 바뀐다', async ({ page }) => {
+  await enter(page);
+  const iris = page.locator('.iris');
+  const title = page.locator('h1');
+  // 까매진 뒤에 자리를 옮긴다
+  await page.getByRole('button', { name: '밖으로' }).click();
+  await expect(iris).toHaveClass('iris closing');
+  await expect(title).toHaveText('내 집');
+  await expect(iris).toHaveClass('iris opening');
+  await expect(title).toHaveText('내 마을');
+  await expect(iris).toHaveCount(0);
+  await page.getByRole('button', { name: '집으로' }).click();
+  await expect(iris).toHaveClass('iris closing');
+  await expect(iris).toHaveCount(0);
+  await expect(title).toHaveText('내 집');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.locator('.village-stage canvas')).toBeVisible();
+  await page.evaluate(() => new MutationObserver(() => { if (document.querySelector('.iris')) window.sawIris = true; }).observe(document.body, { childList: true, subtree: true }));
+  await page.getByRole('button', { name: '밖으로' }).click();
+  await expect(title).toHaveText('내 마을');
+  expect(await page.evaluate(() => window.sawIris)).toBeUndefined();
 });
 
 test('옷을 입어 보고, 사과로 사서 입고, 다시 벗는다', async ({ page }) => {
