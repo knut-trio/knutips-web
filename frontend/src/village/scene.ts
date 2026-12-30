@@ -35,7 +35,17 @@ const LABELS: Record<Spot, Point> = { chest: [-2.25, 1.55, -2.3], desk: [2.2, 1.
 // calm: 움직임을 줄인 기기. 누티가 바로 옮겨 가고 눈과 꽃잎이 날리지 않는다
 // onLabels: 카메라가 바뀔 때마다 이름표를 띄울 화면 속 자리를 알려 준다
 export function createScene(host: HTMLElement, { season, calm, onLabels }: { season: Season; calm: boolean; onLabels: (labels: Labels) => void }) {
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+  // 그래픽 카드가 없거나 느린 기기에서는 가볍게 그린다: 그림자와 날리는 것을 빼고, 달라진 것이 있을 때만 그린다
+  const probe = document.createElement('canvas').getContext('webgl2');
+  const drawer = probe?.getParameter(probe.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? probe.RENDERER);
+  probe?.getExtension('WEBGL_lose_context')?.loseContext();
+  let light = /swiftshader|llvmpipe|basic render/i.test(String(drawer));
+  let frames = 0;
+  let average = 1 / 60; // 한 장면을 그리는 데 걸린 시간(초)의 평균
+  let restless = 0; // 가볍게 그릴 때 더 그려야 하는 장면 수
+  const stir = () => { restless = 10; };
+
+  const renderer = new WebGLRenderer({ antialias: !light, alpha: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
@@ -43,7 +53,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
   const sky = new HemisphereLight();
   const sun = new DirectionalLight();
   sun.position.set(-5, 9, 6);
-  sun.castShadow = true;
+  sun.castShadow = !light;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.radius = 4;
   sun.shadow.normalBias = 0.03;
@@ -64,7 +74,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
   const glowShape = new CircleGeometry(0.95, 32).rotateX(-Math.PI / 2);
 
   let night = false;
-  function light() {
+  function paintLight() {
     const indoors = place === 'room';
     sky.color.set(night ? (indoors ? '#c3adca' : '#8c9be0') : '#fff8f2');
     sky.groundColor.set(night ? '#4b3f63' : '#f2d9c4');
@@ -127,13 +137,14 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
   // 읽을 편지가 있으면 우체통이 두 번 뛰고 찌르르 울리기를 되풀이한다
   let ringing = false;
   function ring(on: boolean) {
+    stir();
     ringing = on;
     post.letters.visible = on;
-    post.waves.visible = on && calm;
+    post.waves.visible = on && (calm || light);
     post.group.rotation.z = post.group.position.y = 0;
   }
   function moveMailbox(time: number) {
-    if (!ringing || calm) return;
+    if (!ringing || calm || light) return;
     const at = time % RING_EVERY;
     const shake = at > 0.7 && at < 1.7 ? Math.sin(((at - 0.7) / 1) * Math.PI) : 0;
     post.group.position.y = at < 0.7 ? Math.abs(Math.sin((at / 0.35) * Math.PI)) * 0.42 : 0;
@@ -176,6 +187,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
   const discard = (root: Object3D) => root.traverse((node) => { if (node instanceof Mesh) node.geometry.dispose(); });
 
   function dress(wear: Wear) {
+    stir();
     const next = JSON.stringify(wear);
     if (next === worn) return;
     worn = next;
@@ -218,7 +230,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
   // ── 날리는 것 ── 봄 꽃잎, 여름 반딧불, 가을 낙엽, 겨울 눈
   const flakes = new InstancedMesh(new SphereGeometry(season === 'winter' ? 0.035 : 0.045, 8, 6), new MeshBasicMaterial({ color: SEASONS[season].falling }), FLAKES);
   flakes.frustumCulled = false;
-  flakes.visible = !calm;
+  flakes.visible = !calm && !light;
   const flake = new Matrix4();
   function moveFlakes(time: number) {
     for (let i = 0; i < FLAKES; i++) {
@@ -315,7 +327,8 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
   function fit() {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    stir();
+    renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1 : 2));
     renderer.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -381,6 +394,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
 
   // 집과 마을을 오간다. at 은 누티가 설 칸
   function goTo(next: Place, at = VIEWS[next].start) {
+    stir();
     const moved = next !== place;
     place = next;
     indoors.visible = place === 'room';
@@ -389,7 +403,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
     close = null;
     hero.group.rotation.y = 0;
     jumpTo(at);
-    light();
+    paintLight();
     gliding = false;
     aim();
     if (moved && !calm) renderer.domElement.animate([{ opacity: 0 }, { opacity: 1 }], 350);
@@ -401,11 +415,29 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
   const resized = new ResizeObserver(fit);
   resized.observe(host);
 
+  function lighten() {
+    light = true;
+    sun.castShadow = flakes.visible = false;
+    ring(ringing);
+    fit();
+  }
+
   const timer = new Timer();
   renderer.setAnimationLoop(() => {
     timer.update();
-    const seconds = Math.min(timer.getDelta(), 0.05); // 다른 탭에 다녀와도 건너뛰지 않는다
+    const passed = Math.min(timer.getDelta(), 0.25); // 다른 탭에 다녀와도 건너뛰지 않는다
+    const seconds = light ? passed : Math.min(passed, 0.05);
     const time = timer.getElapsed();
+    if (light) {
+      if (path.length || gliding || motions.length) stir();
+      if (restless <= 0) return;
+      restless -= 1;
+    } else {
+      average += (passed - average) * 0.08;
+      frames += 1;
+      // 1초에 20장면도 못 그린다. 아주 느리면 더 일찍 알아챈다
+      if (average > (frames > 30 ? 0.05 : 0.1)) lighten();
+    }
     moveNuti(seconds, time);
     if (place === 'yard') moveMailbox(time);
     glide(seconds);
@@ -413,7 +445,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
     treasure.lid.rotation.x += (lid - treasure.lid.rotation.x) * (calm ? 1 : Math.min(1, seconds * 9));
     treasure.inside.visible = treasure.lid.rotation.x < -0.35;
     motions = motions.filter((motion) => motion(seconds));
-    if (!calm && place === 'yard') moveFlakes(time);
+    if (flakes.visible && place === 'yard') moveFlakes(time);
     renderer.render(world, camera);
   });
 
@@ -428,7 +460,8 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
     goTo,
     setNight(next: boolean) {
       night = next;
-      light();
+      paintLight();
+      stir();
     },
     dropApple,
     nutiTile: () => path[0] ?? tile, // 걷는 중이면 곧 밟을 칸
@@ -436,6 +469,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
     // 상자나 우체통을 열면 카메라가 다가가고, null 이면 다시 물러난다
     focus(spot: Spot | null) {
       if (spot === close) return;
+      stir();
       close = spot;
       gliding = !calm;
       aim();
@@ -458,6 +492,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
 
     // 저장한 마을과 그림을 맞춘다
     sync({ items, left }: Village) {
+      stir();
       trees.forEach(({ fruits }, index) => fruits.forEach((fruit, order) => { fruit.visible = order < left[index]; }));
       for (const [at, { id, model }] of placed) {
         if (items[at] === id) continue;
@@ -485,6 +520,7 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
 
     // 걸어간 뒤 done 을 한다. 가는 길에 다른 곳을 누르면 앞의 done 은 하지 않는다
     walk(steps: number[], done?: () => void) {
+      stir();
       arrive = undefined;
       if (calm && steps.length) jumpTo(steps.at(-1)!);
       else path = [...path.slice(0, 1), ...steps];
@@ -492,9 +528,13 @@ export function createScene(host: HTMLElement, { season, calm, onLabels }: { sea
       else done?.();
     },
 
-    showSpots(visible: boolean) { spots.visible = visible; },
+    showSpots(visible: boolean) {
+      stir();
+      spots.visible = visible;
+    },
 
     setCursor(at: number | null) {
+      stir();
       cursor.visible = at !== null;
       if (at !== null) cursor.position.set(spotFor(at)[0], 0.12, spotFor(at)[2]);
     },
