@@ -42,6 +42,12 @@ services:
     image: ollama/ollama:0.40.26
     restart: unless-stopped
     gpus: all
+    # 장치를 직접 적지 않으면 systemd 가 설정을 다시 읽을 때 그래픽카드 연결이 끊겨 CPU 로 돈다
+    devices:
+      - /dev/nvidia0
+      - /dev/nvidiactl
+      - /dev/nvidia-uvm
+      - /dev/nvidia-uvm-tools
     volumes:
       - ollama:/root/.ollama
     healthcheck:
