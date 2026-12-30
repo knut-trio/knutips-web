@@ -234,6 +234,21 @@ test('깨진 기록은 처음부터 열리고, 비회원 기록은 계정으로 
   }
 });
 
+test('회원 탈퇴를 하면 그 계정의 퀘스트 기록만 지워진다', async ({ page }) => {
+  await startTutorial(page);
+  await page.evaluate(() => {
+    sessionStorage.setItem('knutips.profile', JSON.stringify({ sub: 'student', name: '누티' }));
+    localStorage.setItem('knutips.google.student.interests', '[]');
+  });
+  await startTutorial(page);
+  expect(await stored(page, 'knutips.quest.student')).not.toBeNull();
+  await page.goto('/profile.html');
+  page.once('dialog', (dialog) => dialog.accept());
+  await button(page, '회원 탈퇴').click();
+  await expect.poll(() => stored(page, 'knutips.quest.student')).toBeNull();
+  expect(await stored(page)).not.toBeNull();
+});
+
 test('홈 카드를 닫아도 프로필에서 들어간다', async ({ page }) => {
   await page.goto('/');
   await button(page, '로그인 없이 둘러보기').click();
