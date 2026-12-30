@@ -45,7 +45,8 @@ export function readStudent(): Student | null {
 export const writeStudent = (student: Student) => studentStore().setItem(studentKey(), JSON.stringify(student));
 
 // 대화 하나. at 은 마지막으로 물은 시각이다. id 가 AGENT 인 대화는 하나뿐이고 지우지 않는다.
-export type Chat = { id: string; at: number; turns: Turn[] };
+// unread 는 다른 대화를 보는 사이에 답이 와서 아직 못 본 것이다.
+export type Chat = { id: string; at: number; turns: Turn[]; unread?: boolean };
 export type Step = 'SEARCH' | 'WRITE' | 'CHECK';
 export const AGENT = 'agent';
 const MAX_CHATS = 30;
@@ -115,6 +116,7 @@ export function openChat(id: string | null) {
   if (id) sessionStorage.setItem(currentKey(owner()), id);
   else sessionStorage.removeItem(currentKey(owner()));
   change({ current: id });
+  if (state.chats.some((chat) => chat.id === id && chat.unread)) saveChats((chats) => chats.map((chat) => chat.id === id ? { ...chat, unread: undefined } : chat));
 }
 
 export function deleteChat(id: string) {
@@ -176,11 +178,11 @@ export async function ask(question: string, retry?: number) {
   const { owner: asker, current } = snapshot();
   const turn = retry ?? Date.now();
   const id = current ?? String(turn);
-  const putTurn = (next: Turn) => saveChats((chats) => {
+  const putTurn = (next: Turn, unread?: boolean) => saveChats((chats) => {
     const turns = chats.find((chat) => chat.id === id)?.turns.filter((item) => item.id !== turn) ?? [];
     const others = chats.filter((chat) => chat.id !== id);
     const agent = others.filter((chat) => chat.id === AGENT);
-    const chat = { id, at: Date.now(), turns: [...turns, next].slice(-MAX_TURNS) };
+    const chat = { id, at: Date.now(), turns: [...turns, next].slice(-MAX_TURNS), unread };
     return [chat, ...agent, ...others.filter((other) => other.id !== AGENT)].slice(0, MAX_CHATS);
   });
 
@@ -212,5 +214,5 @@ export async function ask(question: string, retry?: number) {
   // 그사이 계정이 바뀌었거나 대화를 지웠으면 버린다
   if (!isMine()) return;
   change({ pending: null, left });
-  if (state.chats.some((chat) => chat.id === id)) putTurn({ id: turn, question, answer });
+  if (state.chats.some((chat) => chat.id === id)) putTurn({ id: turn, question, answer }, state.current !== id);
 }

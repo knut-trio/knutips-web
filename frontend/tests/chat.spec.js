@@ -212,6 +212,34 @@ test('누티가 새로 챙긴 공지 개수를 보여 주고, 열어 보면 사�
   await expect((await chatList(page)).getByRole('button', { name: '누티 새로 챙긴 공지 1개' })).toBeVisible();
 });
 
+test('답을 쓰는 중, 새 답, 답하지 못한 대화를 목록에 점으로 알려 준다', async ({ page }) => {
+  let finish;
+  await page.route('**/api/chat/stream', async (route) => {
+    const status = await new Promise((resolve) => { finish = resolve; });
+    await route.fulfill({ status, body: lines({ answer: answered }) });
+  });
+  const dot = (name) => page.getByRole('navigation', { name: '대화 목록' }).getByRole('img', { name });
+  const startNew = async () => (await chatList(page)).getByRole('button', { name: '새 대화' }).click();
+  await page.goto('/chat.html');
+  await ask(page, '첫 번째 질문');
+  await startNew();
+  await chatList(page);
+  await expect(dot('답을 쓰는 중')).toBeVisible();
+  finish(200);
+  await expect(dot('새 답이 왔어요')).toBeVisible();
+  await page.getByRole('button', { name: '첫 번째 질문', exact: true }).click();
+  await chatList(page);
+  await expect(dot(/./)).toHaveCount(0);
+
+  await page.getByRole('button', { name: /^누티/ }).click();
+  await ask(page, '두 번째 질문');
+  await startNew();
+  await chatList(page);
+  await expect(page.getByRole('button', { name: '누티 답을 쓰는 중' })).toBeVisible();
+  finish(500);
+  await expect(page.getByRole('button', { name: '누티 답하지 못했어요' })).toBeVisible();
+});
+
 test('다른 계정의 대화는 보이지 않는다', async ({ page }) => {
   await answerWith(page, answered);
   await page.goto('/chat.html');
