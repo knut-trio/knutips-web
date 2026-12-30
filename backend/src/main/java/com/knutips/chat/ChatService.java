@@ -169,12 +169,12 @@ public class ChatService {
 				return linksOnly(found);
 			}
 		}
-		List<SearchResult> used = reply.sources()
-			.stream()
-			.distinct()
-			.map(number -> found.get(number - 1).result())
-			.toList();
-		return new ChatAnswer(ChatAnswer.Status.ANSWERED, Speech.soften(reply.answer().strip()) + readTargetNotice(used), used);
+		List<Found> read = reply.sources().stream().distinct().map(number -> found.get(number - 1)).toList();
+		List<SearchResult> used = read.stream().map(Found::result).toList();
+		String answer = Speech.soften(reply.answer().strip());
+		// 여러 공지의 기간이 섞이지 않게 가장 먼저 고른 자료만 본다
+		return new ChatAnswer(ChatAnswer.Status.ANSWERED,
+				answer + Rounds.missing(answer, read.getFirst().text()) + readTargetNotice(used), used);
 	}
 
 	private static boolean saysNothing(Reply reply) {
