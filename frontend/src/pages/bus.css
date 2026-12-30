@@ -31,7 +31,14 @@
   [open] > summary::after { rotate: 225deg; }
   details section { padding-bottom: var(--space-4); font-size: var(--text-sm); }
   details h3 { margin-bottom: var(--space-1); font-size: var(--text-sm); font-weight: 800; }
-  .bus-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--space-2); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+  details h4 { margin: var(--space-3) 0 var(--space-1); font-size: var(--text-sm); font-weight: 700; color: var(--color-brand-text); }
+  /* 줄마다 연한 선을 긋는다. 칸 사이를 띄우지 않아야 선이 이어진다 */
+  .bus-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); border-top: 1px solid var(--color-line); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+  .bus-times li { padding: var(--space-2); border-bottom: 1px solid var(--color-line); }
+  .bus-times .is-next { background: var(--color-gold-soft); color: var(--color-gold-text); font-weight: 800; }
+  .bus-times .is-after { background: var(--color-blue-soft); color: var(--color-blue-text); font-weight: 800; }
+  .bus-times li[class] small { color: inherit; }
+  .bus-times em { display: block; font-size: var(--text-xs); font-style: normal; }
   .bus-times small { display: block; font-size: var(--text-xs); color: var(--color-text-sub); }
 
   .credit { margin-top: var(--space-3); font-size: var(--text-xs); color: var(--color-text-sub); }

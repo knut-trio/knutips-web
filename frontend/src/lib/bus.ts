@@ -27,7 +27,8 @@ const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.sl
 // 실시간 버스와 시간표의 버스를 같은 것으로 볼 시각 차이(분)
 const SAME_BUS = 25;
 
-// 지금(now)부터 탈 수 있는 버스 2대. 오고 있는 버스는 실시간 시각(stops 가 있다)으로, 나머지는 시간표로 보여 준다
+// 지금(now)부터 탈 수 있는 버스 2대. 오고 있는 버스는 실시간 시각(stops 가 있다)으로, 나머지는 시간표로 보여 준다.
+// item 은 시간표에 적힌 그 버스다. 시간표에 없는 버스가 오면 비어 있다
 export function nextBuses(bus: Bus, line: BusLine, now: string, arrivals: Arrival[] = []) {
   const { kind, rest } = dayOf(bus, now.slice(0, 10));
   if (line.termOnly && rest || line[kind].length === 0) return [];
@@ -36,15 +37,16 @@ export function nextBuses(bus: Bus, line: BusLine, now: string, arrivals: Arriva
     .toSorted((a, b) => a.time.localeCompare(b.time));
   // 오고 있는 버스가 시간표에 한 번 더 나오지 않게, 번호가 같고 시각이 가장 가까운 것을 하나씩 뺀다
   const planned = [...line[kind]];
-  for (const arrival of live) {
+  const coming = live.map((arrival) => {
     const gap = (item: string) => Math.abs(minutes(item) - minutes(arrival.time));
     const [same] = planned.filter((item) => (item.length === 5 || item.slice(6) === arrival.number) && gap(item) <= SAME_BUS)
       .toSorted((a, b) => gap(a) - gap(b));
     if (same) planned.splice(planned.indexOf(same), 1);
-  }
+    return { time: arrival.time, number: line.estimate ? arrival.number : '', stops: arrival.stops, item: same };
+  });
   return [
-    ...live.map(({ time, number, stops }) => ({ time, number: line.estimate ? number : '', stops })),
-    ...planned.map((item) => ({ time: item.slice(0, 5), number: item.slice(6), stops: undefined })),
+    ...coming,
+    ...planned.map((item) => ({ time: item.slice(0, 5), number: item.slice(6), stops: undefined, item })),
   ].filter((next) => next.time >= time).toSorted((a, b) => a.time.localeCompare(b.time)).slice(0, 2)
     .map((next) => ({ ...next, left: minutes(next.time) - minutes(time) }));
 }

@@ -16,6 +16,7 @@ export const loadBus = () => load('bus');
 
 const DIRECTIONS = { out: '학교에서 나가기', in: '학교로 오기' } as const;
 type Direction = keyof typeof DIRECTIONS;
+const HALVES = [['오전', (item: string) => item < '12'], ['오후', (item: string) => item >= '12']] as const;
 const DAYS = { weekday: '평일', weekend: '주말·공휴일' } as const;
 
 const dotted = (date: string) => date.replaceAll('-', '.');
@@ -82,13 +83,29 @@ function Line({ bus, line, now, arrivals }: { bus: Bus; line: BusLine; now: stri
       )}
       <details>
         <summary>{t('전체 시간표')}</summary>
-        {(['weekday', 'weekend'] as const).map((day) => (
+        {/* 오늘 쓰는 시간표를 위에 둔다 */}
+        {([kind, kind === 'weekday' ? 'weekend' : 'weekday'] as const).map((day) => (
           <section key={day}>
             <h3>{t(DAYS[day])}</h3>
             {line[day].length === 0 ? <p>{t('주말과 공휴일에는 다니지 않아요')}</p> : (
-              <ul className="bus-times">
-                {line[day].map((item) => <li key={item}>{item.slice(0, 5)}{item.length > 5 && <small>{t('{}번', item.slice(6))}</small>}</li>)}
-              </ul>
+              HALVES.map(([half, within]) => [half, line[day].filter(within)] as const).filter(([, items]) => items.length > 0).map(([half, items]) => (
+                <div key={half}>
+                  <h4>{t(half)}</h4>
+                  <ul className="bus-times">
+                    {items.map((item) => {
+                      // 위 카드에 나온 버스를 오늘 시간표에서 색으로 알려 준다
+                      const order = day === kind ? next.findIndex((bus) => bus.item === item) : -1;
+                      return (
+                        <li key={item} className={['is-next', 'is-after'][order]}>
+                          {item.slice(0, 5)}
+                          {item.length > 5 && <small>{t('{}번', item.slice(6))}</small>}
+                          {order >= 0 && <em>{order === 0 ? t('다음 버스') : t('그다음 버스')}</em>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))
             )}
           </section>
         ))}
