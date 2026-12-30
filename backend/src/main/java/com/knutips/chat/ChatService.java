@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -22,6 +23,13 @@ import tools.jackson.databind.json.JsonMapper;
 // 찾은 자료만 보고 AI 가 답을 쓰게 하고, 자료에 없는 말을 했으면 버린다
 @Service
 public class ChatService {
+
+	// 답을 만드는 순서. 화면에 지금 무엇을 하는지 보여 준다
+	public enum Step {
+
+		SEARCH, WRITE, CHECK
+
+	}
 
 	private static final int MAX_SOURCE_LENGTH = 2_500;
 
@@ -61,16 +69,19 @@ public class ChatService {
 		this.jsonMapper = jsonMapper;
 	}
 
-	public ChatAnswer answer(String question, Student student, LocalDate today) {
+	public ChatAnswer answer(String question, Student student, LocalDate today, Consumer<Step> onStep) {
+		onStep.accept(Step.SEARCH);
 		List<Found> found = searchService.search(question, student, today);
 		if (found.isEmpty()) {
 			return ChatAnswer.notFound();
 		}
+		onStep.accept(Step.WRITE);
 		List<String> sources = found.stream().map(ChatService::write).toList();
 		Reply reply = ask(ANSWER_INSTRUCTIONS, write(sources, today) + "질문: " + question, ANSWER_SCHEMA, Reply.class);
 		if (reply != null && reply.sources() != null && reply.sources().isEmpty()) {
 			return ChatAnswer.notFound();
 		}
+		onStep.accept(Step.CHECK);
 		if (reply == null || !isTrustworthy(reply, sources, question, today)) {
 			return ChatAnswer.linksOnly(found.stream().map(Found::result).toList());
 		}

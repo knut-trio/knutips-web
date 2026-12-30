@@ -1,4 +1,4 @@
-// 챗봇: 백엔드(/api/chat)에 묻고, 이 탭에서 나눈 대화와 학생 정보를 기억한다.
+// 챗봇: 백엔드(/api/chat)에 묻고, 나눈 대화와 학생 정보를 기억한다.
 import { useSyncExternalStore } from 'react';
 import { currentAccount } from './profile';
 
@@ -11,7 +11,7 @@ const TIMEOUT = 180_000;
 export type Student = { status?: string; grade?: number; department?: string };
 export type Source = { type: 'TIP' | 'NOTICE'; id: string; title: string; url: string | null; deadline: string | null; targetUnknown: boolean };
 export type Answer = { status: 'ANSWERED' | 'LINKS_ONLY' | 'NOT_FOUND'; answer: string; sources: Source[] };
-// answer 가 없으면 기다리는 중이다
+// answer 가 없으면 기다리는 중이거나, 기다리다가 화면이 닫힌 것이다
 export type Turn = { id: number; question: string; answer?: Answer | 'failed' };
 
 const owner = () => currentAccount()?.sub ?? 'guest';
@@ -29,14 +29,38 @@ export function readStudent(): Student | null {
 
 export const writeStudent = (student: Student) => sessionStorage.setItem(studentKey(), JSON.stringify(student));
 
-// 다른 화면에 다녀와도 남도록 화면 밖에 둔다. 새로고침하면 사라진다.
-let turns: Turn[] = [];
-let turnsOwner = owner();
-let lastId = 0;
+// 대화 하나. at 은 마지막으로 물은 시각이다. id 가 AGENT 인 대화는 하나뿐이고 지우지 않는다.
+export type Chat = { id: string; at: number; turns: Turn[] };
+export type Step = 'SEARCH' | 'WRITE' | 'CHECK';
+export const AGENT = 'agent';
+const MAX_CHATS = 30;
+const MAX_TURNS = 50;
+
+// 대화는 서버에 보내지 않고 이 기기에만 둔다. 지금 보던 대화는 탭마다 다르다.
+const chatsKey = (of: string) => `knutips.chats.${of}`;
+const currentKey = (of: string) => `knutips.chat.${of}`;
+
+type State = { owner: string; chats: Chat[]; current: string | null; pending: { turn: number; step: Step } | null };
+
+function readChats(of: string): Chat[] {
+  try {
+    const chats = JSON.parse(localStorage.getItem(chatsKey(of)) ?? '[]');
+    return Array.isArray(chats) ? chats : [];
+  } catch {
+    return [];
+  }
+}
+
+function start(): State {
+  const of = owner();
+  return { owner: of, chats: readChats(of), current: sessionStorage.getItem(currentKey(of)), pending: null };
+}
+
+let state = start();
 const listeners = new Set<() => void>();
 
-function change(next: Turn[]) {
-  turns = next;
+function change(next: Partial<State>) {
+  state = { ...state, ...next };
   listeners.forEach((listener) => listener());
 }
 
@@ -47,14 +71,37 @@ function subscribe(listener: () => void) {
 
 function snapshot() {
   // 계정이 바뀌면 앞사람의 대화를 보여 주지 않는다
-  if (turnsOwner !== owner()) {
-    turnsOwner = owner();
-    turns = [];
-  }
-  return turns;
+  if (state.owner !== owner()) state = start();
+  return state;
 }
 
-export const useTurns = () => useSyncExternalStore(subscribe, snapshot);
+// 다른 탭에서 바꾼 대화도 보여 준다
+window.addEventListener('storage', ({ key }) => {
+  if (key === chatsKey(state.owner)) change({ chats: readChats(state.owner) });
+});
+
+// 다른 탭의 대화를 덮어쓰지 않게, 저장된 것을 다시 읽어서 고친다
+function saveChats(edit: (chats: Chat[]) => Chat[]) {
+  const chats = edit(readChats(state.owner));
+  try {
+    localStorage.setItem(chatsKey(state.owner), JSON.stringify(chats));
+  } catch { /* 저장할 자리가 없으면 이 화면에서만 보여 준다 */ }
+  change({ chats });
+}
+
+export const useChats = () => useSyncExternalStore(subscribe, snapshot);
+
+// null 이면 새 대화다. 물어봐야 목록에 생긴다.
+export function openChat(id: string | null) {
+  if (id) sessionStorage.setItem(currentKey(owner()), id);
+  else sessionStorage.removeItem(currentKey(owner()));
+  change({ current: id });
+}
+
+export function deleteChat(id: string) {
+  saveChats((chats) => chats.filter((chat) => chat.id !== id));
+  if (id === state.current && id !== AGENT) openChat(null);
+}
 
 // 묻지 않아도 보여 줄 공지. 마감이 남았고 이 학생에게 해당하는 것만 온다.
 export async function readPicks(student: Student | null): Promise<Source[]> {
@@ -68,22 +115,55 @@ export async function readPicks(student: Student | null): Promise<Source[]> {
   return response.json();
 }
 
+// 서버가 한 줄에 하나씩 보내는 과정을 읽다가 답이 나오면 돌려준다
+async function readAnswer(response: Response, onStep: (step: Step) => void): Promise<Answer> {
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) throw new Error('chat ended without answer');
+    const lines = (rest + value).split('\n');
+    rest = lines.pop()!;
+    for (const line of lines) {
+      const { step, answer } = JSON.parse(line);
+      if (answer) return answer;
+      onStep(step);
+    }
+  }
+}
+
 export async function ask(question: string, retry?: number) {
-  const id = retry ?? ++lastId;
-  change([...snapshot().filter((turn) => turn.id !== id), { id, question }]);
+  const { owner: asker, current } = snapshot();
+  const turn = retry ?? Date.now();
+  const id = current ?? String(turn);
+  const putTurn = (next: Turn) => saveChats((chats) => {
+    const turns = chats.find((chat) => chat.id === id)?.turns.filter((item) => item.id !== turn) ?? [];
+    const others = chats.filter((chat) => chat.id !== id);
+    const agent = others.filter((chat) => chat.id === AGENT);
+    const chat = { id, at: Date.now(), turns: [...turns, next].slice(-MAX_TURNS) };
+    return [chat, ...agent, ...others.filter((other) => other.id !== AGENT)].slice(0, MAX_CHATS);
+  });
+
+  putTurn({ id: turn, question });
+  openChat(id);
+  change({ pending: { turn, step: 'SEARCH' } });
+  const isMine = () => state.owner === asker && state.pending?.turn === turn;
   let answer: Turn['answer'];
   try {
     if (!chatReady) throw new Error('chat off');
-    const response = await fetch('/api/chat', {
+    const response = await fetch('/api/chat/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question, ...readStudent() }),
       signal: AbortSignal.timeout(TIMEOUT),
     });
     if (!response.ok) throw new Error(`chat ${response.status}`);
-    answer = await response.json();
+    answer = await readAnswer(response, (step) => { if (isMine()) change({ pending: { turn, step } }); });
   } catch {
     answer = 'failed';
   }
-  change(turns.map((turn) => turn.id === id ? { ...turn, answer } : turn));
+  // 그사이 계정이 바뀌었거나 대화를 지웠으면 버린다
+  if (!isMine()) return;
+  change({ pending: null });
+  if (state.chats.some((chat) => chat.id === id)) putTurn({ id: turn, question, answer });
 }

@@ -2,6 +2,8 @@ package com.knutips.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -9,12 +11,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,12 +34,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.knutips.TestcontainersConfiguration;
@@ -43,7 +57,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 // AI 대신 정해 둔 답을 주는 작은 서버를 켠다. 실제 AI 의 답은 시험하지 않는다
 @Import(TestcontainersConfiguration.class)
-@SpringBootTest
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 class ChatApiTest {
 
@@ -64,6 +78,12 @@ class ChatApiTest {
 
 	static volatile boolean broken;
 
+	// AI 는 이것이 열릴 때까지 답하지 않는다
+	static volatile CountDownLatch gate = new CountDownLatch(0);
+
+	@LocalServerPort
+	int port;
+
 	@Autowired
 	NoticeRepository noticeRepository;
 
@@ -81,6 +101,7 @@ class ChatApiTest {
 		asked.clear();
 		verdict = "{\"ok\": true}";
 		broken = false;
+		gate = new CountDownLatch(0);
 	}
 
 	@AfterAll
@@ -161,6 +182,56 @@ class ChatApiTest {
 	}
 
 	@Test
+	void 답을_만드는_과정을_한_줄씩_보내고_마지막에_답을_준다() throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생");
+		reply = """
+				{"answer": "고래 장학금이 있어요.", "sources": [%d]}""";
+
+		List<String> lines = stream("고래");
+		assertThat(lines.subList(0, 3)).containsExactly("{\"step\":\"SEARCH\"}", "{\"step\":\"WRITE\"}",
+				"{\"step\":\"CHECK\"}");
+		assertThat(lines).hasSize(4);
+		assertThat(JSON.readTree(lines.getLast()).at("/answer/status").asString()).isEqualTo("ANSWERED");
+	}
+
+	// 모아 두었다가 한꺼번에 보내면 AI 가 답하기 전에는 아무 줄도 오지 않는다
+	@Test
+	void AI가_답을_쓰는_동안에도_과정이_먼저_도착한다() throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생");
+		reply = """
+				{"answer": "고래 장학금이 있어요.", "sources": [%d]}""";
+		CountDownLatch waiting = new CountDownLatch(1);
+		gate = waiting;
+		HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/chat/stream"))
+			.header("Content-Type", "application/json")
+			.POST(HttpRequest.BodyPublishers.ofString("{\"question\": \"고래\"}"))
+			.build();
+		HttpClient client = HttpClient.newHttpClient();
+		try {
+			Iterator<String> lines = assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+				Iterator<String> arriving = client.send(request, BodyHandlers.ofLines()).body().iterator();
+				assertThat(arriving.next()).contains("SEARCH");
+				assertThat(arriving.next()).contains("WRITE");
+				return arriving;
+			});
+			waiting.countDown();
+			assertThat(lines.next()).contains("CHECK");
+			assertThat(lines.next()).contains("ANSWERED");
+		}
+		finally {
+			waiting.countDown();
+			client.shutdownNow();
+		}
+	}
+
+	@Test
+	void 과정을_보내다가_AI가_꺼지면_답_없이_끝난다() throws Exception {
+		save(1, "고래", "내용");
+		broken = true;
+		assertThat(stream("고래")).containsExactly("{\"step\":\"SEARCH\"}", "{\"step\":\"WRITE\"}");
+	}
+
+	@Test
 	void 찾은_자료가_없으면_AI에_묻지_않는다() throws Exception {
 		ask("기린").andExpect(jsonPath("$.status").value("NOT_FOUND"));
 		assertThat(asked).isEmpty();
@@ -181,6 +252,20 @@ class ChatApiTest {
 	private ResultActions ask(String question) throws Exception {
 		return mockMvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"question\": \"" + question + "\"}"));
+	}
+
+	private List<String> stream(String question) throws Exception {
+		MvcResult started = mockMvc
+			.perform(post("/api/chat/stream").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"question\": \"" + question + "\"}"))
+			.andReturn();
+		return mockMvc.perform(asyncDispatch(started))
+			.andExpect(status().isOk())
+			.andReturn()
+			.getResponse()
+			.getContentAsString(StandardCharsets.UTF_8)
+			.lines()
+			.toList();
 	}
 
 	private static HttpServer startAi() {
@@ -214,6 +299,13 @@ class ChatApiTest {
 	private static void chat(HttpExchange exchange) throws IOException {
 		String message = JSON.readTree(exchange.getRequestBody().readAllBytes()).at("/messages/1/content").asString();
 		asked.add(message);
+		try {
+			// 시험이 실패해도 끝없이 기다리지 않는다
+			gate.await(10, TimeUnit.SECONDS);
+		}
+		catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
 		if (message.contains("\n답변: ")) {
 			respond(exchange, 200, Map.of("message", Map.of("role", "assistant", "content", verdict)));
 			return;
