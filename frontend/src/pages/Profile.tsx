@@ -5,18 +5,19 @@ import { Link, useLoaderData, useNavigate } from 'react-router';
 import { Icon, LineIcon } from '../components/icons';
 import { PageBar } from '../components/PageBar';
 import { load } from '../lib/data';
-import type { Card } from '../lib/data';
+import type { Card, QuestStamp } from '../lib/data';
 import { asset, tipUrl } from '../lib/links';
 import { usePage } from '../lib/page';
 import { currentAccount, readIds, setAccount } from '../lib/profile';
 import { removeSaved, savedTips } from '../lib/saved';
 import { toast } from '../lib/toast';
 import { Interests } from './Interests';
+import { questStatus } from '../lib/quest';
 
 export async function loadProfile() {
-  const [categories, topics] = await Promise.all([load('categories'), load('interests')]);
+  const [categories, topics, { stamps }] = await Promise.all([load('categories'), load('interests'), load('quest')]);
   const cards = categories.flatMap((category) => category.topics).flatMap((topic) => topic.cards);
-  return { cards, topics };
+  return { cards, topics, stamps };
 }
 
 function Bookmarks({ cards }: { cards: Card[] }) {
@@ -62,8 +63,19 @@ function Bookmarks({ cards }: { cards: Card[] }) {
   );
 }
 
+// 홈의 퀘스트 카드를 닫은 사람도 여기로 들어간다
+const QuestEntry = ({ stamps }: { stamps: QuestStamp[] }) => (
+  <section aria-labelledby="quest-title">
+    <div className="profile-heading">
+      <h2 id="quest-title">{t('신입생 퀘스트')}</h2>
+      <Link to="/quest.html" className="edit">{questStatus(stamps.map(({ id }) => id)).label} ›</Link>
+    </div>
+    <p>{t('스탬프를 모으면서 학교를 알아가요')}</p>
+  </section>
+);
+
 export function Profile() {
-  const { topics, cards } = useLoaderData<typeof loadProfile>();
+  const { topics, cards, stamps } = useLoaderData<typeof loadProfile>();
   const account = currentAccount();
   const first = account && readIds('interests') === null;
   const navigate = useNavigate();
@@ -104,6 +116,7 @@ export function Profile() {
           <LanguagePicker />
         </section>
         {account && <Interests topics={topics} />}
+        <QuestEntry stamps={stamps} />
         <Bookmarks cards={cards} />
       </main>
     </>

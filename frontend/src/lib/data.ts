@@ -47,7 +47,8 @@ export type Campus = {
   buildings: Record<string, BuildingShape | undefined>;
 };
 export type FacilityKind = 'amenity' | 'study' | 'rest' | 'food' | 'admin' | 'etc';
-export type Facility = { name: string; kind: FacilityKind; place?: string; time?: string; use?: string; caution?: string; source: string; url?: string; checked: string };
+// quiz: 실력 테스트에 문제로 낼 수 있는 시설
+export type Facility = { name: string; kind: FacilityKind; quiz?: true; place?: string; time?: string; use?: string; caution?: string; source: string; url?: string; checked: string };
 export type Building = {
   id: string;
   code?: string;
@@ -58,6 +59,14 @@ export type Building = {
 };
 export type Buildings = { guide: { url: string; checked: string }; buildings: Building[] };
 
+// 신입생 퀘스트. id 는 진행 상황을 저장하는 이름이라 바꾸지 않는다. tip 과 tips 는 꿀팁 카드의 image 와 같다.
+// ask: 다녀온 뒤 묻는 말, show: 그때 함께 보여 줄 꿀팁의 항목. tip 이 없으면 꿀팁을 골라서 확인한다.
+export type QuestStamp = { id: string; name: string; icon: string; task: string; tip?: string; ask?: string; show?: 'time' | 'place' };
+export type QuestChoice = { kind: 'choice'; ask: string; options: { text: string; right?: true; why: string }[] };
+export type QuestMatch = { kind: 'match'; ask: string; pairs: { when: string; answer: string; why: string }[] };
+export type QuestGame = { id: string; name: string; icon: string; hello: string; learned: string; tips: string[]; steps: (QuestChoice | QuestMatch)[] };
+export type QuestData = { stamps: QuestStamp[]; games: QuestGame[] };
+
 type Data = {
   banners: Banner[];
   buildings: Buildings;
@@ -65,6 +74,7 @@ type Data = {
   categories: Category[];
   interests: Interest[];
   notices: Notices;
+  quest: QuestData;
   schedule: ScheduleEvent[];
   shortcuts: Shortcuts;
   tips: Record<string, TipDetail>;

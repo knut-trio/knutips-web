@@ -1,8 +1,5 @@
 /* 홈 화면 배치. 900px 미만은 앱처럼, 900px 이상은 웹처럼 보인다. */
 .page-home {
-  /* 하단 탭 위에 퀘스트 줄이 하나 더 있다 */
-  padding-bottom: calc(114px + env(safe-area-inset-bottom));
-
   /* 머리: 로고·검색·배너가 한 덩어리 */
   .hero { background: var(--color-brand); color: var(--color-on-brand); }
   .hero :focus-visible { outline-color: currentColor; }
@@ -45,16 +42,22 @@
   .content { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .footer { padding: var(--space-5) var(--space-4); text-align: center; font-size: var(--text-xs); color: var(--color-text-sub); }
 
-  /* 신입생 퀘스트 줄: 하단 탭 바로 위 */
-  .quest { position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); display: flex; align-items: center; height: 52px; padding-left: var(--space-4); border-top: 1px solid var(--color-line); background: var(--color-surface); font-size: 14px; font-weight: 600; }
-  .quest-start { display: flex; flex: 1; align-items: center; gap: var(--space-2); height: 100%; }
-  .quest-start img { width: 34px; height: 34px; }
-  .quest-start span { margin-left: auto; color: var(--color-brand-text); }
-  .quest-close { display: grid; place-items: center; width: 48px; height: 100%; color: var(--color-text-sub); }
+  /* 신입생 퀘스트 카드: 내용 맨 위 */
+  .quest { position: relative; margin: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-card); box-shadow: var(--shadow-card); }
+  .quest-start { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) 44px var(--space-3) var(--space-4); word-break: keep-all; }
+  .quest-text { display: grid; flex: 1; gap: var(--space-1); min-width: 0; max-width: 420px; font-size: var(--text-sm); }
+  .quest-text strong { font-size: var(--text-lg); font-weight: 800; }
+  .quest-text > span { color: var(--color-text-sub); }
+  .quest-text b { color: var(--color-brand-text); font-size: var(--text-md); }
+  .quest progress { width: 100%; height: 8px; margin: var(--space-1) 0; border: 0; border-radius: var(--radius-full); overflow: hidden; appearance: none; background: var(--color-icon-bg); }
+  .quest progress::-webkit-progress-bar { background: var(--color-icon-bg); }
+  .quest progress::-webkit-progress-value { border-radius: var(--radius-full); background: var(--color-brand-text); }
+  .quest progress::-moz-progress-bar { border-radius: var(--radius-full); background: var(--color-brand-text); }
+  .quest .nuti { flex: none; object-fit: contain; }
+  .quest-close { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; color: var(--color-text-sub); }
   .quest-close svg { width: 18px; height: 18px; }
 
   @media (min-width: 900px) {
-    padding-bottom: 0;
     .hero-inner, .content { width: min(100% - 48px, 1080px); margin: 0 auto; }
     .hero-inner { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--space-6); }
     .topbar { display: contents; }
@@ -83,7 +86,7 @@
     .shortcuts .tile-row { grid-template-columns: repeat(6, 1fr); }
     .ask .tile-row { grid-template-columns: repeat(3, 1fr); }
 
-    .quest { left: auto; right: var(--space-6); bottom: var(--space-6); width: 340px; height: 60px; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
-    .toast { bottom: 104px; }
+    .quest { width: min(100% - 48px, 1080px); margin: var(--space-6) auto 0; border-radius: 20px; }
+    .quest-start { padding: var(--space-4) 72px var(--space-4) var(--space-6); }
   }
 }

@@ -10,21 +10,23 @@ import { Outside } from '../components/Outside';
 import { ThemeButton } from '../components/ThemeButton';
 import { Icon, Svg } from '../components/icons';
 import { load } from '../lib/data';
-import type { Banner, Category, Notices as NoticesData, ScheduleEvent, Shortcut } from '../lib/data';
+import type { Banner, Category, Notices as NoticesData, QuestStamp, ScheduleEvent, Shortcut } from '../lib/data';
 import { useKept, useKeptScroll } from '../lib/kept';
 import { asset, categoryUrl } from '../lib/links';
 import { loadNotices } from '../lib/notices';
 import { usePage } from '../lib/page';
+import { questStatus } from '../lib/quest';
 import { toast } from '../lib/toast';
+import { Nuti } from '../quest/NutiImage';
 
 // 한 파일을 못 읽어도 나머지 구역은 보이도록 못 읽은 것만 null 로 둔다
 const orNull = <T,>(request: Promise<T>) => request.catch((error: unknown) => { console.error(error); return null; });
 
 export async function loadHome() {
-  const [banners, categories, shortcuts, schedule, notices] = await Promise.all([
-    orNull(load('banners')), orNull(load('categories')), orNull(load('shortcuts')), orNull(load('schedule')), orNull(loadNotices()),
+  const [banners, categories, shortcuts, schedule, notices, quest] = await Promise.all([
+    orNull(load('banners')), orNull(load('categories')), orNull(load('shortcuts')), orNull(load('schedule')), orNull(loadNotices()), orNull(load('quest')),
   ]);
-  return { banners, categories, shortcuts, schedule, notices };
+  return { banners, categories, shortcuts, schedule, notices, quest };
 }
 
 // 오늘 0시부터 그날 0시까지 남은 날수
@@ -180,14 +182,21 @@ function Notices({ collectedOn, boards }: NoticesData) {
   );
 }
 
-function Quest() {
+function Quest({ stamps }: { stamps: QuestStamp[] }) {
   const [closed, setClosed] = useState(() => localStorage.getItem('questClosed') === '1');
+  const { value, max, label } = questStatus(stamps.map(({ id }) => id));
   return (
     <aside className="quest" id="quest" aria-label={t('신입생 퀘스트')} hidden={closed}>
-      <button type="button" className="quest-start" onClick={() => toast(t('신입생 퀘스트는 준비 중이에요'))}>
-        <Icon name="topic/freshman-first-month" />{t('신입생 퀘스트')} <span>{t('시작하기 ›')}</span>
-      </button>
-      <button type="button" className="quest-close" id="quest-close" aria-label={t('퀘스트 줄 닫기')} onClick={() => {
+      <Link className="quest-start" to="/quest.html">
+        <span className="quest-text">
+          <strong>{t('신입생 퀘스트')}</strong>
+          <span>{t('스탬프를 모으면서 학교를 알아가요')}</span>
+          <progress value={value} max={max} aria-label={t('진행 상황')} />
+          <b>{label} ›</b>
+        </span>
+        <Nuti pose="home" />
+      </Link>
+      <button type="button" className="quest-close" id="quest-close" aria-label={t('퀘스트 카드 닫기')} onClick={() => {
         localStorage.setItem('questClosed', '1');
         setClosed(true);
       }}><Svg><path d="M5 5l14 14M19 5 5 19" /></Svg></button>
@@ -196,8 +205,8 @@ function Quest() {
 }
 
 export function Home() {
-  const { banners, categories, shortcuts, schedule, notices } = useLoaderData<typeof loadHome>();
-  const allLoaded = banners && categories && shortcuts && schedule && notices;
+  const { banners, categories, shortcuts, schedule, notices, quest } = useLoaderData<typeof loadHome>();
+  const allLoaded = banners && categories && shortcuts && schedule && notices && quest;
   usePage('home', t('KNUTIPS · 교통대 꿀팁'));
   useEffect(() => { if (!allLoaded) toast(t('일부 내용을 불러오지 못했어요')); }, [allLoaded]);
 
@@ -218,6 +227,7 @@ export function Home() {
         </div>
       </header>
 
+      {quest && <Quest stamps={quest.stamps} />}
       <main className="content">
         <Categories categories={categories ?? []} />
         {shortcuts && (
@@ -240,7 +250,6 @@ export function Home() {
       </main>
 
       <footer className="footer">{t('학생들이 만든 비공식 앱이에요')}</footer>
-      <Quest />
     </>
   );
 }

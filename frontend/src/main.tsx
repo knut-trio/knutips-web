@@ -10,11 +10,14 @@ import { Home, loadHome } from './pages/Home';
 import { MapPage, loadMap } from './pages/Map';
 import { LoadError } from './pages/LoadError';
 import { Profile, loadProfile } from './pages/Profile';
+import { Quest, loadQuest } from './pages/Quest';
+import { QuestTest, loadQuestTest } from './pages/QuestTest';
 import { Tip, loadTip } from './pages/Tip';
 import { Welcome } from './pages/Welcome';
 import { needsLogin } from './lib/profile';
 import './styles/tokens.css';
 import './styles/components.css';
+import './map/map.css';
 import './pages/home.css';
 import './pages/map.css';
 import './pages/category.css';
@@ -22,6 +25,7 @@ import './pages/tip.css';
 import './pages/chat.css';
 import './pages/profile.css';
 import './pages/welcome.css';
+import './pages/quest.css';
 
 function Layout() {
   const { key, pathname } = useLocation();
@@ -49,6 +53,8 @@ const router = createBrowserRouter([
           { path: '/map.html', loader: loadMap, Component: MapPage },
           { path: '/chat.html', Component: Chat },
           { path: '/tip.html', loader: loadTip, Component: Tip },
+          { path: '/quest.html', loader: loadQuest, Component: Quest },
+          { path: '/quest-test.html', loader: loadQuestTest, Component: QuestTest },
           { path: '/profile.html', loader: () => needsLogin() ? null : loadProfile(), Component: Profile },
           { path: '*', element: <Navigate to="/" replace /> },
         ],
