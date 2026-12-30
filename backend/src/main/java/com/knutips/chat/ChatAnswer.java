@@ -5,14 +5,14 @@ import java.util.List;
 import com.knutips.search.SearchResult;
 
 /**
- * @param sources 답에 쓴 자료. LINKS_ONLY 이면 찾은 자료 전부다
+ * @param sources 답에 쓴 자료. LINKS_ONLY 이면 찾은 자료 전부, NOTICES 이면 고른 공지다
  */
 public record ChatAnswer(Status status, String answer, List<SearchResult> sources) {
 
 	public enum Status {
 
-		// 자료로 답했다 / 답을 믿을 수 없어 자료만 준다 / 자료가 없다
-		ANSWERED, LINKS_ONLY, NOT_FOUND
+		// 자료로 답했다 / 답을 믿을 수 없어 자료만 준다 / 자료가 없다 / 올라온 날로 고른 공지다 / 인사 같은 일상 대화다
+		ANSWERED, LINKS_ONLY, NOT_FOUND, NOTICES, TALK
 
 	}
 
@@ -21,7 +21,16 @@ public record ChatAnswer(Status status, String answer, List<SearchResult> source
 	}
 
 	static ChatAnswer notFound() {
-		return new ChatAnswer(Status.NOT_FOUND, "모아 둔 꿀팁과 공지에서 찾지 못했어요.", List.of());
+		return new ChatAnswer(Status.NOT_FOUND, "모아 둔 꿀팁과 공지에서 찾지 못했어요. 다른 말로 물어보거나 학교 홈페이지에서 확인해 주세요.",
+				List.of());
+	}
+
+	static ChatAnswer notices(String answer, List<SearchResult> notices) {
+		return new ChatAnswer(Status.NOTICES, answer, notices);
+	}
+
+	static ChatAnswer talk(String answer) {
+		return new ChatAnswer(Status.TALK, answer, List.of());
 	}
 
 }

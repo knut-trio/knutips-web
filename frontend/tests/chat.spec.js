@@ -50,7 +50,7 @@ test('메뉴에서 챗봇을 열고 질문하면 답과 원문 링크가 나온�
   await expect(log).toContainText('통합정보시스템에서 해요.');
   await expect(log.getByRole('link', { name: '고래 장학금 신청 안내' })).toHaveAttribute('href', notice.url);
   await expect(log).toContainText('2027년 1월 13일 마감');
-  await expect(log).toContainText('틀릴 수 있어요');
+  await expect(page.locator('.composer')).toContainText('틀릴 수 있어요');
   await expect(page.getByRole('textbox', { name: '질문' })).toHaveValue('');
   expect(sent).toEqual([{ question: '장학금 언제까지야?' }]);
 });
@@ -205,13 +205,67 @@ test('다른 계정의 대화는 보이지 않는다', async ({ page }) => {
   await expect((await chatList(page)).getByRole('button', { name: '손님의 질문', exact: true })).toHaveCount(0);
 });
 
-test('찾지 못하면 그대로 알려 주고 AI 안내는 붙이지 않는다', async ({ page }) => {
+test('찾지 못하면 그대로 알려 준다', async ({ page }) => {
   await answerWith(page, { status: 'NOT_FOUND', answer: '모아 둔 꿀팁과 공지에서 찾지 못했어요.', sources: [] });
   await page.goto('/chat.html');
   await ask(page, '총장님 이름은?');
   await expect(page.getByRole('log')).toContainText('찾지 못했어요');
   await expect(page.getByRole('log').getByRole('link')).toHaveCount(0);
-  await expect(page.getByRole('log')).not.toContainText('틀릴 수 있어요');
+});
+
+test('일상 대화는 글만, 날짜로 고른 공지는 올라온 날과 함께 보여 준다', async ({ page }) => {
+  await answerWith(page, { status: 'TALK', answer: '저는 누티예요.', sources: [] });
+  await page.goto('/chat.html');
+  const log = page.getByRole('log');
+  await ask(page, '너 머냐');
+  await expect(log).toContainText('저는 누티예요.');
+  await expect(log.getByRole('link')).toHaveCount(0);
+  await page.unroute('**/api/chat/stream');
+  await answerWith(page, { status: 'NOTICES', answer: '오늘 올라온 공지는 1개예요.', sources: [{ ...notice, postedOn: '2026-12-30' }] });
+  await ask(page, '오늘 올라온 공지가 뭐야?');
+  await expect(log).toContainText('오늘 올라온 공지는 1개예요.');
+  await expect(log.getByRole('link')).toContainText('12.30 올라옴');
+});
+
+test('Enter 로 보내고 Shift+Enter 로 줄을 바꾸고, 한글을 조합하는 중에는 보내지 않는다', async ({ page }) => {
+  const sent = await answerWith(page, answered);
+  await page.goto('/chat.html');
+  const box = page.getByRole('textbox', { name: '질문' });
+  await box.fill('첫 줄');
+  const before = (await box.boundingBox()).height;
+  await box.press('Shift+Enter');
+  await box.pressSequentially('둘째 줄');
+  expect((await box.boundingBox()).height).toBeGreaterThan(before);
+  await box.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  expect(sent).toHaveLength(0);
+  await box.press('Enter');
+  await expect.poll(() => sent).toEqual([{ question: '첫 줄\n둘째 줄' }]);
+  await expect(box).toHaveValue('');
+});
+
+test('이어서 물으면 새 질문이 입력 상자에 가려지지 않고 위로 올라온다', async ({ page }) => {
+  await answerWith(page, answered);
+  await page.goto('/chat.html');
+  for (const question of ['첫째', '둘째', '셋째']) {
+    await ask(page, question);
+    await expect(page.locator('.turn').last()).toContainText('1월 13일까지 신청해요.');
+  }
+  const last = page.locator('.turn').last();
+  const top = (await last.boundingBox()).y;
+  expect(top).toBeGreaterThan(100);
+  expect(top).toBeLessThan(200);
+  const answer = await last.locator('.bubble').boundingBox();
+  expect(answer.y + answer.height).toBeLessThan((await page.locator('.composer').boundingBox()).y);
+});
+
+test('답을 복사할 수 있다', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await answerWith(page, answered);
+  await page.goto('/chat.html');
+  await ask(page, '장학금?');
+  await page.getByRole('button', { name: '복사' }).click();
+  await expect(page.getByRole('button', { name: '복사했어요' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(answered.answer);
 });
 
 test('연결되지 않으면 알려 주고 다시 물을 수 있다', async ({ page }) => {

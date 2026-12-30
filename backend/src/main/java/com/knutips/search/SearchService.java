@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.DoubleFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -68,7 +69,7 @@ public class SearchService {
 		float[] questionVector = ollamaClient.embed(List.of(addSchoolNames(question))).getFirst();
 
 		return documents.stream()
-			.map(document -> new Found(document.toResult(similarity(questionVector, known.get(document.text()))),
+			.map(document -> new Found(document.toResult().apply(similarity(questionVector, known.get(document.text()))),
 					document.text()))
 			.filter(found -> found.result().score() >= aiProperties.minScore())
 			.sorted(Comparator.comparingDouble((Found found) -> found.result().score()).reversed())
@@ -119,12 +120,13 @@ public class SearchService {
 			lines.addAll(section.items());
 		});
 		lines.add(detail.caution());
-		return new Document(Type.TIP, tip.getId(), tip.getTitle(), null, null, join(lines));
+		return new Document(score -> new SearchResult(Type.TIP, tip.getId(), tip.getTitle(), null, null, null, false, score),
+				null, join(lines));
 	}
 
 	private Document toDocument(Notice notice) {
-		return new Document(Type.NOTICE, String.valueOf(notice.getId()), notice.getTitle(),
-				noticeProperties.articleUrl(notice), notice.readLabels(),
+		NoticeLabels labels = notice.readLabels();
+		return new Document(score -> SearchResult.of(notice, noticeProperties.articleUrl(notice), labels, score), labels,
 				join(List.of(notice.getTitle(), notice.getContent())));
 	}
 
@@ -139,7 +141,7 @@ public class SearchService {
 	}
 
 	// labels 는 공지에만 있다
-	private record Document(Type type, String id, String title, String url, NoticeLabels labels, String text) {
+	private record Document(DoubleFunction<SearchResult> toResult, NoticeLabels labels, String text) {
 
 		boolean isFor(Student student, LocalDate today) {
 			if (labels == null) {
@@ -147,11 +149,6 @@ public class SearchService {
 			}
 			boolean closed = labels.deadline() != null && labels.deadline().isBefore(today);
 			return !closed && student.matches(labels);
-		}
-
-		SearchResult toResult(double score) {
-			return new SearchResult(type, id, title, url, labels == null ? null : labels.deadline(),
-					labels != null && labels.targetUnknown(), score);
 		}
 
 	}

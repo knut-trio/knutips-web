@@ -9,8 +9,9 @@ export const MAX_QUESTION = 200;
 const TIMEOUT = 180_000;
 
 export type Student = { status?: string; grade?: number; department?: string };
-export type Source = { type: 'TIP' | 'NOTICE'; id: string; title: string; url: string | null; deadline: string | null; targetUnknown: boolean };
-export type Answer = { status: 'ANSWERED' | 'LINKS_ONLY' | 'NOT_FOUND'; answer: string; sources: Source[] };
+export type Source = { type: 'TIP' | 'NOTICE'; id: string; title: string; url: string | null; postedOn?: string | null; deadline: string | null; targetUnknown: boolean };
+// NOTICES 는 올라온 날로 고른 공지, TALK 는 인사 같은 일상 대화다
+export type Answer = { status: 'ANSWERED' | 'LINKS_ONLY' | 'NOT_FOUND' | 'NOTICES' | 'TALK'; answer: string; sources: Source[] };
 // 서버가 정한 질문 횟수를 넘었다. value 는 MINUTE 이면 기다릴 초, DAY 이면 하루에 물을 수 있는 횟수다
 export type Blocked = { limit: 'MINUTE' | 'DAY' | 'BUSY'; value: number };
 // answer 가 없으면 기다리는 중이거나, 기다리다가 화면이 닫힌 것이다
