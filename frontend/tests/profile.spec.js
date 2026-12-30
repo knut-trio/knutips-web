@@ -2,6 +2,9 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { test, expect } from './fixtures.js';
 
 const openProfile = (page) => page.getByRole('link', { name: '프로필', exact: true }).click();
+// 집 안에서 책상(내 정보), 보물상자(찜), 설정을 연다
+const openDesk = (page) => page.getByRole('button', { name: '내 정보', exact: true }).click();
+const openChest = (page) => page.getByRole('button', { name: '찜', exact: true }).click();
 const choice = (page, name) => page.getByRole('checkbox', { name, exact: true });
 const save = (page) => page.getByRole('button', { name: '관심사 저장' }).click();
 const firstLogin = async (page) => {
@@ -21,6 +24,7 @@ test('처음에는 17개 관심사를 고르고 나중에 수정·취소·전체
   await openProfile(page);
   await expect(page.getByRole('link', { name: '프로필' })).toHaveAttribute('aria-current', 'true');
   await page.reload();
+  await openDesk(page);
   await expect(page.locator('.chosen li')).toHaveText(['장학금', '학생 지원 프로그램']);
   await page.getByRole('button', { name: '관심사 설정' }).click();
   await page.getByText('장학금', { exact: true }).click();
@@ -38,20 +42,23 @@ test('처음에는 17개 관심사를 고르고 나중에 수정·취소·전체
 test('기존 찜을 유지하고 프로필에서 최신순으로 보고 해제한다', async ({ page }) => {
   await page.goto('/profile.html');
   await page.getByRole('button', { name: '로그인 없이 둘러보기' }).click();
-  await expect(page.getByRole('heading', { name: '내 프로필' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '내 집' })).toBeVisible();
   await page.evaluate(() => localStorage.setItem('savedTips', JSON.stringify(['life-02'])));
   await page.goto('/tip.html?id=facility-01');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await openProfile(page);
+  await openChest(page);
   await expect(page.locator('.bookmarks a')).toHaveCount(2);
   await expect(page.locator('.bookmarks a').first()).toHaveText('종합강의관 1층 복사실');
   await page.getByRole('button', { name: '종합강의관 1층 복사실 찜 해제' }).click();
   await page.reload();
+  await openChest(page);
   await expect(page.locator('.bookmarks a')).toHaveCount(1);
   await page.locator('.bookmarks a').click();
   await expect(page).toHaveURL(/tip.html\?id=life-02$/);
   await page.getByRole('button', { name: '저장함' }).click();
   await openProfile(page);
+  await openChest(page);
   await expect(page.getByText('아직 찜한 꿀팁이 없어요')).toBeVisible();
 });
 
@@ -101,7 +108,10 @@ test('구글 로그인 검증과 로그아웃, 계정별 관심사와 찜 분리
     } } };`,
   }));
   const login = (sub) => page.getByRole('button', { name: '테스트 로그인 ' + sub }).click();
-  const logout = () => page.getByRole('button', { name: '로그아웃' }).click();
+  const logout = async () => {
+    await page.getByRole('button', { name: '설정' }).click();
+    await page.getByRole('button', { name: '로그아웃' }).click();
+  };
   await page.goto('/');
   await expect(page.getByRole('heading', { name: '무엇이 궁금하세요?' })).toHaveCount(0);
   await login('오류');
@@ -122,7 +132,7 @@ test('구글 로그인 검증과 로그아웃, 계정별 관심사와 찜 분리
   await page.goto('/tip.html?id=facility-01');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await openProfile(page);
-  await expect(page.getByRole('heading', { name: '테스트A님의 프로필' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '테스트A님의 집' })).toBeVisible();
   await logout();
   await expect(page.getByRole('button', { name: '테스트 로그인 B' })).toBeVisible();
   await expect(page.locator('.bookmarks a')).toHaveCount(0);
@@ -133,10 +143,14 @@ test('구글 로그인 검증과 로그아웃, 계정별 관심사와 찜 분리
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0);
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   await openProfile(page);
-  await expect(page.getByRole('heading', { name: '테스트B님의 프로필' })).toBeVisible();
-  await expect(page.locator('.bookmarks a')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '테스트B님의 집' })).toBeVisible();
+  await openChest(page);
+  await expect(page.getByText('아직 찜한 꿀팁이 없어요')).toBeVisible();
   await logout();
   await login('A');
+  await openDesk(page);
   await expect(page.locator('.chosen li')).toHaveText(['장학금']);
+  await page.getByRole('button', { name: '닫기' }).click();
+  await openChest(page);
   await expect(page.locator('.bookmarks a')).toHaveText(['종합강의관 1층 복사실']);
 });
