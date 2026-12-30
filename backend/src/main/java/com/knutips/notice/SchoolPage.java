@@ -26,18 +26,32 @@ final class SchoolPage {
 	}
 
 	// 위에 고정된 글은 링크(a)에, 나머지 글은 숨은 칸(input)에 글 번호가 있다
-	static Set<Long> readIds(Document page) {
+	// 몇 년 전 글만 남은 학과 게시판이 많아서 since 보다 먼저 올라온 글은 뺀다
+	static Set<Long> readIds(Document page, LocalDate since) {
 		Set<Long> ids = new LinkedHashSet<>();
+		boolean found = false;
 		for (Element element : page.select(".list_subject a[href], .list_subject input[name=nttId]")) {
 			Matcher id = ID.matcher(element.is("a") ? element.attr("href") : "nttId=" + element.val());
 			if (id.find()) {
-				ids.add(Long.valueOf(id.group(1)));
+				found = true;
+				if (!readPostedOn(element).isBefore(since)) {
+					ids.add(Long.valueOf(id.group(1)));
+				}
 			}
 		}
-		if (ids.isEmpty()) {
+		if (!found) {
 			throw new IllegalStateException("목록에서 글을 찾지 못했다. 학교 홈페이지 모양이 바뀌었는지 본다");
 		}
 		return ids;
+	}
+
+	private static LocalDate readPostedOn(Element element) {
+		Element row = element.closest("tr");
+		Matcher date = DATE.matcher(row == null ? "" : row.select("td.date").text());
+		if (!date.find()) {
+			throw new IllegalStateException("목록에서 등록일을 찾지 못했다. 학교 홈페이지 모양이 바뀌었는지 본다");
+		}
+		return LocalDate.parse(date.group());
 	}
 
 	static Notice readNotice(Document page, NoticeBoard board, long id) {

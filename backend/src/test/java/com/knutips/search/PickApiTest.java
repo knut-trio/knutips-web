@@ -81,6 +81,15 @@ class PickApiTest {
 	}
 
 	@Test
+	void 학과_공지는_그_학과_학생에게만_준다() throws Exception {
+		noticeRepository.save(new Notice(1, NoticeBoard.DEPT_352, "졸업작품", "컴퓨터공학과", TODAY, null, null,
+				"신청기간: ~ " + TODAY.format(DateTimeFormatter.ofPattern("yyyy.MM.dd")), List.of()));
+
+		pick("{}").andExpect(jsonPath("$", hasSize(0)));
+		pick("{\"department\": \"컴퓨터공학과\"}").andExpect(jsonPath("$[*].id", contains("1")));
+	}
+
+	@Test
 	void 없는_학생_상태는_400이다() throws Exception {
 		pick("{\"status\": \"NOBODY\"}").andExpect(status().isBadRequest());
 	}

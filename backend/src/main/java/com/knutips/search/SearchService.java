@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -43,7 +42,7 @@ public class SearchService {
 
 	private final AiProperties aiProperties;
 
-	// 자료가 수백 개뿐이라 메모리에 둔다. 서버를 다시 켜면 첫 질문 때 다시 만든다
+	// 자료가 많지 않아 메모리에 둔다. 서버를 다시 켜면 첫 질문 때 다시 만든다
 	private final Map<String, float[]> vectors = new HashMap<>();
 
 	public SearchService(TipRepository tipRepository, NoticeRepository noticeRepository,
@@ -58,13 +57,17 @@ public class SearchService {
 	public List<Found> search(String question, Student student, LocalDate today) {
 		List<Document> documents = Stream
 			.concat(tipRepository.findAllByOrderByPosition().stream().map(this::toDocument),
-					noticeRepository.findAll().stream().map(this::toDocument))
+					noticeRepository.findAll()
+						.stream()
+						.filter(notice -> notice.getBoard().isFor(student.department())
+								|| notice.getBoard().isNamedIn(question))
+						.map(this::toDocument))
+			.filter(document -> document.isFor(student, today))
 			.toList();
 		Map<String, float[]> known = prepareVectors(documents.stream().map(Document::text).toList());
 		float[] questionVector = ollamaClient.embed(List.of(addSchoolNames(question))).getFirst();
 
 		return documents.stream()
-			.filter(document -> document.isFor(student, today))
 			.map(document -> new Found(document.toResult(similarity(questionVector, known.get(document.text()))),
 					document.text()))
 			.filter(found -> found.result().score() >= aiProperties.minScore())
@@ -78,9 +81,8 @@ public class SearchService {
 		return question.contains("생활관") ? question : question.replace("기숙사", "기숙사(생활관)");
 	}
 
-	// 새로 생긴 글만 AI 에 보내고, 없어진 글은 지운다
+	// 이 학생에게 보여 줄 글 가운데 아직 안 읽은 글만 AI 에 보낸다
 	private synchronized Map<String, float[]> prepareVectors(List<String> texts) {
-		vectors.keySet().retainAll(new HashSet<>(texts));
 		List<String> missing = texts.stream().distinct().filter(text -> !vectors.containsKey(text)).toList();
 		for (int start = 0; start < missing.size(); start += BATCH_SIZE) {
 			List<String> batch = missing.subList(start, Math.min(start + BATCH_SIZE, missing.size()));

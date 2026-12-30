@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { PageBar } from '../components/PageBar';
 import { LineIcon, Svg } from '../components/icons';
-import { AGENT, MAX_QUESTION, ask, deleteChat, openChat, readStudent, useChats, writeStudent } from '../lib/chat';
+import { AGENT, MAX_QUESTION, ask, deleteChat, openChat, readDepartments, readStudent, useChats, writeStudent } from '../lib/chat';
 import type { Answer, Blocked, Step, Student, Turn } from '../lib/chat';
 import { asset } from '../lib/links';
 import { usePage } from '../lib/page';
@@ -23,6 +23,14 @@ function describe({ status, grade, department }: Student) {
 }
 
 function StudentForm({ student, onDone }: { student: Student | null; onDone: (student: Student) => void }) {
+  // 학과 이름이 학교 게시판과 같아야 학과 공지가 나온다. 목록을 못 받으면 직접 쓴다
+  const [departments, setDepartments] = useState<string[]>([]);
+  useEffect(() => {
+    let active = true;
+    readDepartments().catch(() => []).then((next) => { if (active) setDepartments(next); });
+    return () => { active = false; };
+  }, []);
+
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -51,7 +59,8 @@ function StudentForm({ student, onDone }: { student: Student | null; onDone: (st
           </select>
         </label>
         <label>{t('학과·학부')}
-          <input name="department" defaultValue={student?.department} maxLength={30} placeholder={t('예: 컴퓨터학부')} autoComplete="off" />
+          <input name="department" defaultValue={student?.department} maxLength={30} placeholder={t('예: 컴퓨터공학과')} list="departments" autoComplete="off" />
+          <datalist id="departments">{departments.map((name) => <option key={name} value={name} />)}</datalist>
         </label>
       </div>
       <div className="student-actions">

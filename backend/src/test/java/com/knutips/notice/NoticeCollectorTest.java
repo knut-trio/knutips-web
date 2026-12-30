@@ -1,6 +1,7 @@
 package com.knutips.notice;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -9,6 +10,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -35,6 +37,9 @@ import com.sun.net.httpserver.HttpServer;
 class NoticeCollectorTest {
 
 	static final HttpServer school = startSchool();
+
+	// 게시판마다 글이 두 개씩 있다
+	static final int ALL = NoticeBoard.values().length * 2;
 
 	static final List<String> requests = new CopyOnWriteArrayList<>();
 
@@ -79,43 +84,44 @@ class NoticeCollectorTest {
 	}
 
 	@Test
-	void 세_게시판의_글을_저장하고_다시_모을_때는_새_글만_연다() {
+	void 모든_게시판의_글을_저장하고_다시_모을_때는_새_글만_연다() {
 		collector.collect();
 
-		// 게시판마다 글 번호 끝이 다르다. 예: 학사(055)는 101055, 102055
-		assertThat(noticeRepository.findAll()).extracting(Notice::getId)
-			.containsExactlyInAnyOrder(101055L, 102055L, 101059L, 102059L, 101060L, 102060L);
-		assertThat(noticeRepository.findById(101060L).orElseThrow().getBoard()).isEqualTo(NoticeBoard.SCHOLARSHIP);
+		// 게시판마다 글 번호 끝이 다르다. 예: 학사(0055)는 1010055, 1020055
+		assertThat(noticeRepository.count()).isEqualTo(ALL);
+		assertThat(noticeRepository.findById(1010060L).orElseThrow().getBoard()).isEqualTo(NoticeBoard.SCHOLARSHIP);
+		assertThat(noticeRepository.findById(1010141L).orElseThrow().getBoard()).isEqualTo(NoticeBoard.DORMITORY);
+		assertThat(noticeRepository.findById(1011156L).orElseThrow().getBoard()).isEqualTo(NoticeBoard.DEPT_1156);
 
-		noticeRepository.deleteById(102059L);
+		noticeRepository.deleteById(1020059L);
 		requests.clear();
 		collector.collect();
 
 		assertThat(requests).filteredOn(request -> request.contains("selectBoardArticle"))
-			.containsExactly("/cop/bbs/BBSMSTR_000000000059/selectBoardArticle.do?nttId=102059");
-		assertThat(noticeRepository.count()).isEqualTo(6);
+			.containsExactly("/cop/bbs/BBSMSTR_000000000059/selectBoardArticle.do?nttId=1020059");
+		assertThat(noticeRepository.count()).isEqualTo(ALL);
 	}
 
 	@Test
 	void 글이나_게시판_하나를_못_읽어도_나머지는_저장한다() {
-		broken = "nttId=101055";
+		broken = "nttId=1010055";
 		collector.collect();
-		assertThat(noticeRepository.count()).isEqualTo(5);
+		assertThat(noticeRepository.count()).isEqualTo(ALL - 1);
 
 		noticeRepository.deleteAll();
-		broken = "055/selectBoardList";
+		broken = "0055/selectBoardList";
 		collector.collect();
-		assertThat(noticeRepository.count()).isEqualTo(4);
+		assertThat(noticeRepository.count()).isEqualTo(ALL - 2);
 	}
 
 	@Test
 	void 목록은_게시판별로_고를_수_있고_원문_링크를_준다() throws Exception {
 		collector.collect();
 
-		mockMvc.perform(get("/api/notices")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(6));
+		mockMvc.perform(get("/api/notices")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(100));
 		mockMvc.perform(get("/api/notices").param("board", "SCHOLARSHIP"))
 			.andExpect(jsonPath("$.length()").value(2))
-			.andExpect(jsonPath("$[0].id").value(102060))
+			.andExpect(jsonPath("$[0].id").value(1020060))
 			.andExpect(jsonPath("$[0].board").value("SCHOLARSHIP"))
 			.andExpect(jsonPath("$[0].title").value("조기졸업 & 신청 안내"))
 			.andExpect(jsonPath("$[0].department").value("학사관리과"))
@@ -123,12 +129,15 @@ class NoticeCollectorTest {
 			.andExpect(jsonPath("$[0].endsOn").value("2027-02-05"))
 			.andExpect(jsonPath("$[0].attachments[1]").value("붙임2. 졸업요건.hwp"))
 			.andExpect(jsonPath("$[0].url").value("http://localhost:" + school.getAddress().getPort()
-					+ "/cop/bbs/BBSMSTR_000000000060/selectBoardArticle.do?nttId=102060"))
+					+ "/cop/bbs/BBSMSTR_000000000060/selectBoardArticle.do?nttId=1020060"))
 			.andExpect(jsonPath("$[0].labels.deadline").value("2027-02-05"))
 			.andExpect(jsonPath("$[0].labels.statuses[0]").value("ENROLLED"))
 			.andExpect(jsonPath("$[0].labels.grades[0]").value(4))
 			// 글 전체는 옮기지 않고 원문 링크로 보낸다
 			.andExpect(jsonPath("$[0].content").doesNotExist());
+		mockMvc.perform(get("/api/notices/departments"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$", hasItem("컴퓨터공학과")));
 		mockMvc.perform(get("/api/notices").param("board", "none")).andExpect(status().isBadRequest());
 	}
 
@@ -152,10 +161,12 @@ class NoticeCollectorTest {
 		}
 		String uri = exchange.getRequestURI().toString();
 		requests.add(uri);
-		String board = uri.replaceAll(".*BBSMSTR_000000000(\\d{3}).*", "$1");
+		String board = uri.replaceAll(".*BBSMSTR_\\d{8}(\\d{4}).*", "$1");
 		String file = uri.contains("selectBoardList") ? "list.html" : "article.html";
 		String html = new ClassPathResource("notice/" + file).getContentAsString(StandardCharsets.UTF_8)
-			.replaceAll("(nttId=|value=\")(10[12])", "$1$2" + board);
+			.replaceAll("(nttId=|value=\")(10[12])", "$1$2" + board)
+			// 올린 지 1년이 넘으면 모으지 않아서 언제 시험해도 새 글로 만든다
+			.replaceAll("(class=\"date\">)[\\d-]+", "$1" + LocalDate.now());
 		byte[] body = uri.contains(broken) ? "<h1>점검 중</h1>".getBytes() : html.getBytes();
 		exchange.getResponseHeaders().add("Content-Type", "text/html;charset=utf-8");
 		exchange.sendResponseHeaders(200, body.length);

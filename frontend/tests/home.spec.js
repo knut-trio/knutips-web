@@ -66,6 +66,20 @@ test('서버가 모은 새 공지를 합쳐 최근 5개를 보여 준다', async
   await expect(page.locator('.notices .note')).toContainText('에 모은 공지예요.');
 });
 
+test('서버가 모은 행사와 기숙사 공지는 탭이 따로 생긴다', async ({ page }) => {
+  await expect(page.getByRole('tab', { name: '기숙사' })).toHaveCount(0);
+  await page.route('**/api/notices?board=*', (route) => route.fulfill({ json: /EVENT|DORMITORY/.test(route.request().url())
+    ? Array.from({ length: 7 }, (_, i) => ({ title: `고래 안내 ${i}`, postedOn: '2099-01-04', url: `https://www.ut.ac.kr/${i}` })) : [] }));
+  await page.goto('/');
+  for (const name of ['행사', '기숙사']) {
+    const tab = page.getByRole('tab', { name });
+    await tab.click();
+    await expect(tab).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#notice-items li')).toHaveCount(5);
+  }
+  await expect(page.locator('#notice-more')).toHaveAttribute('href', /BBSMSTR_000000000141/);
+});
+
 test('서버가 답하지 않아도 홈은 앱에 든 공지로 열린다', async ({ page }) => {
   await page.route('**/api/notices?board=*', () => { /* 답하지 않는다 */ });
   await page.goto('/');

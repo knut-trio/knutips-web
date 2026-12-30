@@ -2,11 +2,17 @@
 import { chatReady } from './chat';
 import { load } from './data';
 import type { Notices } from './data';
+import { t } from './i18n';
 
 type ServerNotice = { title: string; postedOn: string; url: string };
 
-// 서버가 모으는 게시판. 채용은 모으지 않아서 앱에 든 것만 보여 준다
-const BOARDS: Record<string, string> = { 학사: 'ACADEMIC', 장학: 'SCHOLARSHIP', 일반: 'GENERAL' };
+// 앱에 든 공지에 합칠 서버의 게시판
+const BOARDS: Record<string, string> = { 학사: 'ACADEMIC', 장학: 'SCHOLARSHIP', 일반: 'GENERAL', 채용: 'RECRUIT' };
+// 앱에 든 공지가 없어서 서버가 모았을 때만 탭이 생긴다
+const SERVER_BOARDS = [
+  { name: '행사', code: 'EVENT', url: 'https://www.ut.ac.kr/cop/bbs/BBSMSTR_000000000061/selectBoardList.do' },
+  { name: '기숙사', code: 'DORMITORY', url: 'https://www.ut.ac.kr/cop/bbs/BBSMSTR_000000000141/selectBoardList.do' },
+] as const;
 const MAX_ITEMS = 5;
 // 홈은 다른 내용이 더 많다. 서버가 느리면 기다리지 않고 앱에 든 공지로 연다
 const TIMEOUT = 1500;
@@ -20,7 +26,7 @@ async function readServer(board: string): Promise<ServerNotice[]> {
 export async function loadNotices(): Promise<Notices> {
   const notices = await load('notices');
   if (!chatReady) return notices;
-  const boards = await Promise.all(notices.boards.map(async (board) => {
+  const fromApp = Promise.all(notices.boards.map(async (board) => {
     const code = BOARDS[board.name];
     const found = code ? await readServer(code).catch(() => []) : [];
     if (!found.length) return board;
@@ -30,5 +36,9 @@ export async function loadNotices(): Promise<Notices> {
     const items = [...board.items, ...added].sort((a, b) => b.date.localeCompare(a.date)).slice(0, MAX_ITEMS);
     return { ...board, items, live: true };
   }));
-  return { ...notices, boards };
+  const fromServer = Promise.all(SERVER_BOARDS.map(async ({ name, code, url }) => {
+    const found = await readServer(code).catch(() => []);
+    return { name, label: t(name), url, live: true, items: found.slice(0, MAX_ITEMS).map(({ title, postedOn, url }) => ({ title, date: postedOn, url })) };
+  }));
+  return { ...notices, boards: [...await fromApp, ...(await fromServer).filter(({ items }) => items.length)] };
 }
