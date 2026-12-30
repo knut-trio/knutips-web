@@ -1,6 +1,7 @@
 import { t, language } from '../lib/i18n';
 import type { Language } from '../lib/i18n';
 import { LanguagePicker } from '../components/LanguagePicker';
+import { Logo } from '../components/Logo';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { load } from '../lib/data';
@@ -93,7 +94,7 @@ export function Welcome() {
     <main className={`welcome ${phase}`}>
       <div className="welcome-content">
         <header>
-          <h1>KNUTIPS</h1>
+          <h1><Logo color="cream" /></h1>
           <p>{t('한국교통대학교 충주캠퍼스')}</p>
         </header>
         <section aria-label={t('로그인')} inert={phase !== 'login'}>
