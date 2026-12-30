@@ -37,7 +37,7 @@ test('로그인할 때 넣은 학교 정보와 관심사를 에이전트가 쓴�
   const asked = page.waitForRequest('**/api/chat/stream');
   await page.getByLabel('질문', { exact: true }).fill('장학금?');
   await page.getByRole('button', { name: '보내기' }).click();
-  expect((await asked).postDataJSON()).toEqual({ question: '장학금?', ...student });
+  expect((await asked).postDataJSON()).toEqual({ question: '장학금?', ...student, interests: ['scholar'] });
 });
 
 test('학교 정보는 건너뛰고, 나중에 프로필에서 넣을 수 있다', async ({ page }) => {

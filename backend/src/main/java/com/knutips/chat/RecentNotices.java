@@ -15,10 +15,11 @@ import com.knutips.notice.Notice;
 import com.knutips.notice.NoticeBoard;
 import com.knutips.notice.NoticeProperties;
 import com.knutips.notice.NoticeRepository;
+import com.knutips.search.NoticePicker;
 import com.knutips.search.SearchResult;
 import com.knutips.search.Student;
 
-// "오늘 올라온 공지 뭐야?"처럼 날짜로 찾는 질문. 뜻으로 찾으면 엉뚱한 글이 나와서 AI 없이 올라온 날로 고른다
+// "오늘 올라온 공지 뭐야?"나 "뭐부터 챙겨야 해?"처럼 공지 목록을 묻는 질문. 뜻으로 찾으면 엉뚱한 글이 나와서 AI 없이 날짜로 고른다
 @Component
 class RecentNotices {
 
@@ -29,17 +30,32 @@ class RecentNotices {
 			+ "|공지사항|공지|소식|목록|학교|어떤|무슨|뭐가|뭐|무엇|있어요|있나요|있어|있나|있니|예요|이에요|인가요|야"
 			+ "|알려\\s*줘|알려\\s*주세요|보여\\s*줘|보여\\s*주세요|좀|중에|에서|거|것|들|은|는|이|가|을|를|의|에|요|[\\s?!.,~]");
 
+	private static final Pattern MY_DEPARTMENT = Pattern.compile("(?:우리|내|저희|제)\\s*(?:학과|학부|전공|과)");
+
+	// 무엇을 챙길지 통째로 묻는 말. "장학금 뭐 챙겨야 해?"는 장학금을 찾아야 한다
+	private static final Pattern TO_DO = Pattern.compile("(?:나|난|나는|저|저는|내가|제가|오늘|이번\\s*주|지금|요즘|당장|\\s)*"
+			+ "(?:뭐|뭘|무엇|무엇을|뭐를|어떤\\s*거|어떤\\s*걸)\\s*(?:부터|먼저|를)?\\s*(?:부터|먼저)?\\s*"
+			+ "(?:챙겨|챙기|챙길|해야|하면\\s*(?:돼|되|좋)|신청해야)[^?]{0,10}\\??\\s*");
+
 	private final NoticeRepository noticeRepository;
+
+	private final NoticePicker noticePicker;
 
 	private final NoticeProperties noticeProperties;
 
-	RecentNotices(NoticeRepository noticeRepository, NoticeProperties noticeProperties) {
+	RecentNotices(NoticeRepository noticeRepository, NoticePicker noticePicker, NoticeProperties noticeProperties) {
 		this.noticeRepository = noticeRepository;
+		this.noticePicker = noticePicker;
 		this.noticeProperties = noticeProperties;
 	}
 
 	// 공지 목록을 묻는 질문이 아니면 비어 있다. 예: "휴학 공지 알려줘"는 휴학을 찾아야 한다
-	Optional<ChatAnswer> answer(String question, Student student, LocalDate today) {
+	Optional<ChatAnswer> answer(String question, Student student, List<String> interests, LocalDate today) {
+		if (TO_DO.matcher(question).matches()) {
+			List<Notice> picks = noticePicker.pick(student, interests, today);
+			return picks.isEmpty() ? Optional.empty()
+					: Optional.of(ChatAnswer.notices("마감이 가까운 공지부터 골랐어요.", toResults(picks.stream())));
+		}
 		if (!question.contains("공지")) {
 			return Optional.empty();
 		}
@@ -53,6 +69,15 @@ class RecentNotices {
 				asked = asked.or(topic.boards::contains);
 				named = true;
 			}
+		}
+		String withoutMine = MY_DEPARTMENT.matcher(rest).replaceAll(" ");
+		if (!withoutMine.equals(rest)) {
+			if (student.department() == null) {
+				return Optional.of(ChatAnswer.notices("내 정보에 학과를 넣으면 우리 학과 공지를 보여 드릴게요.", List.of()));
+			}
+			rest = withoutMine;
+			asked = asked.or(board -> board.getDepartment() != null && board.isFor(student.department()));
+			named = true;
 		}
 		for (NoticeBoard board : NoticeBoard.values()) {
 			if (board.getDepartment() != null && rest.contains(board.getDepartment())) {

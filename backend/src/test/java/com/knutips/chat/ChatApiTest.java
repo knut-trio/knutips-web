@@ -143,6 +143,50 @@ class ChatApiTest {
 	}
 
 	@Test
+	void 이어서_물으면_앞선_질문으로_자료를_찾는다() throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생\n신청기간: 2099. 1. 4. ~ 1. 18.");
+		reply = """
+				{"answer": "1월 18일까지 신청해요.", "sources": [%d]}""";
+
+		follow("고래가 뭐야?", "그거 언제까지 신청해?").andExpect(jsonPath("$.status").value("ANSWERED"))
+			.andExpect(jsonPath("$.sources[0].title").value("고래 장학금"));
+		assertThat(asked.getFirst()).contains("앞선 질문: 고래가 뭐야?\n질문: 그거 언제까지 신청해?", "일 남음, 아직 마감되지 않음)");
+	}
+
+	@Test
+	void 새로운_주제를_물으면_앞선_질문을_보지_않는다() throws Exception {
+		save(1, "고래 장학금", "신청대상: 재학생");
+		reply = """
+				{"answer": "고래 장학금이 있어요.", "sources": [%d]}""";
+
+		follow("낙타가 뭐야?", "고래 장학금 알려줘").andExpect(status().isOk());
+		follow("낙타가 뭐야?", "그럼 고래 장학금은?").andExpect(status().isOk());
+		assertThat(asked).isNotEmpty().noneMatch(message -> message.contains("앞선 질문"));
+	}
+
+	@Test
+	void 우리_학과_공지는_내_정보의_학과에서_찾는다() throws Exception {
+		save(1, NoticeBoard.ACADEMIC, "학사 안내", TODAY);
+		save(2, NoticeBoard.DEPT_352, "졸업작품", TODAY.minusDays(90));
+
+		askAs("컴퓨터공학과", "우리 학과 공지 알려줘").andExpect(jsonPath("$.sources[*].id", contains("2")));
+		ask("우리 과 공지 있어?").andExpect(jsonPath("$.answer").value("내 정보에 학과를 넣으면 우리 학과 공지를 보여 드릴게요."));
+		assertThat(asked).isEmpty();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "나 뭐부터 챙겨야 해?", "오늘 뭐 해야 해?", "이번 주 뭐 챙길까?", "뭘 먼저 하면 좋을까?" })
+	void 무엇을_챙길지_물으면_마감이_가까운_공지를_준다(String question) throws Exception {
+		save(1, "먼 공지", "신청대상: 재학생\n신청기간: 2099. 1. 4. ~ 2099. 1. 18.");
+		save(2, "가까운 공지", "신청대상: 재학생\n신청기간: 2098. 1. 4. ~ 2098. 1. 18.");
+
+		ask(question).andExpect(jsonPath("$.status").value("NOTICES"))
+			.andExpect(jsonPath("$.answer").value("마감이 가까운 공지부터 골랐어요."))
+			.andExpect(jsonPath("$.sources[*].id", contains("2", "1")));
+		assertThat(asked).isEmpty();
+	}
+
+	@Test
 	void 대상을_모르는_공지로_답하면_원문을_보라고_알려_준다() throws Exception {
 		save(1, "고래 장학금", "자세한 내용은 첨부 참고");
 		reply = """
@@ -360,6 +404,16 @@ class ChatApiTest {
 
 	private void save(long id, String title, String content) {
 		noticeRepository.save(new Notice(id, NoticeBoard.SCHOLARSHIP, title, "장학팀", TODAY, null, null, content, List.of()));
+	}
+
+	private ResultActions follow(String previous, String question) throws Exception {
+		return mockMvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"question\": \"" + question + "\", \"previous\": \"" + previous + "\"}"));
+	}
+
+	private ResultActions askAs(String department, String question) throws Exception {
+		return mockMvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"question\": \"" + question + "\", \"department\": \"" + department + "\"}"));
 	}
 
 	private ResultActions ask(String question) throws Exception {

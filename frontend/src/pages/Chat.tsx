@@ -25,6 +25,7 @@ const FEW_LEFT = 5;
 function answerText({ status, answer, sources }: Answer) {
   if (language === 'ko' || status === 'ANSWERED' || status === 'TALK') return answer;
   if (status === 'NOT_FOUND') return t('모아 둔 꿀팁과 공지에서 찾지 못했어요. 다른 말로 물어보거나 학교 홈페이지에서 확인해 주세요.');
+  if (status === 'NOTICES' && answer.startsWith('마감')) return t('마감이 가까운 공지부터 골랐어요.');
   if (status === 'NOTICES') return sources.length ? t('가장 최근에 올라온 공지예요.') : t('아직 모아 둔 공지가 없어요.');
   return t('정확한 답을 확인하지 못해서 관련 있어 보이는 자료를 모았어요.');
 }

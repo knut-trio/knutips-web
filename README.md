@@ -61,7 +61,7 @@ docker compose up -d --build
 curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"question": "복수전공 신청하고 싶어", "status": "ENROLLED", "grade": 3, "department": "컴퓨터학부"}'
 ```
 
-`question`만 꼭 있으면 돼요. 학생 정보를 넣으면 대상이 아닌 공지를 빼요. `status`는 `ENROLLED`(재학), `ON_LEAVE`(휴학), `RETURNING`(복학), `NEW`(신입·편입), `GRADUATING`(졸업예정) 중 하나예요. `entryYear`(입학한 해, 23학번이면 2023)는 챗봇이 답을 고를 때만 봐요. 마감이 지난 공지는 늘 빼요. 질문과 학생 정보는 저장하지 않아요. 줄임말과 학교 말은 온톨로지(`backend/src/main/resources/ontology.json`)로 이어요. 서버를 켠 뒤 첫 질문은 자료를 읽느라 10초쯤 걸려요.
+`question`만 꼭 있으면 돼요. 학생 정보를 넣으면 대상이 아닌 공지를 빼요. `status`는 `ENROLLED`(재학), `ON_LEAVE`(휴학), `RETURNING`(복학), `NEW`(신입·편입), `GRADUATING`(졸업예정) 중 하나예요. `entryYear`(입학한 해, 23학번이면 2023)는 챗봇이 답을 고를 때만 봐요. `/api/chat`에 `previous`(바로 앞에 한 질문)를 함께 보내면 "그거 언제까지야?"처럼 이어서 물어도 알아들어요. 마감이 지난 공지는 늘 빼요. 질문과 학생 정보는 저장하지 않아요. 줄임말과 학교 말은 온톨로지(`backend/src/main/resources/ontology.json`)로 이어요. 서버를 켠 뒤 첫 질문은 자료를 읽느라 10초쯤 걸려요.
 
 온톨로지는 학생이 쓰는 말, 학교가 쓰는 말, 주제 사이의 관계를 적은 사전이에요. 챗봇이 못 알아듣는 말이 있으면 여기에 더해요.
 
