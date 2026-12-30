@@ -70,6 +70,11 @@
   .outfit-buy { position: sticky; bottom: calc(-1 * var(--space-4)); margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: var(--space-1) var(--space-4) var(--space-3); background: var(--color-surface); }
   .outfit-buy .price { color: inherit; }
 
+  /* 문을 드나들 때 화면을 덮는 까만 막. 가운데 원이 줄었다가 커진다 */
+  .iris { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at var(--x) var(--y), transparent var(--hole), rgb(0 0 0) calc(var(--hole) + 1px)); }
+  .iris.closing { animation: iris-close 1s both; }
+  .iris.opening { animation: iris-open 0.8s 0.4s ease-in both; }
+
   /* 중요한 편지를 다 읽을 때까지 우체통 단추가 뛰고 울린다 */
   @media (prefers-reduced-motion: no-preference) {
     .dock .ringing img { animation: mail-ring 2.4s infinite; transform-origin: 50% 90%; }
@@ -107,4 +112,17 @@
   7%, 21% { transform: translateY(-12px); }
   32%, 40%, 48%, 56%, 64% { transform: rotate(-9deg); }
   36%, 44%, 52%, 60%, 68% { transform: rotate(9deg); }
+}
+
+@property --hole { syntax: '<length>'; inherits: false; initial-value: 0px; }
+/* 끝나기 조금 전에 누티 얼굴이 보이는 작은 원으로 잠깐 머문다 */
+@keyframes iris-close {
+  0% { --hole: var(--reach); animation-timing-function: cubic-bezier(0.3, 0.5, 0.6, 1); }
+  70% { --hole: 84px; }
+  86% { --hole: 76px; animation-timing-function: ease-in; }
+  100% { --hole: 0px; }
+}
+@keyframes iris-open {
+  0% { --hole: 0px; }
+  100% { --hole: var(--reach); }
 }

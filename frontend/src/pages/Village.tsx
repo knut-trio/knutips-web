@@ -1,7 +1,7 @@
 // 프로필 화면: 집 안에서 시작해 마을로 나간다. 규칙은 lib/village.ts, 3D 그림은 village/, 열리는 상자는 Sheets.tsx 에 있다.
 import { t } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent } from 'react';
+import type { AnimationEvent, CSSProperties, KeyboardEvent } from 'react';
 import { PageBar } from '../components/PageBar';
 import { LineIcon, Svg } from '../components/icons';
 import type { Card, Interest } from '../lib/data';
@@ -11,7 +11,7 @@ import type { Letter } from '../lib/mail';
 import { currentAccount } from '../lib/profile';
 import { savedTips } from '../lib/saved';
 import { toast } from '../lib/toast';
-import { ITEMS, OUTFITS, ROOM, SPOTS, TREES, YARD, buyOutfit, findPath, itemIds, pickApple, placeItem, readVillage, removeItem, saveVillage, seasonOf, spotIds, toggleOutfit } from '../lib/village';
+import { ITEMS, OUTFITS, ROOM, RUG, SPOTS, TREES, YARD, buyOutfit, findPath, itemIds, pickApple, placeItem, readVillage, removeItem, saveVillage, seasonOf, spotIds, toggleOutfit } from '../lib/village';
 import type { ItemId, OutfitId, Place, Spot, Village as VillageData } from '../lib/village';
 import { createScene } from '../village/scene';
 import type { Labels, Pictures, VillageScene } from '../village/scene';
@@ -48,6 +48,8 @@ export function Village({ cards, topics, important, onLogin, onLeave }: Props) {
   // 꾸미는 중이면 고른 물건이나 '치우기', 아니면 null
   const [tool, setTool] = useState<ItemId | 'remove' | null>(null);
   const [cursor, setCursor] = useState<number | null>(null); // 키보드로 고른 칸
+  // 문을 드나드는 중. 원이 누티에게 모이며 까매졌다가(closing) 다시 커지며 다음 곳이 보인다(opening)
+  const [door, setDoor] = useState<{ step: 'closing' | 'opening'; to: Place; style: CSSProperties } | null>(null);
 
   const spot = sheet === 'settings' ? null : sheet;
   const shown = spot ? SPOTS[spot].place : place; // 우체통을 열면 마을, 상자나 옷장을 열면 집이 보인다
@@ -78,7 +80,8 @@ export function Village({ cards, topics, important, onLogin, onLeave }: Props) {
     };
   }, []);
 
-  useEffect(() => scene.current?.goTo(shown), [shown]);
+  useEffect(() => scene.current?.goTo(shown, door?.to === 'room' ? SPOTS.exit.stand : undefined), [shown]);
+  useEffect(() => { if (door?.step === 'opening') scene.current?.focusNuti(true); }, [door?.step]);
   useEffect(() => scene.current?.sync(village), [village, shown]);
   useEffect(() => {
     if (!scene.current) return;
@@ -110,6 +113,7 @@ export function Village({ cards, topics, important, onLogin, onLeave }: Props) {
   }
 
   function open(next: SheetId | null) {
+    if (door) return;
     setTool(null);
     setPicked(null);
     setCursor(null);
@@ -121,10 +125,32 @@ export function Village({ cards, topics, important, onLogin, onLeave }: Props) {
     setPlace(next);
   }
 
+  function passDoor(to: Place) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return move(to);
+    const { left, top, width, height } = stage.current!.getBoundingClientRect();
+    const [x, y] = [left + width / 2, top + height / 2];
+    const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)); // 화면 구석까지 덮는 원
+    setCursor(null);
+    setDoor({ step: 'closing', to, style: { '--x': `${x}px`, '--y': `${y}px`, '--reach': `${reach}px` } as CSSProperties });
+  }
+
+  // 까만 화면 뒤에서 자리를 옮기고, 원이 커지기 시작할 때 카메라가 물러난다
+  function onIris({ type }: AnimationEvent) {
+    if (!door) return;
+    if (type === 'animationstart') return door.step === 'closing' ? scene.current?.focusNuti() : scene.current?.pullBack();
+    if (door.step === 'closing') {
+      move(door.to);
+      setDoor({ ...door, step: 'opening' });
+      return;
+    }
+    setDoor(null);
+    if (door.to === 'room') scene.current?.walk(findPath({}, SPOTS.exit.stand, RUG, ROOM) ?? []);
+  }
+
   function go(target: Spot) {
     walkTo(target, () => {
-      if (target === 'exit') move('yard');
-      else if (target === 'home') move('room');
+      if (target === 'exit') passDoor('yard');
+      else if (target === 'home') passDoor('room');
       else open(target);
     });
   }
@@ -157,7 +183,7 @@ export function Village({ cards, topics, important, onLogin, onLeave }: Props) {
   }
 
   function act(tile: number) {
-    if (!scene.current || sheet) return;
+    if (!scene.current || sheet || door) return;
     const now = readVillage(); // 다른 탭에서 바꿨거나 날이 바뀌었을 수 있다
     if (tool) decorate(now, tile, tool);
     else visit(now, tile);
@@ -227,14 +253,15 @@ export function Village({ cards, topics, important, onLogin, onLeave }: Props) {
             <h1>{title}</h1>
             <button type="button" className="gear" aria-label={t('설정')} onClick={() => open('settings')}><Svg><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="6.5" /><path d="M12 2.800v2.700M12 18.500v2.700M2.800 12h2.700M18.500 12h2.700M5.500 5.500l1.900 1.900M16.600 16.600l1.900 1.900M18.500 5.500l-1.900 1.900M7.400 16.600l-1.900 1.900" /></Svg></button>
           </div>
-          {!sheet && !tool && (unread > 0
+          {!sheet && !tool && !door && (unread > 0
             ? <button type="button" className="village-note alert" onClick={() => open('mail')}>{t('중요한 편지가 {}통 왔어요. 꼭 읽어 주세요', unread)}</button>
             : shown === 'yard' && <p className="village-note">{left ? t('오늘 딸 사과가 {}개 남았어요', left) : t('사과는 내일 다시 열려요')}</p>)}
-          {!sheet && !tool && labels && spotIds.filter((id) => SPOTS[id].place === shown && names[id]).map((id) => (
+          {!sheet && !tool && !door && labels && spotIds.filter((id) => SPOTS[id].place === shown && names[id]).map((id) => (
             <button key={id} type="button" className={id === 'mail' ? 'bubble alert' : 'bubble'} style={{ '--x': `${labels[id].x}px`, '--y': `${labels[id].y}px` } as CSSProperties} onClick={() => go(id)}>{names[id]}</button>
           ))}
         </div>
 
+        {door && <div className={`iris ${door.step}`} style={door.style} onAnimationStart={onIris} onAnimationEnd={onIris} />}
         {sheet === 'chest' && <Chest cards={cards} ids={tips} onChange={setTips} onClose={() => open(null)} />}
         {sheet === 'desk' && <Desk topics={topics} onLogin={onLogin} onClose={() => open(null)} />}
         {sheet === 'mail' && <Mail important={important} read={read} onRead={setRead} onClose={() => open(null)} />}
@@ -280,7 +307,7 @@ export function Village({ cards, topics, important, onLogin, onLeave }: Props) {
             ))}
             {failed
               ? <li><button type="button" onClick={() => open('desk')}><LineIcon name="lamp-desk" /><span>{t('내 정보')}</span></button></li>
-              : <li><button type="button" onClick={() => { move('yard'); setTool('flowers'); }}>{pictures && <img src={pictures.flowers} alt="" width={52} height={52} />}<span>{t('꾸미기')}</span></button></li>}
+              : <li><button type="button" onClick={() => { if (door) return; move('yard'); setTool('flowers'); }}>{pictures && <img src={pictures.flowers} alt="" width={52} height={52} />}<span>{t('꾸미기')}</span></button></li>}
           </ul>
         )}
       </main>
