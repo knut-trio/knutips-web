@@ -1,0 +1,37 @@
+/* 사과마을 배치: 마을이 화면을 채우고, 꾸미기 상자는 아래에 붙는다 */
+.page-village {
+  background: var(--color-canvas);
+
+  .village { display: flex; flex-direction: column; height: calc(100dvh - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 440px; background: linear-gradient(var(--color-blue-soft), var(--color-canvas) 75%); }
+  .village > .caution { margin: var(--space-4); }
+  .village-view { position: relative; flex: 1; min-height: 0; }
+  .village-stage { position: absolute; inset: 0; overflow: hidden; cursor: pointer; touch-action: manipulation; }
+  .village-stage:focus-visible { outline-offset: -4px; }
+  .village-top { position: absolute; top: var(--space-3); left: var(--space-4); right: var(--space-4); display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); pointer-events: none; }
+  .apples, .village-hint { border-radius: var(--radius-full); background: var(--color-card); box-shadow: var(--shadow-card); }
+  .apples { display: flex; align-items: center; gap: var(--space-1); min-height: 44px; padding: 0 var(--space-4) 0 var(--space-2); font-size: var(--text-lg); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .village-hint { padding: var(--space-2) var(--space-3); font-size: var(--text-sm); font-weight: 600; word-break: keep-all; }
+
+  .decorate { flex: none; margin: 0 var(--space-4) var(--space-4); }
+
+  .tray { flex: none; padding: var(--space-2) 0 var(--space-3); border-radius: 20px 20px 0 0; background: var(--color-surface); box-shadow: var(--shadow-card); }
+  .tray-head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-4); }
+  .tray h2 { font-size: var(--text-lg); font-weight: 800; }
+  .tray-done { min-width: 44px; min-height: 44px; font-weight: 700; color: var(--color-brand-text); }
+  .tray-items { display: flex; gap: var(--space-2); padding: 2px var(--space-4) var(--space-2); overflow-x: auto; scrollbar-width: none; }
+  .tray-items::-webkit-scrollbar { display: none; }
+  .tray-items li { flex: none; }
+  .tray-item { display: grid; justify-items: center; align-content: start; width: 88px; height: 100%; padding: var(--space-1) var(--space-1) var(--space-2); border: 2px solid transparent; border-radius: var(--radius-md); background: var(--color-card); box-shadow: var(--shadow-card); font-size: var(--text-xs); font-weight: 700; }
+  .tray-item[aria-pressed="true"] { border-color: var(--color-brand-text); background: var(--color-brand-soft); }
+  .tray-remove { display: grid; place-items: center; width: 64px; height: 64px; color: var(--color-brand-text); }
+  .price { display: flex; align-items: center; gap: 2px; color: var(--color-text-sub); font-variant-numeric: tabular-nums; }
+  .tray-note { padding: 0 var(--space-4); font-size: var(--text-xs); color: var(--color-text-sub); word-break: keep-all; }
+
+  @media (min-width: 900px) {
+    .village { height: calc(100dvh - 73px); min-height: 520px; }
+    .village-top { width: min(100% - 48px, 1080px); left: 50%; right: auto; translate: -50% 0; }
+    .decorate { width: 320px; margin: 0 auto var(--space-6); }
+    .tray { width: min(100% - 48px, 1080px); margin: 0 auto; }
+    .tray-items { justify-content: center; }
+  }
+}

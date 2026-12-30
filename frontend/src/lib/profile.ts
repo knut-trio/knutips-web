@@ -28,10 +28,10 @@ export function setAccount(account: Account | null) {
 }
 
 // 비회원의 기존 savedTips는 그대로 둔다. 공용 기기에서 다른 계정으로 옮기지 않는다.
-function profileKey(field: 'savedTips' | 'interests') {
+export function profileKey(field: 'savedTips' | 'interests' | 'village') {
   const account = currentAccount();
   if (account) return `knutips.google.${account.sub}.${field}`;
-  return field === 'savedTips' ? field : 'knutips.guest.interests';
+  return field === 'savedTips' ? field : `knutips.guest.${field}`;
 }
 
 export function readIds(field: 'savedTips' | 'interests'): string[] | null {
