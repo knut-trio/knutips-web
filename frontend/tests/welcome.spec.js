@@ -6,8 +6,9 @@ test('로고 1초 뒤 누티가 0.5초간 올라오고 1초간 머문 다음 로
   await page.goto('/');
   const mascot = page.locator('.peek');
   const guest = page.getByRole('button', { name: '로그인 없이 둘러보기' });
-  await expect(page.locator('.intro h1')).toHaveText('KNUTIPS');
-  await expect(page.locator('.intro h1')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(page.locator('.intro').getByRole('heading', { name: 'KNUTIPS' })).toBeVisible();
+  await expect(page.locator('.intro h1 img')).toHaveAttribute('src', /logo-cream.webp$/);
+  await expect(page.locator('.intro h1 img')).toHaveJSProperty('naturalWidth', 960);
   await expect(page.locator('.intro')).toHaveCSS('background-color', 'rgb(119, 14, 6)');
   await page.clock.runFor(999);
   await expect(page.locator('.intro section')).toHaveCSS('opacity', '0');

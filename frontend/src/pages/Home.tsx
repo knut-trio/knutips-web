@@ -4,6 +4,7 @@ import { LanguagePicker } from '../components/LanguagePicker';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Link, useLoaderData } from 'react-router';
+import { Logo } from '../components/Logo';
 import { Nav } from '../components/Nav';
 import { Outside } from '../components/Outside';
 import { ThemeButton } from '../components/ThemeButton';
@@ -202,7 +203,7 @@ export function Home() {
       <header className="hero">
         <div className="hero-inner">
           <div className="topbar">
-            <h1 className="logo" aria-label="KNUTIPS"><b>K</b>NUTIPS</h1>
+            <h1 className="logo"><Logo color="cream" /></h1>
             <div className="topbar-actions">
               <LanguagePicker compact />
               <ThemeButton />
