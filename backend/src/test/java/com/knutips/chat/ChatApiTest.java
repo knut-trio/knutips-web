@@ -219,6 +219,17 @@ class ChatApiTest {
 		ask("기린 동상은 어디야?").andExpect(jsonPath("$.answer").value(startsWith("모아 둔 꿀팁과 공지에서 찾지 못했어요.")));
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = { "자료에는 고래에 대한 내용만 있어서 알 수 없어요.", "제공된 자료에는 기린에 대한 공지가 없어요. 다만 고래 장학금이 있어요.",
+			"자료에는 기린이 있는지 언급되어 있지 않아요." })
+	void 자료에_없다는_말뿐인_답은_쓰지_않는다(String written) throws Exception {
+		save(1, NoticeBoard.GENERAL, "고래 특강", TODAY);
+		reply = "{\"answer\": \"" + written + "\", \"sources\": [1], \"kind\": \"SCHOOL\", \"topic\": \"고래 기린\"}";
+
+		ask("고래 기린 있어?").andExpect(jsonPath("$.status").value("NOT_FOUND"))
+			.andExpect(jsonPath("$.answer").value(startsWith("‘고래 기린’에 대한 내용은")));
+	}
+
 	@Test
 	void 이어서_물으면_앞선_질문으로_자료를_찾는다() throws Exception {
 		save(1, "고래 장학금", "신청대상: 재학생\n신청기간: 2099. 1. 4. ~ 1. 18.");
