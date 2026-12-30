@@ -9,7 +9,7 @@
   {"name": "동계", "parent": "방학", "words": ["겨울방학"]},
   {"name": "하계", "parent": "방학", "words": ["여름방학"]},
 
-  {"name": "장학금", "words": [], "titles": ["장학"], "boards": ["SCHOLARSHIP"], "interests": ["scholar"]},
+  {"name": "장학금", "words": ["돈이 없", "돈 없"], "titles": ["장학"], "boards": ["SCHOLARSHIP"], "interests": ["scholar"]},
   {"name": "국가장학금", "parent": "장학금", "words": ["국장"]},
   {"name": "국가근로", "parent": "장학금", "words": ["근장", "근로장학"], "titles": ["근로장학", "집중근로"]},
 
@@ -35,7 +35,7 @@
   {"name": "공모전", "words": [], "titles": ["공모"], "interests": ["contest"]},
 
   {"name": "병역판정검사", "words": ["신검", "신체검사", "징병검사"]},
-  {"name": "식당", "words": ["혼밥", "밥집", "밥 먹", "점심 뭐"], "titles": ["학식", "아침밥"]},
+  {"name": "식당", "words": ["혼밥", "밥집", "밥 먹", "점심 뭐", "배고파", "배고프", "배고픈"], "titles": ["학식", "아침밥"]},
   {"name": "학생식당", "parent": "식당", "words": ["학식"]},
   {"name": "편의점", "words": ["야식", "밤에 배고", "새벽에 배고"], "titles": ["CU", "GS25", "하이24"]},
   {"name": "놀거리", "words": ["심심", "놀 데", "놀 곳", "놀러"], "titles": ["영화", "볼링", "노래방", "PC방", "번화가"]},
