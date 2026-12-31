@@ -160,6 +160,7 @@ docker compose up -d db
 - 일정: 학사일정은 학교 서버에서 날마다 저절로 모아요. 국가장학금 마감처럼 학사일정에 없는 것만 `schedule.json`에 날짜 순서대로 넣어요. 그 파일의 학사일정은 서버에 닿지 못할 때만 나와요. 지난 일정은 저절로 사라져요.
 - 배너: `banners.json`에 넣어요. `until` 날짜가 지나면 사라져요.
 - 바로가기: `shortcuts.json`에서 `url`이 `null`이면 "준비 중"으로 나와요.
+- 신입생 퀘스트: `quest.json`의 `stamps`에 이야기와 두 답, 관련 꿀팁이 있어요. 답의 `ending`을 바꾸면 엔딩이 나오는 횟수도 달라져요. 규칙은 `src/lib/quest.ts`에 있어요.
 - 공지: `notices.json`은 `collectedOn` 날짜에 모은 목록이에요. 저절로 바뀌지 않아요. 학교 서버에서는 백엔드가 모은 학사·장학·일반·채용 공지를 여기에 합쳐 새것부터 5개를 보여 주고, 행사와 기숙사 탭을 더해요(`src/lib/notices.ts`).
 - 버스: `bus.json`에 시간표가 있어요. 방학 날짜가 나오면 `breaks`에, 새해 공휴일은 `holidays`에 넣어요. `stopId`(정류장)와 `routes`(노선)는 실시간 버스를 고를 때 쓰는 충주시 번호예요.
 - 건물과 시설: `buildings.json`에 건물 → 층(`floors`) → 시설(`facilities`) 순서로 들어 있어요. 층을 모르는 시설은 `unknownFloor`에 넣어요. `guide`는 학교 층별 안내에 적힌 이름이에요. 고친 날을 `checked`에 적어요.

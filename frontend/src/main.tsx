@@ -13,12 +13,15 @@ import { MapPage, loadMap } from './pages/Map';
 import { LoadError } from './pages/LoadError';
 import { Privacy } from './pages/Privacy';
 import { Profile, loadProfile } from './pages/Profile';
+import { Quest, loadQuest } from './pages/Quest';
+import { QuestTest, loadQuestTest } from './pages/QuestTest';
 import { Tip, loadTip } from './pages/Tip';
 import { Welcome } from './pages/Welcome';
 import { refresh } from './lib/member';
 import { currentAccount, hasServer, needsLogin } from './lib/profile';
 import './styles/tokens.css';
 import './styles/components.css';
+import './map/map.css';
 import './pages/home.css';
 import './pages/map.css';
 import './pages/bus.css';
@@ -30,6 +33,7 @@ import './pages/profile.css';
 import './pages/village.css';
 import './pages/friend.css';
 import './pages/welcome.css';
+import './pages/quest.css';
 
 function Layout() {
   const { key, pathname } = useLocation();
@@ -62,6 +66,8 @@ const router = createBrowserRouter([
           { path: '/bus.html', loader: loadBus, Component: BusPage },
           { path: '/chat.html', Component: Chat },
           { path: '/tip.html', loader: loadTip, Component: Tip },
+          { path: '/quest.html', loader: loadQuest, Component: Quest },
+          { path: '/quest-test.html', loader: loadQuestTest, Component: QuestTest },
           { path: '/profile.html', loader: () => needsLogin() ? null : loadProfile(), Component: Profile },
           { path: '/privacy.html', Component: Privacy },
           { path: '/friend.html', Component: FriendPage },
