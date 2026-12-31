@@ -70,7 +70,7 @@ test('첫 로그인에서 언어를 고르고 둘러본 뒤 홈과 비회원 프
 test('언어를 바꿔도 로그인과 찜, 관심사가 유지되고 한국어로도 건물을 찾는다', async ({ page, isMobile }) => {
   await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
   await page.addInitScript(() => {
-    sessionStorage.setItem('knutips.profile', JSON.stringify({ sub: 'intl', name: 'Alex' }));
+    localStorage.setItem('knutips.profile', JSON.stringify({ sub: 'intl', name: 'Alex' }));
     if (!localStorage.getItem('knutips.locale')) localStorage.setItem('knutips.locale', 'en');
     localStorage.setItem('theme', 'dark');
   });

@@ -1,5 +1,6 @@
 // 홈 화면: 구역마다 data/ 의 내용을 채운다
 import { t, language, shortDate } from '../lib/i18n';
+import { AccountButton } from '../components/AccountButton';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
@@ -208,6 +209,7 @@ export function Home() {
           <div className="topbar">
             <h1 className="logo"><Logo color="cream" /></h1>
             <div className="topbar-actions">
+              <AccountButton />
               <LanguagePicker compact />
               <ThemeButton />
             </div>
