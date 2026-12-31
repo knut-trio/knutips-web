@@ -105,7 +105,7 @@ curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"
 | `PUT`, `DELETE /api/me/data/{이름}` | 화면이 쓰는 JSON을 그대로 맡기거나 지워요. 이름은 `village`(사과마을), `readMail`(읽은 중요 공지), `seenPicks`(이미 본 추천), `chat.번호`(대화 하나)이고 50개까지예요. `GET /api/me`의 `data`로 돌려줘요 |
 | `DELETE /api/me` | 탈퇴해요. DB에 있는 내 정보를 모두 지우고 모든 기기에서 로그아웃해요 |
 
-로그인한 회원끼리 QR로 친구가 돼요. 친구에게는 구글 이름 대신 직접 정한 별명을 보여 주고, 학과는 공개한 사람 것만 보여 줘요. 아직 화면은 없어요.
+로그인한 회원끼리 QR로 친구가 돼요. 친구에게는 구글 이름 대신 직접 정한 별명을 보여 주고, 학과는 공개한 사람 것만 보여 줘요.
 
 | 주소 | 하는 일 |
 |---|---|
