@@ -25,11 +25,26 @@ import { endingPose } from '../quest/nuti';
 // 한 파일을 못 읽어도 나머지 구역은 보이도록 못 읽은 것만 null 로 둔다
 const orNull = <T,>(request: Promise<T>) => request.catch((error: unknown) => { console.error(error); return null; });
 
-export async function loadHome() {
+async function readHome() {
   const [banners, categories, shortcuts, schedule, notices, quest] = await Promise.all([
     orNull(load('banners')), orNull(load('categories')), orNull(load('shortcuts')), orNull(loadSchedule()), orNull(loadNotices()), orNull(load('quest')),
   ]);
   return { banners, categories, shortcuts, schedule, notices, quest };
+}
+
+type HomeData = Awaited<ReturnType<typeof readHome>>;
+const isComplete = (data: HomeData) => Object.values(data).every(Boolean);
+
+// 홈으로 돌아오면 서버를 기다리지 않고 전에 보여 준 내용으로 바로 연다. 새로 받은 내용(next)은 도착하면 바꾼다
+let shown: { language: string; data: HomeData } | undefined;
+
+export async function loadHome() {
+  const now = language;
+  const next = readHome().then((data) => {
+    if (isComplete(data)) shown = { language: now, data };
+    return data;
+  });
+  return { data: shown?.language === now ? shown.data : await next, next };
 }
 
 // 오늘 0시부터 그날 0시까지 남은 날수
@@ -146,7 +161,8 @@ function Schedule({ events }: { events: ScheduleEvent[] }) {
 }
 
 function Notices({ collectedOn, boards }: NoticesData) {
-  const [selected, select] = useKept('공지 탭', 0);
+  const [kept, select] = useKept('공지 탭', 0);
+  const selected = Math.min(kept, boards.length - 1); // 새로 받은 공지에는 탭이 더 적을 수 있다
   const [, month, day] = collectedOn.split('-').map(Number);
 
   function moveTab(event: KeyboardEvent<HTMLDivElement>) {
@@ -208,8 +224,16 @@ function Quest({ stamps }: { stamps: QuestStamp[] }) {
 }
 
 export function Home() {
-  const { banners, categories, shortcuts, schedule, notices, quest } = useLoaderData<typeof loadHome>();
-  const allLoaded = banners && categories && shortcuts && schedule && notices && quest;
+  const { data, next } = useLoaderData<typeof loadHome>();
+  const [newer, setNewer] = useState({ next, data });
+  useEffect(() => {
+    let left = false;
+    void next.then((data) => { if (!left) setNewer({ next, data }); });
+    return () => { left = true; };
+  }, [next]);
+  const home = newer.next === next ? newer.data : data;
+  const { banners, categories, shortcuts, schedule, notices, quest } = home;
+  const allLoaded = isComplete(home);
   usePage('home', t('KNUTIPS · 교통대 꿀팁'));
   useEffect(() => { if (!allLoaded) toast(t('일부 내용을 불러오지 못했어요')); }, [allLoaded]);
 
