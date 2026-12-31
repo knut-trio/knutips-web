@@ -1,9 +1,9 @@
 // 챗봇: 백엔드(/api/chat)에 묻고, 나눈 대화와 학생 정보를 기억한다.
 import { useSyncExternalStore } from 'react';
-import { currentAccount, readIds } from './profile';
+import { currentAccount, hasServer, readIds } from './profile';
 
 // 앱에 백엔드가 없으면 메뉴를 '준비 중'으로 둔다. 배포할 때 VITE_CHAT=off 로 정한다.
-export const chatReady = import.meta.env.VITE_CHAT !== 'off';
+export const chatReady = hasServer;
 
 export const MAX_QUESTION = 200;
 const TIMEOUT = 180_000;

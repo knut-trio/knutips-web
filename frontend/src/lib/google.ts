@@ -40,7 +40,7 @@ export function loadGoogle() {
 const decode = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (ch) => ch.charCodeAt(0));
 const parse = (text: string) => JSON.parse(new TextDecoder().decode(decode(text)));
 
-// 이 브라우저에 표시할 계정만 확인한다. 백엔드 연결 시에는 서버에서도 별도로 검증해야 한다.
+// 이 브라우저에 표시할 계정만 확인한다. 회원 정보를 주는 서버는 따로 다시 확인한다.
 export async function verifyAccount(credential: string, nonce: string): Promise<Account> {
   const parts = credential.split('.');
   if (parts.length !== 3) throw new Error('JWT');

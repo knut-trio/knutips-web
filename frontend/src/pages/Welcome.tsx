@@ -8,11 +8,11 @@ import { load } from '../lib/data';
 import { clientId, loadGoogle, verifyAccount } from '../lib/google';
 import { asset } from '../lib/links';
 import { usePage } from '../lib/page';
-import { browseAsGuest, readIds, setAccount } from '../lib/profile';
-import type { Account } from '../lib/profile';
+import { signIn } from '../lib/member';
+import { browseAsGuest, readIds } from '../lib/profile';
 import { toast } from '../lib/toast';
 
-function GoogleLogin({ onLogin, locale }: { locale: Language; onLogin: (account: Account) => void }) {
+function GoogleLogin({ onLogin, locale }: { locale: Language; onLogin: () => void }) {
   const button = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
 
@@ -29,7 +29,9 @@ function GoogleLogin({ onLogin, locale }: { locale: Language; onLogin: (account:
         callback: async ({ credential }) => {
           try {
             const account = await verifyAccount(credential, nonce);
-            if (active) onLogin(account);
+            if (!active) return;
+            await signIn(account, credential);
+            if (active) onLogin();
           } catch {
             if (active) toast(t('구글 계정을 확인하지 못했어요. 다시 로그인해 주세요'));
           }
@@ -72,8 +74,7 @@ export function Welcome() {
     };
   }, [intro]);
 
-  const login = useCallback((account: Account) => {
-    setAccount(account);
+  const login = useCallback(() => {
     if (readIds('interests') !== null) {
       navigate(pathname, { replace: true });
       return;

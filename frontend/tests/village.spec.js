@@ -148,7 +148,7 @@ test('날이 바뀌면 사과가 다시 열리고, 저장한 값이 깨져도 �
 });
 
 test('로그인한 계정마다 마을이 따로 있다', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('knutips.profile', JSON.stringify({ sub: 'a1', name: '교통이' })));
+  await page.addInitScript(() => localStorage.setItem('knutips.profile', JSON.stringify({ sub: 'a1', name: '교통이' })));
   await page.addInitScript(() => localStorage.setItem('knutips.google.a1.interests', '[]'));
   await open(page, { apples: 9, items: {} });
   await expect(page.locator('h1')).toHaveText('교통이님의 집');

@@ -2,7 +2,8 @@ import { t } from '../lib/i18n';
 import { useState } from 'react';
 import { LineIcon, Svg } from '../components/icons';
 import type { Interest } from '../lib/data';
-import { readIds, writeIds } from '../lib/profile';
+import { saveInterests } from '../lib/member';
+import { readIds } from '../lib/profile';
 import { toast } from '../lib/toast';
 
 export function Interests({ topics, onDone }: { topics: Interest[]; onDone?: (skipped: boolean) => void }) {
@@ -13,7 +14,7 @@ export function Interests({ topics, onDone }: { topics: Interest[]; onDone?: (sk
 
   function save(ids: string[], skipped = false) {
     try {
-      writeIds('interests', ids);
+      saveInterests(ids);
       setSaved(ids);
       setEditing(false);
       if (ids.length || saved !== null) toast(t('관심사를 저장했어요'));

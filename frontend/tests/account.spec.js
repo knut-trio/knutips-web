@@ -5,7 +5,7 @@ const firstLogin = async (page) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('signedIn')) return;
     sessionStorage.setItem('signedIn', '1');
-    sessionStorage.setItem('knutips.profile', JSON.stringify({ sub: 'student', name: '누티' }));
+    localStorage.setItem('knutips.profile', JSON.stringify({ sub: 'student', name: '누티' }));
   });
   await page.goto('/profile.html');
 };

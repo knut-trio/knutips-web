@@ -13,6 +13,7 @@ import { LoadError } from './pages/LoadError';
 import { Profile, loadProfile } from './pages/Profile';
 import { Tip, loadTip } from './pages/Tip';
 import { Welcome } from './pages/Welcome';
+import { refresh } from './lib/member';
 import { needsLogin } from './lib/profile';
 import './styles/tokens.css';
 import './styles/components.css';
@@ -43,6 +44,9 @@ const router = createBrowserRouter([
   {
     Component: Layout,
     HydrateFallback: () => null,
+    // 앱을 열 때 한 번, 다른 기기에서 바꾼 내 정보와 찜을 받는다
+    loader: refresh,
+    shouldRevalidate: () => false,
     children: [
       {
         ErrorBoundary: LoadError,
@@ -60,5 +64,12 @@ const router = createBrowserRouter([
     ],
   },
 ], { basename: import.meta.env.BASE_URL });
+
+// 휴대폰에서 바꾸고 PC 로 돌아왔을 때처럼, 앱을 다시 볼 때도 받아서 달라졌으면 새로 그린다. 챗봇은 쓰던 질문이 지워지지 않게 둔다
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !await refresh()) return;
+  const { pathname, search } = router.state.location;
+  if (pathname !== '/chat.html') void router.navigate(pathname + search, { replace: true, preventScrollReset: true });
+});
 
 createRoot(document.getElementById('root')!).render(<StrictMode><RouterProvider router={router} /></StrictMode>);
