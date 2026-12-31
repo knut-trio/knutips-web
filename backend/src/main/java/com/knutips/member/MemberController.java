@@ -33,7 +33,7 @@ import tools.jackson.databind.JsonNode;
 @RequestMapping("/api")
 class MemberController {
 
-	private static final String COOKIE = "knutips_login";
+	private static final String COOKIE = MemberService.COOKIE;
 
 	private static final int MAX_DEPARTMENT_LENGTH = 30;
 

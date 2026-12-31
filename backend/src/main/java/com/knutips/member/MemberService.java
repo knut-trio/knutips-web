@@ -27,7 +27,9 @@ import tools.jackson.databind.json.JsonMapper;
 // token 은 로그인한 기기의 쿠키에 든 값이다. 없거나 끝났으면 401 이다
 @Service
 @Transactional
-class MemberService {
+public class MemberService {
+
+	public static final String COOKIE = "knutips_login";
 
 	static final Duration LOGIN_PERIOD = Duration.ofDays(30);
 
@@ -126,13 +128,19 @@ class MemberService {
 		memberRepository.leave(find(token).getId());
 	}
 
+	// 다른 기능이 로그인한 회원을 확인할 때 쓴다
+	@Transactional(readOnly = true)
+	public Long findId(String token) {
+		return find(token).getId();
+	}
+
 	private Member find(String token) {
 		return loginSessionRepository.findByTokenHashAndExpiresAtAfter(hash(token == null ? "" : token), Instant.now())
 			.flatMap(session -> memberRepository.findById(session.getMemberId()))
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
 	}
 
-	private static String hash(String token) {
+	public static String hash(String token) {
 		try {
 			return HexFormat.of()
 				.formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
