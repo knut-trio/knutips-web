@@ -11,6 +11,7 @@ const firstLogin = async (page) => {
 };
 const openAgent = async (page) => {
   await page.goto('/chat.html');
+  await expect(page.locator('main.chat')).toBeVisible(); // 로그인했으면 내 정보를 받은 뒤에 화면이 나온다
   const open = page.getByRole('button', { name: '대화 목록 열기' });
   if (await open.isVisible()) await open.click();
   await page.getByRole('button', { name: /^누티/ }).click();
