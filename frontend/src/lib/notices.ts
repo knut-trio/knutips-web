@@ -17,10 +17,21 @@ const MAX_ITEMS = 5;
 // 홈은 다른 내용이 더 많다. 서버가 느리면 기다리지 않고 앱에 든 공지로 연다
 const TIMEOUT = 1500;
 
+// 서버가 잠깐 답하지 않으면 전에 받은 공지를 쓴다
+const received = new Map<string, ServerNotice[]>();
+
 async function readServer(board: string): Promise<ServerNotice[]> {
-  const response = await fetch(`/api/notices?board=${board}`, { signal: AbortSignal.timeout(TIMEOUT) });
-  if (!response.ok) throw new Error(`notices ${response.status}`);
-  return response.json();
+  try {
+    const response = await fetch(`/api/notices?board=${board}`, { signal: AbortSignal.timeout(TIMEOUT) });
+    if (!response.ok) throw new Error(`notices ${response.status}`);
+    const found: ServerNotice[] = await response.json();
+    received.set(board, found);
+    return found;
+  } catch (error) {
+    const before = received.get(board);
+    if (before) return before;
+    throw error;
+  }
 }
 
 export async function loadNotices(): Promise<Notices> {

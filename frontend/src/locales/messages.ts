@@ -208,6 +208,7 @@ export const messages = {
   '전체보기': ['View all', '查看全部'],
   '꿀팁 분류': ['Tip categories', '攻略分类'],
   '꿀팁 전체보기': ['All tips', '全部攻略'],
+  '다른 꿀팁 둘러보기': ['Browse more tips', '看看其他攻略'],
   '다가오는 일정': ['Coming up', '近期日程'],
   '진행 중': ['Now', '进行中'],
   '개강': ['Classes begin', '开学'],

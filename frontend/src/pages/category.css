@@ -5,7 +5,10 @@
   .category-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4) var(--space-5); }
   .category-head img { flex: none; width: 116px; height: 116px; }
   .category-head h1 { font-size: 28px; font-weight: 800; line-height: 1.25; letter-spacing: -0.035em; word-break: keep-all; text-wrap: balance; }
+  .category-head div { flex: 1; }
   .category-count { margin-top: 6px; font-size: var(--text-md); color: var(--color-text-sub); }
+  .browse { display: flex; align-items: center; gap: 2px; width: fit-content; min-height: 44px; margin-left: auto; font-size: var(--text-md); font-weight: 700; color: var(--color-brand-text); }
+  .browse svg { width: 18px; height: 18px; stroke-width: 2.4; }
 
   .topic { padding: var(--space-5) 0 var(--space-6); border-top: 1px solid var(--color-line); }
   .topic-head { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); margin-bottom: 14px; }
@@ -25,6 +28,7 @@
     .category-head { gap: var(--space-6); padding-bottom: 28px; }
     .category-head img { width: 148px; height: 148px; }
     .category-head h1 { font-size: 38px; }
+    .browse { margin-left: 0; }
     .topic { padding: 28px 0 32px; }
     .topic-title { font-size: 22px; }
     .expand { display: none; }
