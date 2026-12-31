@@ -46,6 +46,10 @@ final class AnswerChecker {
 				&& URL.matcher(written).results().map(MatchResult::group).allMatch(sources::contains);
 	}
 
+	static boolean hasDates(String answer, String period) {
+		return readDates(answer).containsAll(readDates(period));
+	}
+
 	private static Set<MonthDay> readDates(String text) {
 		Set<MonthDay> dates = new HashSet<>();
 		Matcher date = DATE.matcher(text);
