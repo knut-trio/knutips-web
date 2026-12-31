@@ -427,7 +427,6 @@ export const messages = {
   '주고받는 내용은 암호화해요. 학교 컴퓨터의 DB는 바깥에서 들어갈 수 없고, 서버를 관리하는 개발팀만 볼 수 있어요.': ['Traffic is encrypted. The database on the school computer can’t be reached from outside, and only the developers who run the server can see it.', '传输内容均加密。学校电脑上的数据库无法从外部访问，只有管理服务器的开发团队可以查看。'],
   '로그인 상태는 알아볼 수 없게 바꿔서 저장해요.': ['Sign-in tokens are stored only in scrambled (hashed) form.', '登录状态经过不可识别的处理后保存。'],
   '궁금한 것이 있으면?': ['Have a question?', '有疑问？'],
-  'KNUTIPS 개발팀이 맡고 있어요. GitHub에 글을 남겨 주세요. 누구나 볼 수 있는 곳이라 이름이나 학번은 적지 마세요.': ['The KNUTIPS team is responsible for your data. Post on GitHub, but leave out your name and student ID because anyone can read it.', '由 KNUTIPS 开发团队负责。请在 GitHub 留言。该页面公开可见，请勿填写姓名或学号。'],
-  '개발팀에 묻기': ['Ask the team', '联系开发团队'],
+  'KNUTIPS 개발팀이 맡고 있어요. 내 정보에 대해 묻거나 지워 달라고 할 때 이메일을 보내 주세요.': ['The KNUTIPS team is responsible for your data. Email us to ask about it or have it deleted.', '由 KNUTIPS 开发团队负责。如需咨询或删除个人信息，请发送邮件。'],
   '2026년 12월 31일부터 적용해요. 바뀌면 이 화면에 알려요.': ['In effect from December 31, 2026. We’ll post any changes here.', '自 2026 年 12 月 31 日起生效。如有变更，会在此页面公布。'],
 } as const;

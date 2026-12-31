@@ -1,12 +1,11 @@
 // 개인정보 처리방침: /privacy.html. 저장하는 것이나 지우는 때를 바꾸면 이 글과 시행일도 함께 고친다
 import { t } from '../lib/i18n';
-import { Outside } from '../components/Outside';
 import { PageBar } from '../components/PageBar';
 import { LineIcon } from '../components/icons';
 import { usePage } from '../lib/page';
 import { hasServer } from '../lib/profile';
 
-const ISSUES = 'https://github.com/knut-trio/knutips-web/issues';
+const EMAIL = 'knutips26@gmail.com';
 
 const sections = () => [
   { title: t('무엇을 저장하나요?'), items: [
@@ -62,8 +61,8 @@ export function Privacy() {
         ))}
         <section>
           <h2>{t('궁금한 것이 있으면?')}</h2>
-          <p>{t('KNUTIPS 개발팀이 맡고 있어요. GitHub에 글을 남겨 주세요. 누구나 볼 수 있는 곳이라 이름이나 학번은 적지 마세요.')}</p>
-          <Outside className="button" href={ISSUES}><LineIcon name="external-link" />{t('개발팀에 묻기')}</Outside>
+          <p>{t('KNUTIPS 개발팀이 맡고 있어요. 내 정보에 대해 묻거나 지워 달라고 할 때 이메일을 보내 주세요.')}</p>
+          <a className="button" href={`mailto:${EMAIL}`}>{EMAIL}</a>
         </section>
         <p className="privacy-date">{t('2026년 12월 31일부터 적용해요. 바뀌면 이 화면에 알려요.')}</p>
       </main>
