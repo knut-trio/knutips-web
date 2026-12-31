@@ -14,15 +14,22 @@ const stampLink = (page, id) => page.locator(`.stamp[href$="?stamp=${id}"]`);
 async function startTutorial(page) {
   await page.goto('/quest.html');
   await button(page, '처음이에요').click();
-  await expect(page.locator('.stamp')).toHaveCount(6);
+  await expect(page.locator('.stamp')).toHaveCount(6); // 이야기 5개와 내 누티
 }
 
-async function getStamp(page, id, answer = '맞아요') {
+// 답을 고르고 스탬프판으로 돌아온다
+async function getStamp(page, id, choice = 0) {
   await stampLink(page, id).click();
-  if (id === 'check') await page.locator('.picks a').first().click();
-  await button(page, '다녀왔어요').click();
-  if (id !== 'student-id') await button(page, answer).click();
+  await page.locator('.story-options .option').nth(choice).click();
+  await expect(page.locator('.story-after')).toBeVisible();
+  await button(page, '스탬프판으로').click();
 }
+
+const IDS = ['student-id', 'wifi', 'cafeteria', 'library', 'printer'];
+const save = (page, value) => page.evaluate(([name, saved]) => localStorage.setItem(name, JSON.stringify(saved)), [KEY, value]);
+const choicesOf = (picks) => Object.fromEntries(IDS.map((id, index) => [id, picks[index]]));
+// 엔딩마다 그 엔딩이 나오는 답
+const ENDINGS = { legend: [0, 0, 0, 0, 1], grade: [0, 0, 0, 0, 0], people: [0, 1, 1, 0, 1], health: [1, 0, 0, 0, 0], money: [0, 0, 0, 1, 0] };
 
 // wrong: 틀리게 답할 문제의 수
 async function takeTest(page, wrong) {
@@ -44,11 +51,18 @@ async function startTest(page) {
   await expect(page.locator('.ask')).toBeVisible();
 }
 
-test('스탬프와 미니 게임이 있는 꿀팁을 가리킨다', () => {
+test('이야기마다 답이 두 개이고, 있는 꿀팁과 엔딩을 가리킨다', () => {
   const cards = categories.flatMap((category) => category.topics).flatMap((topic) => topic.cards).map(({ image }) => image);
-  expect(quest.stamps.map(({ id }) => id)).toEqual(['student-id', 'wifi', 'cafeteria', 'library', 'printer', 'check']);
-  for (const id of [...quest.stamps.flatMap(({ tip }) => tip ?? []), ...quest.games.flatMap((game) => game.tips)]) expect(cards).toContain(id);
-  for (const { show, tip } of quest.stamps) if (show) expect(tips[tip][show]).toBeTruthy();
+  const endings = quest.endings.map(({ id }) => id);
+  expect(quest.stamps.map(({ id }) => id)).toEqual(IDS);
+  expect(endings).toEqual(['legend', 'grade', 'people', 'health', 'money']);
+  for (const id of [...quest.stamps.flatMap(({ tips: ids }) => ids), ...quest.games.flatMap((game) => game.tips)]) expect(cards).toContain(id);
+  for (const { id, choices, tips: ids } of quest.stamps) {
+    expect(choices, id).toHaveLength(2);
+    expect(choices[0].ending, id).not.toBe(choices[1].ending);
+    for (const { ending } of choices) expect(endings, id).toContain(ending);
+    expect(ids.length, id).toBeGreaterThan(0);
+  }
   for (const step of quest.games.flatMap(({ steps }) => steps)) if (step.kind === 'choice') expect(step.options.filter(({ right }) => right), step.ask).toHaveLength(1);
 });
 
@@ -77,69 +91,96 @@ test('문제로 내는 시설은 기본 건물 한 곳에만 있고 주의할 �
   }
 });
 
-test('스탬프는 새로고침해도 남고, 4개면 마칠 수 있고, 6개면 완료 화면이 나온다', async ({ page }) => {
-  await startTutorial(page);
-  await getStamp(page, 'student-id');
-  await expect(stampLink(page, 'student-id')).toContainText('찍었어요');
-  await page.reload();
-  await expect(page.locator('.stamp-count')).toHaveText('1 / 6');
-  await getStamp(page, 'library');
-  await getStamp(page, 'wifi');
-  await expect(page.locator('.stamp-count')).toHaveText('3 / 6');
-  await expect(button(page, '튜토리얼 마치기')).toHaveCount(0);
-  await getStamp(page, 'printer');
-  await expect(button(page, '튜토리얼 마치기')).toBeVisible();
-  await getStamp(page, 'cafeteria');
-  await getStamp(page, 'check');
-  await expect(page.getByRole('heading', { name: '튜토리얼 완료!' })).toBeVisible();
-  await page.reload();
-  await button(page, '누티 키우기').click();
-  await expect(page.locator('.toast')).toHaveText('누티 키우기는 준비 중이에요');
-  await page.goto('/');
-  await button(page, '로그인 없이 둘러보기').click();
-  await expect(page.locator('#quest')).toContainText('튜토리얼 완료');
-});
-
-test('4개로 마친 뒤에도 스탬프판을 다시 볼 수 있다', async ({ page }) => {
-  await startTutorial(page);
-  for (const id of ['student-id', 'wifi', 'library', 'printer']) await getStamp(page, id);
-  await button(page, '튜토리얼 마치기').click();
-  await expect(page.getByRole('heading', { name: '튜토리얼 완료!' })).toBeVisible();
-  await page.getByRole('link', { name: '스탬프판 보기' }).click();
-  await expect(page.locator('.stamp-count')).toHaveText('4 / 6');
-  await expect(button(page, '튜토리얼 마치기')).toHaveCount(0);
-});
-
-test('달라졌어요를 골라도 스탬프가 찍히고 답은 이 기기에만 남는다', async ({ page }) => {
+test('답을 고르면 스탬프가 찍히고 꿀팁을 보거나 저장할 수 있다', async ({ page }) => {
   const sent = [];
   page.on('request', (request) => { if (request.method() !== 'GET') sent.push(request.url()); });
   await startTutorial(page);
-  await stampLink(page, 'cafeteria').click();
-  await button(page, '다녀왔어요').click();
-  await expect(page.locator('.facts')).toContainText(tips['facility-12'].time);
+  await expect(page.locator('.stamps')).toContainText('다 모으면 만나요');
+  await expect(page.locator('.stamps')).not.toContainText('꿀팁 확인');
+  await stampLink(page, 'student-id').click();
+  const [story] = quest.stamps;
+  await expect(page.locator('.says')).toHaveText(story.story);
+  const options = page.locator('.story-options .option');
+  const [a, b] = await Promise.all([0, 1].map((index) => options.nth(index).boundingBox()));
+  expect([a.width, a.height]).toEqual([b.width, b.height]);
+  await options.nth(1).click();
+  await expect(page.locator('.says')).toHaveText(story.choices[1].after);
+  await expect(page.locator('.count')).toHaveText('스탬프를 찍었어요 · 1 / 5');
+  await expect(page.getByRole('link', { name: '다음 이야기' })).toBeFocused();
+  await page.locator('.game-tips .icon-button').first().click();
+  expect(await page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.endsWith('savedTips')).map(([, value]) => JSON.parse(value)))).toEqual([[story.tips[0]]]);
+  await page.locator('.game-tips a').first().click();
+  await expect(page).toHaveURL(new RegExp(`tip\\.html\\?id=${story.tips[0]}$`));
+  await page.goBack();
+  await expect(page.locator('.says')).toHaveText(story.choices[1].after);
   await page.reload();
-  const [yes, no] = await Promise.all(['맞아요', '달라졌어요'].map((name) => button(page, name).boundingBox()));
-  expect([yes.width, yes.height]).toEqual([no.width, no.height]);
-  await button(page, '달라졌어요').click();
-  await button(page, '시간').click();
-  await expect(page.locator('.toast')).toHaveText('알려 줘서 고마워요');
-  await expect(stampLink(page, 'cafeteria')).toContainText('찍었어요');
-  expect((await stored(page)).answers).toEqual([{ stamp: 'cafeteria', tip: 'facility-12', answer: 'changed', reason: 'time', at: expect.any(String) }]);
+  await expect(page.locator('.story-options')).toHaveCount(0);
+  await button(page, '스탬프판으로').click();
+  await expect(stampLink(page, 'student-id')).toContainText('찍었어요');
+  await expect(page.locator('.stamp-count')).toHaveText('1 / 5');
+  expect((await stored(page)).choices).toEqual({ 'student-id': 1 });
   expect(sent).toEqual([]);
 });
 
-test('꿀팁 확인은 확인한 지 오래된 편의시설 꿀팁 3개를 보여 주고, 다시 열어도 같다', async ({ page }) => {
-  const pool = categories.find(({ id }) => id === 'facility').topics.flatMap((topic) => topic.cards).filter(({ image }) => tips[image].place && tips[image].checked);
-  const oldest = pool.map(({ image }) => tips[image].checked).sort().slice(0, 3);
+test('이야기 5개를 이어서 고르면 엔딩 누티가 나오고, 스탬프판 마지막 칸에도 들어간다', async ({ page }) => {
   await startTutorial(page);
-  await stampLink(page, 'check').click();
-  await expect(page.locator('.picks a')).toHaveCount(3);
-  const { picks } = await stored(page);
-  expect(picks.map((id) => tips[id].checked)).toEqual(oldest);
-  const shown = await page.locator('.picks a').allTextContents();
-  await button(page, '나중에 할래요').click();
-  await stampLink(page, 'check').click();
-  await expect(page.locator('.picks a')).toHaveText(shown);
+  await stampLink(page, 'student-id').click();
+  for (const [index, pick] of ENDINGS.people.entries()) {
+    await expect(page.locator('h1')).toHaveText(quest.stamps[index].name);
+    await page.locator('.story-options .option').nth(pick).click();
+    await page.getByRole('link', { name: index < 4 ? '다음 이야기' : '내 누티 만나기' }).click();
+  }
+  await expect(page.locator('h1')).toHaveText('마당발');
+  await expect(page.locator('.nuti')).toHaveAttribute('src', /ending-people\.webp$/);
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('마당발');
+  await page.getByRole('link', { name: '스탬프판 보기' }).click();
+  await expect(page.locator('.stamp-count')).toHaveText('5 / 5');
+  await expect(page.locator('.stamp.mine')).toContainText('마당발');
+  await expect(page.locator('.stamp.mine .nuti')).toHaveAttribute('src', /ending-people\.webp$/);
+  await page.locator('.stamp.mine').click();
+  await expect(page.locator('h1')).toHaveText('마당발');
+  await page.goto('/');
+  await button(page, '로그인 없이 둘러보기').click();
+  await expect(page.locator('#quest')).toContainText('튜토리얼 완료');
+  await expect(page.locator('#quest .nuti')).toHaveAttribute('src', /ending-people\.webp$/);
+  await page.goto('/quest.html');
+  await button(page, '처음부터 다시 고르기').click();
+  await expect(page.locator('.stamp-count')).toHaveText('0 / 5');
+});
+
+test('답에 따라 다섯 엔딩이 모두 나온다', async ({ page }) => {
+  await startTutorial(page);
+  const good = await stored(page);
+  const seen = {};
+  for (let bits = 0; bits < 32; bits += 1) {
+    const picks = IDS.map((_, index) => (bits >> index) & 1);
+    const kinds = picks.map((pick, index) => quest.stamps[index].choices[pick].ending);
+    const count = (id) => kinds.filter((kind) => kind === id).length;
+    const all = ['health', 'money', 'grade', 'people'];
+    const id = all.every(count) ? 'legend' : all.reduce((best, item) => (count(item) > count(best) ? item : best));
+    seen[id] = (seen[id] ?? 0) + 1;
+  }
+  expect(Object.keys(seen)).toHaveLength(5);
+  for (const times of Object.values(seen)) expect(times).toBeGreaterThanOrEqual(4);
+  for (const [id, picks] of Object.entries(ENDINGS)) {
+    await save(page, { ...good, choices: choicesOf(picks) });
+    await page.goto('/quest.html');
+    await expect(page.locator('h1')).toHaveText(quest.endings.find((ending) => ending.id === id).name);
+    await expect.poll(() => page.locator('.nuti').evaluate((img) => [img.src.split('/').pop(), img.naturalWidth])).toEqual([`ending-${id}.webp`, 560]);
+  }
+});
+
+test('답을 빠르게 두 번 눌러도 다음 화면으로 넘어가지 않는다', async ({ page }) => {
+  await startTutorial(page);
+  for (const [id, choice] of [['wifi', 0], ['library', 1]]) {
+    await stampLink(page, id).click();
+    const { x, y, width, height } = await page.locator('.story-options .option').nth(choice).boundingBox();
+    await page.mouse.dblclick(x + width / 2, y + height / 2);
+    await expect(page.locator('.story-after')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`stamp=${id}$`));
+    await button(page, '스탬프판으로').click();
+  }
 });
 
 test('5문제의 정답 건물이 겹치지 않고 지도 3개, 시설 2개다', async ({ page }) => {
@@ -195,12 +236,10 @@ for (const [correct, level, title] of [[4, 'explorer', '캠퍼스 탐험가로 �
     const saved = await stored(page);
     expect(saved.level).toBe(level);
     expect([...saved.found].sort()).toEqual((level === 'explorer' ? [...BASE] : questions.slice(5 - correct).map(({ building }) => building)).sort());
-    await expect(button(page, '튜토리얼 해 보기')).toHaveCount(level === 'explorer' ? 0 : 1);
     await page.goto('/quest.html');
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
-    if (level === 'explorer') return;
-    await button(page, '튜토리얼 해 보기').click();
-    await expect(page.locator('.stamp')).toHaveCount(6);
+    await button(page, '나를 닮은 누티 만나기').click();
+    await expect(page.locator('.stamp')).toHaveCount(6); // 이야기 5개와 내 누티
   });
 }
 
@@ -224,10 +263,10 @@ test('깨진 기록은 처음부터 열리고, 비회원 기록은 계정으로 
   await page.evaluate(() => sessionStorage.setItem('knutips.profile', JSON.stringify({ sub: 'student', name: '누티' })));
   await page.goto('/quest.html');
   await button(page, '처음이에요').click();
-  await expect(page.locator('.stamp-count')).toHaveText('0 / 6');
-  expect((await stored(page)).stamps).toEqual(['student-id']);
+  await expect(page.locator('.stamp-count')).toHaveText('0 / 5');
+  expect((await stored(page)).choices).toEqual({ 'student-id': 0 });
   await page.evaluate(() => sessionStorage.removeItem('knutips.profile'));
-  for (const broken of ['{', 'null', '[]', '{"version":2}', JSON.stringify({ ...good, stamps: 'wifi' }), JSON.stringify({ ...good, test: { questions: [{}], answers: [], step: 0 } })]) {
+  for (const broken of ['{', 'null', '[]', '{"version":2}', JSON.stringify({ ...good, version: 1 }), JSON.stringify({ ...good, choices: { wifi: 2 } }), JSON.stringify({ ...good, choices: [] }), JSON.stringify({ ...good, test: { questions: [{}], answers: [], step: 0 } })]) {
     await page.evaluate(([name, value]) => localStorage.setItem(name, value), [KEY, broken]);
     await page.goto('/quest.html');
     await expect(page.getByRole('heading', { name: '학교, 얼마나 알아요?' })).toBeVisible();
@@ -244,12 +283,13 @@ test('회원 탈퇴를 하면 그 계정의 퀘스트 기록만 지워진다', a
   expect(await stored(page, 'knutips.quest.student')).not.toBeNull();
   await page.goto('/profile.html');
   page.once('dialog', (dialog) => dialog.accept());
+  await button(page, '설정').click();
   await button(page, '회원 탈퇴').click();
   await expect.poll(() => stored(page, 'knutips.quest.student')).toBeNull();
   expect(await stored(page)).not.toBeNull();
 });
 
-test('홈 카드를 닫아도 프로필에서 들어간다', async ({ page }) => {
+test('홈 카드를 닫아도 프로필의 설정에서 들어간다', async ({ page }) => {
   await page.goto('/');
   await button(page, '로그인 없이 둘러보기').click();
   await expect(page.locator('#quest')).toContainText('시작하기');
@@ -257,14 +297,15 @@ test('홈 카드를 닫아도 프로필에서 들어간다', async ({ page }) =>
   await button(page, '처음이에요').click();
   await getStamp(page, 'student-id');
   await page.goto('/');
-  await expect(page.locator('#quest')).toContainText('1 / 6 이어서 하기');
+  await expect(page.locator('#quest')).toContainText('1 / 5 이어서 하기');
   await page.locator('#quest-close').click();
   await page.reload();
   await expect(page.locator('#categories')).toBeVisible();
   await expect(page.locator('#quest')).toBeHidden();
   await page.getByRole('link', { name: '프로필', exact: true }).click();
-  await page.getByRole('link', { name: '1 / 6 이어서 하기 ›' }).click();
-  await expect(page.locator('.stamp-count')).toHaveText('1 / 6');
+  await button(page, '설정').click();
+  await page.getByRole('link', { name: '퀘스트 열기' }).click();
+  await expect(page.locator('.stamp-count')).toHaveText('1 / 5');
 });
 
 test('미니 게임은 틀려도 다시 고르고, 스탬프 수를 바꾸지 않는다', async ({ page }) => {
@@ -282,7 +323,7 @@ test('미니 게임은 틀려도 다시 고르고, 스탬프 수를 바꾸지 �
   await page.goBack();
   await expect(page.getByRole('heading', { name: '이것만 기억해요' })).toBeVisible();
   await page.getByRole('link', { name: '스탬프판으로' }).click();
-  await expect(page.locator('.stamp-count')).toHaveText('0 / 6');
+  await expect(page.locator('.stamp-count')).toHaveText('0 / 5');
   await page.getByRole('link', { name: '폰 준비하기' }).click();
   await button(page, 'WI_KNUT 와이파이').click();
   await expect(page.locator('.says')).toContainText('다른 것을 써요');
@@ -303,12 +344,12 @@ test('여러 크기와 어두운 화면에서 넘치지 않고, 누티와 중요
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/quest.html');
-  const base = { version: 1, path: 'tutorial', stamps: ['student-id', 'wifi', 'library', 'printer'], picks: [], answers: [], games: [], tutorialFinishedAt: null, test: null, testFinishedAt: null, correct: null, level: 'freshman', found: [] };
+  const base = { version: 2, path: 'tutorial', choices: { 'student-id': 0, wifi: 0, library: 0, printer: 0 }, games: [], test: null, testFinishedAt: null, correct: null, level: 'freshman', found: [] };
   const now = '2026-12-30T00:00:00.000Z';
   const questions = ['w20', 'e8', 'w5', 'e14', 'e6'].map((building) => ({ kind: 'map', building, options: ['w20', 'e8', 'w5', 'e14'] }));
   const screens = [
-    [null, '/quest.html'], [base, '/quest.html'], [base, '/quest.html?stamp=cafeteria'], [base, '/quest.html?stamp=cafeteria&step=ask'], [base, '/quest.html?stamp=check'],
-    [base, '/quest.html?game=phone'], [{ ...base, tutorialFinishedAt: now }, '/quest.html'],
+    [null, '/quest.html'], [base, '/quest.html'], [base, '/quest.html?stamp=cafeteria'], [base, '/quest.html?stamp=printer'],
+    [base, '/quest.html?game=phone'], ...Object.values(ENDINGS).map((picks) => [{ ...base, choices: choicesOf(picks) }, '/quest.html']), [{ ...base, choices: choicesOf(ENDINGS.legend) }, '/quest.html?view=board'],
     [{ ...base, path: 'test', test: { questions, answers: [], step: 0 } }, '/quest-test.html'], [{ ...base, path: 'test', test: { questions, answers: ['e8'], step: 0 } }, '/quest-test.html'],
     [{ ...base, path: 'test', test: { questions, answers: [], step: 0 }, testFinishedAt: now, correct: 5, level: 'explorer' }, '/quest-test.html'],
   ];

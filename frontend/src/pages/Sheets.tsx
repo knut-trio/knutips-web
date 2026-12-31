@@ -220,6 +220,12 @@ export function Settings({ onLogin, onLeave, onClose }: { onLogin: () => void; o
         <h3>{t('언어')}</h3>
         <LanguagePicker />
       </section>
+      {/* 홈의 퀘스트 카드를 닫은 사람도 여기로 들어간다 */}
+      <section>
+        <h3>{t('신입생 퀘스트')}</h3>
+        <p>{t('짧은 이야기를 고르고 나를 닮은 누티를 만나요')}</p>
+        <Link className="button" to="/quest.html">{t('퀘스트 열기')}</Link>
+      </section>
       <section>
         <h3>{t('계정')}</h3>
         <p>{account ? t('이 계정의 관심사와 찜은 이 브라우저에만 저장돼요.') : t('로그인 없이 찜한 꿀팁은 이 브라우저에만 저장돼요.')} {t('마을은 이 브라우저에만 저장돼요.')}</p>

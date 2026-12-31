@@ -1,37 +1,28 @@
-// 신입생 퀘스트: /quest.html 은 시작 선택·스탬프판·완료, ?stamp=이름 은 할 일, ?stamp=이름&step=ask 는 확인 질문, ?game=이름 은 미니 게임.
+// 신입생 퀘스트: /quest.html 은 시작 선택·스탬프판·엔딩, ?view=board 는 마친 뒤의 스탬프판, ?stamp=이름 은 이야기, ?game=이름 은 미니 게임.
 // 화면이 바뀔 때마다 주소가 바뀌고, 진행 상황은 lib/quest.ts 에서 다시 읽는다.
 import { t } from '../lib/i18n';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, Navigate, useLoaderData, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { PageBar } from '../components/PageBar';
 import { Icon, LineIcon } from '../components/icons';
 import { load } from '../lib/data';
-import type { Card, QuestStamp, TipDetail } from '../lib/data';
-import { gameUrl, stampUrl, tipUrl } from '../lib/links';
+import type { QuestEnding, QuestStamp } from '../lib/data';
+import { gameUrl, stampUrl } from '../lib/links';
 import { usePage } from '../lib/page';
-import { clearFreshStamp, finishTutorial, freshStamp, readQuest, stamp as putStamp, startTutorial, updateQuest } from '../lib/quest';
-import type { Quest as Progress, Reason } from '../lib/quest';
-import { toast } from '../lib/toast';
+import { choose, clearFreshStamp, endingOf, freshStamp, readQuest, restartTutorial, startTutorial, updateQuest } from '../lib/quest';
+import type { Quest as Progress } from '../lib/quest';
 import { MiniGame } from '../quest/MiniGame';
 import { Nuti } from '../quest/NutiImage';
 import { Right, Says } from '../quest/Says';
-
-const ENOUGH = 4; // 방학에는 학생식당이 쉬어서, 이만큼 찍으면 마칠 수 있다
-const REASONS = { time: '시간', place: '위치', price: '가격', gone: '없어졌어요' } as const satisfies Record<Reason, string>;
+import { Tips } from '../quest/Tips';
+import { endingPose } from '../quest/nuti';
 
 export async function loadQuest() {
-  const [{ stamps, games }, categories, tips] = await Promise.all([load('quest'), load('categories'), load('tips')]);
-  return { stamps, games, categories, tips, cards: categories.flatMap((category) => category.topics).flatMap((topic) => topic.cards) };
+  const [{ stamps, endings, games }, categories] = await Promise.all([load('quest'), load('categories')]);
+  return { stamps, endings, games, cards: categories.flatMap((category) => category.topics).flatMap((topic) => topic.cards) };
 }
 type Data = Awaited<ReturnType<typeof loadQuest>>;
-
-// 스탬프판에서 왔으면 뒤로, 링크로 바로 들어왔으면 스탬프판을 연다
-function useLeave() {
-  const navigate = useNavigate();
-  const { state } = useLocation();
-  return () => { if (state?.board) navigate(-1); else navigate('/quest.html', { replace: true }); };
-}
 
 function Choose() {
   const navigate = useNavigate();
@@ -48,24 +39,22 @@ function Choose() {
   );
 }
 
-function Board({ data: { stamps, games }, quest }: { data: Data; quest: Progress }) {
-  const navigate = useNavigate();
+function Board({ data: { stamps, games }, quest, ending }: { data: Data; quest: Progress; ending: QuestEnding | undefined }) {
   const [fresh] = useState(freshStamp);
   useEffect(clearFreshStamp, []);
-  const count = stamps.filter(({ id }) => quest.stamps.includes(id)).length;
-  const next = stamps.find(({ id }) => !quest.stamps.includes(id));
+  const next = stamps.find(({ id }) => !(id in quest.choices));
   return (
     <>
       <h1>{t('신입생 튜토리얼')}</h1>
-      <p>{t('하고 싶은 것부터 눌러요. 순서는 상관없어요.')}</p>
+      <p>{t('이야기를 골라 스탬프를 모으면 나를 닮은 누티를 만나요.')}</p>
       <section className="notebook" aria-label={t('스탬프판')}>
         <div className="notebook-head">
-          <p><small>{t('모은 스탬프')}</small><b className="stamp-count">{count} / {stamps.length}</b></p>
-          <Nuti pose="guide" />
+          <p><small>{t('모은 스탬프')}</small><b className="stamp-count">{stamps.filter(({ id }) => id in quest.choices).length} / {stamps.length}</b></p>
+          {!ending && <Nuti pose="guide" />}
         </div>
         <ul className="stamps">
           {stamps.map(({ id, name, icon }) => {
-            const state = quest.stamps.includes(id) ? 'done' : id === next?.id ? 'next' : 'left';
+            const state = id in quest.choices ? 'done' : id === next?.id ? 'next' : 'left';
             return (
               <li key={id}>
                 <Link className={`stamp ${state}${id === fresh ? ' fresh' : ''}`} to={stampUrl(id)} state={{ board: true }}>
@@ -76,11 +65,15 @@ function Board({ data: { stamps, games }, quest }: { data: Data; quest: Progress
               </li>
             );
           })}
+          <li>
+            {ending ? (
+              <Link className="stamp mine" to="/quest.html"><Nuti pose={endingPose(ending.id)} /><b>{ending.name}</b><small>{t('내 누티')}</small></Link>
+            ) : (
+              <div className="stamp left"><span className="stamp-ink" aria-hidden="true">?</span><b>{t('내 누티')}</b><small>{t('다 모으면 만나요')}</small></div>
+            )}
+          </li>
         </ul>
       </section>
-      {count >= ENOUGH && !quest.tutorialFinishedAt && (
-        <button type="button" className="button primary" onClick={() => { finishTutorial(); navigate('/quest.html', { replace: true }); }}>{t('튜토리얼 마치기')}</button>
-      )}
       <section className="games" aria-labelledby="games-title">
         <h2 id="games-title">{t('미니 게임')}</h2>
         <p>{t('짧은 문제로 미리 연습해요. 안 해도 스탬프는 모을 수 있어요.')}</p>
@@ -94,113 +87,66 @@ function Board({ data: { stamps, games }, quest }: { data: Data; quest: Progress
   );
 }
 
-function Done({ count, total }: { count: number; total: number }) {
-  return (
-    <div className="center">
-      <Nuti pose="celebrate" />
-      <h1>{t('튜토리얼 완료!')}</h1>
-      <p>{t('이제 멋진 선배가 되어 볼까요?')}</p>
-      <p className="count">{t('모은 스탬프')} {count} / {total}</p>
-      <button type="button" className="button primary" onClick={() => toast(t('누티 키우기는 준비 중이에요'))}>{t('누티 키우기')}</button>
-      <Link className="button" to="/category.html">{t('꿀팁 더 보기')}</Link>
-      <Link className="text-link" to="/quest.html?view=board">{t('스탬프판 보기')}</Link>
-    </div>
-  );
-}
-
-// '교내 편의시설'에서 장소와 확인한 날이 있는 꿀팁 중 확인한 지 오래된 3개. 한 번 고른 3개는 저장해서 바뀌지 않게 한다.
-function pickOldTips({ categories, tips }: Data): Card[] {
-  const pool = categories.find(({ id }) => id === 'facility')!.topics.flatMap((topic) => topic.cards).filter(({ image }) => tips[image]?.place && tips[image].checked);
-  const saved = readQuest().picks.flatMap((id) => pool.find(({ image }) => image === id) ?? []);
-  if (saved.length === 3) return saved;
-  const picks = pool.map((card) => ({ card, date: tips[card.image].checked!, luck: Math.random() }))
-    .sort((a, b) => a.date.localeCompare(b.date) || a.luck - b.luck).slice(0, 3).map(({ card }) => card);
-  updateQuest({ picks: picks.map(({ image }) => image) });
-  return picks;
-}
-
-const Facts = ({ tip, only }: { tip: TipDetail; only?: 'time' | 'place' }) => (
-  <dl className="facts">
-    {tip.place && only !== 'time' && <div><LineIcon name="map-pin" /><dt>{t('장소')}</dt><dd>{tip.place}</dd></div>}
-    {tip.time && only !== 'place' && <div><LineIcon name="clock" /><dt>{t('시간')}</dt><dd>{tip.time}</dd></div>}
-  </dl>
-);
-
-function TipPicker({ stamp, data }: { stamp: QuestStamp; data: Data }) {
-  const [picks] = useState(() => pickOldTips(data));
-  const { state } = useLocation();
-  const leave = useLeave();
-  return (
-    <>
-      <h1>{stamp.name}</h1>
-      <Says pose="step">{stamp.task}</Says>
-      <h2>{t('하나를 골라 확인해 주세요')}</h2>
-      <ul className="link-list picks">
-        {picks.map(({ image, title }) => (
-          <li key={image}><Link to={`${stampUrl(stamp.id)}&tip=${image}`} replace state={state}><span>{title}</span><small>{t('{} 확인', data.tips[image].checked!.replaceAll('-', '.'))}</small></Link></li>
-        ))}
-      </ul>
-      <button type="button" className="button" onClick={leave}>{t('나중에 할래요')}</button>
-    </>
-  );
-}
-
-function Task({ stamp, tipId, data, done }: { stamp: QuestStamp; tipId: string; data: Data; done: boolean }) {
+// 답을 고르면 바로 스탬프를 찍고, 그 뒤의 이야기와 관련 꿀팁을 보여 준다
+function Story({ stamp, data: { stamps, cards } }: { stamp: QuestStamp; data: Data }) {
+  const [quest, setQuest] = useState(readQuest);
   const navigate = useNavigate();
   const { state } = useLocation();
-  const leave = useLeave();
-  const tip = data.tips[tipId];
+  const onward = useRef<HTMLAnchorElement>(null);
+  const picked = stamp.choices[quest.choices[stamp.id]];
+  const next = stamps.find(({ id }) => !(id in quest.choices));
 
-  function visited() {
-    if (stamp.ask) navigate(`${stampUrl(stamp.id)}${stamp.tip ? '' : `&tip=${tipId}`}&step=ask`, { replace: true, state });
-    else {
-      putStamp(stamp.id, data.stamps.map(({ id }) => id));
-      toast(t('스탬프를 찍었어요'));
-      leave();
-    }
+  function pick(index: number) {
+    choose(stamp.id, index);
+    setQuest(readQuest());
+    window.scrollTo(0, 0);
   }
+  // 누른 단추가 사라지므로, 키보드 자리를 다음 단추로 옮긴다
+  const chosen = useRef(!!picked);
+  useEffect(() => {
+    if (picked && !chosen.current) onward.current?.focus({ preventScroll: true });
+    chosen.current = !!picked;
+  }, [picked]);
 
   return (
     <>
       <h1>{stamp.name}</h1>
-      <Says pose="step">{stamp.task}</Says>
-      {!stamp.tip && <h2>{data.cards.find(({ image }) => image === tipId)?.title}</h2>}
-      <Facts tip={tip} />
-      {tip.caution && <p className="caution"><LineIcon name="circle-alert" /><span>{tip.caution}</span></p>}
-      <Link className="button" to={tipUrl(tipId)}><LineIcon name="lightbulb" />{t('꿀팁 보기')}</Link>
-      {done ? <p className="count">{t('이미 찍은 스탬프예요.')}</p> : <button type="button" className="button primary" onClick={visited}>{t('다녀왔어요')}</button>}
-      <button type="button" className="text-link" onClick={leave}>{done ? t('스탬프판으로') : t('나중에 할래요')}</button>
+      <Says pose={picked ? 'correct' : 'think'}>{picked ? picked.after : stamp.story}</Says>
+      {!picked ? (
+        <ul className="options story-options">
+          {stamp.choices.map(({ text }, index) => (
+            <li key={text}><button type="button" className="option" onClick={() => pick(index)}><b aria-hidden="true">{'AB'[index]}</b><span>{text}</span></button></li>
+          ))}
+        </ul>
+      ) : (
+        <div className="story-after">
+          <p className="count">{t('스탬프를 찍었어요')} · {stamps.filter(({ id }) => id in quest.choices).length} / {stamps.length}</p>
+          <section aria-labelledby="story-tips">
+            <h2 id="story-tips">{t('관련 꿀팁')}</h2>
+            <Tips ids={stamp.tips} cards={cards} />
+          </section>
+          {next
+            ? <Link ref={onward} className="button primary" to={stampUrl(next.id)} state={state} replace>{t('다음 이야기')}</Link>
+            : <Link ref={onward} className="button primary" to="/quest.html" replace>{t('내 누티 만나기')}</Link>}
+        </div>
+      )}
+      {/* 스탬프판에서 왔으면 뒤로 간다. 다 모은 뒤에는 뒤에 엔딩이 있어서 스탬프판을 바로 연다 */}
+      <button type="button" className="text-link" onClick={() => { if (next && state?.board) navigate(-1); else navigate('/quest.html?view=board', { replace: true }); }}>{t('스탬프판으로')}</button>
     </>
   );
 }
 
-function Ask({ stamp, tipId, data }: { stamp: QuestStamp; tipId: string; data: Data }) {
-  const [changed, setChanged] = useState(false);
-  const leave = useLeave();
-  const tip = data.tips[tipId];
-
-  function answer(reason?: Reason) {
-    putStamp(stamp.id, data.stamps.map(({ id }) => id), { tip: tipId, answer: reason ? 'changed' : 'right', ...(reason && { reason }) });
-    toast(t('알려 줘서 고마워요'));
-    leave();
-  }
-
+function Ending({ ending }: { ending: QuestEnding }) {
+  const navigate = useNavigate();
   return (
-    <div className="center">
-      <Nuti pose="ask" />
-      <h1 aria-live="polite">{changed ? t('무엇이 달라졌나요?') : stamp.ask}</h1>
-      {!changed && (stamp.show || !stamp.tip) && <Facts tip={tip} only={stamp.show} />}
-      {changed ? (
-        <div className="pair" role="group" aria-label={t('달라진 점')}>
-          {(Object.keys(REASONS) as Reason[]).map((reason) => <button key={reason} type="button" className="button" onClick={() => answer(reason)}>{t(REASONS[reason])}</button>)}
-        </div>
-      ) : (
-        <div className="pair">
-          <button type="button" className="button" onClick={() => answer()}>{t('맞아요')}</button>
-          <button type="button" className="button" onClick={() => setChanged(true)}>{t('달라졌어요')}</button>
-        </div>
-      )}
-      <p className="small">{t('답은 이 브라우저에만 저장돼요. 어느 쪽이든 스탬프를 찍어요.')}</p>
+    <div className="center ending">
+      <p className="count">{t('내가 고른 답을 닮은 누티')}</p>
+      <Nuti pose={endingPose(ending.id)} />
+      <h1>{ending.name}</h1>
+      <p>{ending.text}</p>
+      <Link className="button primary" to="/category.html">{t('꿀팁 더 보기')}</Link>
+      <button type="button" className="button" onClick={() => { restartTutorial(); navigate('/quest.html?view=board', { replace: true }); }}>{t('처음부터 다시 고르기')}</button>
+      <Link className="text-link" to="/quest.html?view=board">{t('스탬프판 보기')}</Link>
     </div>
   );
 }
@@ -215,19 +161,15 @@ export function Quest() {
   usePage('quest', inside ? `${inside.name} · KNUTIPS` : t('신입생 퀘스트 · KNUTIPS'));
   if (quest.path === 'test') return <Navigate to="/quest-test.html" replace />;
 
-  const picked = params.get('tip');
-  const tipId = stamp?.tip ?? (data.categories.find(({ id }) => id === 'facility')!.topics.some(({ cards }) => cards.some(({ image }) => image === picked)) ? picked : null);
-  const done = !!stamp && quest.stamps.includes(stamp.id);
-  const count = data.stamps.filter(({ id }) => quest.stamps.includes(id)).length;
+  const result = endingOf(data.stamps, quest.choices);
+  const ending = data.endings.find(({ id }) => id === result);
 
   let screen: ReactNode;
   if (game) screen = <><h1>{game.name}</h1><MiniGame game={game} cards={data.cards} /></>;
-  else if (stamp && !tipId) screen = <TipPicker stamp={stamp} data={data} />;
-  else if (stamp && tipId && stamp.ask && !done && params.get('step') === 'ask') screen = <Ask stamp={stamp} tipId={tipId} data={data} />;
-  else if (stamp && tipId) screen = <Task stamp={stamp} tipId={tipId} data={data} done={done} />;
+  else if (stamp) screen = <Story stamp={stamp} data={data} />;
   else if (!quest.path) screen = <Choose />;
-  else if (quest.tutorialFinishedAt && params.get('view') !== 'board') screen = <Done count={count} total={data.stamps.length} />;
-  else screen = <Board data={data} quest={quest} />;
+  else if (ending && params.get('view') !== 'board') screen = <Ending ending={ending} />;
+  else screen = <Board data={data} quest={quest} ending={ending} />;
 
   return (
     <>

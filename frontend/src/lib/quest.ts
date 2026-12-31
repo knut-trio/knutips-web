@@ -1,22 +1,18 @@
 // 신입생 퀘스트의 진행 상황. 이 브라우저에만 남고, 계정마다 따로 저장한다. 비회원 기록은 계정으로 옮기지 않는다.
+import type { EndingId, QuestStamp } from './data';
 import { t } from './i18n';
 import { currentAccount } from './profile';
 import { toast } from './toast';
 
-export type Reason = 'time' | 'place' | 'price' | 'gone';
-export type TipAnswer = { stamp: string; tip: string; answer: 'right' | 'changed'; reason?: Reason; at: string };
 // building: 정답 건물, options: 고를 수 있는 건물 4곳, facility: 시설 문제일 때 그 건물 시설 목록에서의 차례
 export type Question = { kind: 'map' | 'facility'; building: string; options: string[]; facility?: number };
 // step: 보고 있는 문제의 차례, answers: 문제마다 고른 건물
 export type Test = { questions: Question[]; answers: string[]; step: number };
 export type Quest = {
-  version: 1;
+  version: 2;
   path: 'tutorial' | 'test' | null;
-  stamps: string[];
-  picks: string[]; // '꿀팁 확인'에서 고르라고 보여 준 꿀팁
-  answers: TipAnswer[];
+  choices: Record<string, number>; // 스탬프마다 고른 답(0 또는 1). 답을 고르면 스탬프가 찍힌다
   games: string[]; // 끝낸 미니 게임
-  tutorialFinishedAt: string | null;
   test: Test | null;
   testFinishedAt: string | null;
   correct: number | null;
@@ -25,7 +21,7 @@ export type Quest = {
 };
 
 const blank: Quest = {
-  version: 1, path: null, stamps: [], picks: [], answers: [], games: [], tutorialFinishedAt: null,
+  version: 2, path: null, choices: {}, games: [],
   test: null, testFinishedAt: null, correct: null, level: null, found: [],
 };
 
@@ -41,9 +37,9 @@ function isTest(test: Test) {
 }
 
 function isQuest(value: Quest) {
-  return value?.version === 1 && [null, 'tutorial', 'test'].includes(value.path) && [null, 'freshman', 'explorer'].includes(value.level)
-    && [value.stamps, value.picks, value.games, value.found].every(isIds) && Array.isArray(value.answers)
-    && isDate(value.tutorialFinishedAt) && isDate(value.testFinishedAt)
+  return value?.version === 2 && [null, 'tutorial', 'test'].includes(value.path) && [null, 'freshman', 'explorer'].includes(value.level)
+    && [value.games, value.found].every(isIds) && isDate(value.testFinishedAt)
+    && !!value.choices && !Array.isArray(value.choices) && Object.values(value.choices).every((choice) => choice === 0 || choice === 1)
     && (value.correct === null || Number.isInteger(value.correct)) && (value.testFinishedAt === null) === (value.correct === null)
     && (value.test === null || isTest(value.test));
 }
@@ -74,31 +70,37 @@ let fresh: string | null = null;
 export const freshStamp = () => fresh;
 export const clearFreshStamp = () => { fresh = null; };
 
-// all: 스탬프 전체. 다 찍으면 바로 끝난 것으로 본다.
-export function stamp(id: string, all: string[], answer?: Omit<TipAnswer, 'stamp' | 'at'>) {
-  const quest = readQuest();
-  const at = new Date().toISOString();
-  const stamps = add(quest.stamps, id);
+// 이야기의 답을 고르면 스탬프를 찍는다. 이미 고른 답은 다른 창에서도 바꾸지 않는다.
+export function choose(id: string, choice: number) {
+  const { choices } = readQuest();
+  if (id in choices) return choices[id];
   fresh = id;
-  updateQuest({
-    stamps,
-    answers: answer ? [...quest.answers, { stamp: id, ...answer, at }] : quest.answers,
-    tutorialFinishedAt: quest.tutorialFinishedAt ?? (all.every((item) => stamps.includes(item)) ? at : null),
-  });
+  updateQuest({ choices: { ...choices, [id]: choice } });
+  return choice;
+}
+
+// 많이 고른 쪽이 엔딩이 된다. 네 가지를 다 골랐으면 전설이고, 수가 같으면 앞에 있는 것. 이 순서라야 다섯 엔딩이 고르게 나온다.
+const TIES: EndingId[] = ['health', 'money', 'grade', 'people'];
+export function endingOf(stamps: QuestStamp[], choices: Quest['choices']): EndingId | null {
+  if (stamps.some(({ id }) => !(id in choices))) return null;
+  const picked = stamps.map((stamp) => stamp.choices[choices[stamp.id]].ending);
+  const count = (ending: EndingId) => picked.filter((item) => item === ending).length;
+  if (TIES.every(count)) return 'legend';
+  return TIES.reduce((best, ending) => (count(ending) > count(best) ? ending : best));
 }
 
 export const startTutorial = () => updateQuest({ path: 'tutorial', level: readQuest().level ?? 'freshman' });
-export const finishTutorial = () => updateQuest({ tutorialFinishedAt: new Date().toISOString() });
+export const restartTutorial = () => updateQuest({ choices: {} });
 export const finishGame = (id: string) => updateQuest({ games: add(readQuest().games, id) });
 
 // 홈과 프로필의 입구에 보여 줄 상태
-export function questStatus(all: string[]) {
-  const { path, stamps, tutorialFinishedAt, test, testFinishedAt } = readQuest();
+export function questStatus(stamps: QuestStamp[]) {
+  const { path, choices, test, testFinishedAt } = readQuest();
   if (path === 'test') {
     const [value, max] = [testFinishedAt ? 1 : test?.answers.length ?? 0, testFinishedAt ? 1 : test?.questions.length ?? 5];
     return { value, max, label: testFinishedAt ? t('실력 테스트 완료') : t('{} 이어서 하기', `${value} / ${max}`) };
   }
-  const value = all.filter((id) => stamps.includes(id)).length;
-  if (tutorialFinishedAt) return { value, max: all.length, label: t('튜토리얼 완료') };
-  return { value, max: all.length, label: path ? t('{} 이어서 하기', `${value} / ${all.length}`) : t('시작하기') };
+  const [value, max] = [stamps.filter(({ id }) => id in choices).length, stamps.length];
+  if (value === max) return { value, max, label: t('튜토리얼 완료'), ending: endingOf(stamps, choices) };
+  return { value, max, label: path ? t('{} 이어서 하기', `${value} / ${max}`) : t('시작하기') };
 }

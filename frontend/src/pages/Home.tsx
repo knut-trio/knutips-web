@@ -18,6 +18,7 @@ import { usePage } from '../lib/page';
 import { questStatus } from '../lib/quest';
 import { toast } from '../lib/toast';
 import { Nuti } from '../quest/NutiImage';
+import { endingPose } from '../quest/nuti';
 
 // 한 파일을 못 읽어도 나머지 구역은 보이도록 못 읽은 것만 null 로 둔다
 const orNull = <T,>(request: Promise<T>) => request.catch((error: unknown) => { console.error(error); return null; });
@@ -184,17 +185,17 @@ function Notices({ collectedOn, boards }: NoticesData) {
 
 function Quest({ stamps }: { stamps: QuestStamp[] }) {
   const [closed, setClosed] = useState(() => localStorage.getItem('questClosed') === '1');
-  const { value, max, label } = questStatus(stamps.map(({ id }) => id));
+  const { value, max, label, ending } = questStatus(stamps);
   return (
     <aside className="quest" id="quest" aria-label={t('신입생 퀘스트')} hidden={closed}>
       <Link className="quest-start" to="/quest.html">
         <span className="quest-text">
           <strong>{t('신입생 퀘스트')}</strong>
-          <span>{t('스탬프를 모으면서 학교를 알아가요')}</span>
+          <span>{t('짧은 이야기를 고르고 나를 닮은 누티를 만나요')}</span>
           <progress value={value} max={max} aria-label={t('진행 상황')} />
           <b>{label} ›</b>
         </span>
-        <Nuti pose="home" />
+        <Nuti pose={ending ? endingPose(ending) : 'home'} />
       </Link>
       <button type="button" className="quest-close" id="quest-close" aria-label={t('퀘스트 카드 닫기')} onClick={() => {
         localStorage.setItem('questClosed', '1');

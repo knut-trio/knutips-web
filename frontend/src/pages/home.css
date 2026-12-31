@@ -53,7 +53,7 @@
   .quest progress::-webkit-progress-bar { background: var(--color-icon-bg); }
   .quest progress::-webkit-progress-value { border-radius: var(--radius-full); background: var(--color-brand-text); }
   .quest progress::-moz-progress-bar { border-radius: var(--radius-full); background: var(--color-brand-text); }
-  .quest .nuti { flex: none; object-fit: contain; }
+  .quest .nuti { flex: none; width: 120px; height: 120px; object-fit: contain; }
   .quest-close { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; color: var(--color-text-sub); }
   .quest-close svg { width: 18px; height: 18px; }
 

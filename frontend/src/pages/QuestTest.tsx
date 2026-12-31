@@ -56,8 +56,8 @@ function Result({ quest }: { quest: Quest }) {
       <h1>{explorer ? t('캠퍼스 탐험가로 시작해요') : correct ? t('{}곳을 이미 알고 있네요!', correct) : t('지금부터 하나씩 알아가요')}</h1>
       {!explorer && <p>{t('새내기로 시작해요.')}</p>}
       <p className="count">{t('맞힌 문제')} {correct} / {test?.questions.length ?? 5}</p>
-      {!explorer && <button type="button" className="button" onClick={() => { startTutorial(); navigate('/quest.html'); }}>{t('튜토리얼 해 보기')}</button>}
-      <Link className="button primary" to="/category.html">{t('꿀팁 더 보기')}</Link>
+      <button type="button" className="button primary" onClick={() => { startTutorial(); navigate('/quest.html'); }}>{t('나를 닮은 누티 만나기')}</button>
+      <Link className="button" to="/category.html">{t('꿀팁 더 보기')}</Link>
     </div>
   );
 }

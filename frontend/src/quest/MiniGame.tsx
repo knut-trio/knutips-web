@@ -3,14 +3,11 @@ import { t } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Link } from 'react-router';
-import { LineIcon } from '../components/icons';
 import type { Card, QuestChoice, QuestGame, QuestMatch } from '../lib/data';
 import { useKept } from '../lib/kept';
-import { asset, tipUrl } from '../lib/links';
 import { finishGame } from '../lib/quest';
-import { savedTips, toggleSaved } from '../lib/saved';
-import { toast } from '../lib/toast';
 import { Right, Says, Wrong } from './Says';
+import { Tips } from './Tips';
 
 // say: 누티가 할 말, onSolved: 문제를 풀었을 때
 type StepProps<Step> = { step: Step; solved: boolean; say: (text: string) => void; onSolved: () => void };
@@ -77,17 +74,6 @@ function Match({ step: { pairs }, say, onSolved }: StepProps<QuestMatch>) {
   );
 }
 
-function SaveTip({ card: { image, title } }: { card: Card }) {
-  const [saved, setSaved] = useState(() => savedTips().includes(image));
-  return (
-    <button type="button" className="icon-button" aria-pressed={saved} aria-label={t('{} 저장', title)} onClick={() => {
-      const next = toggleSaved(image);
-      setSaved(next);
-      toast(next ? t('저장했어요. 프로필과 꿀팁 전체보기에서 볼 수 있어요') : t('저장을 풀었어요'));
-    }}><LineIcon name={saved ? 'bookmark-check' : 'bookmark'} /></button>
-  );
-}
-
 function Finished({ game, cards, heading }: { game: QuestGame; cards: Card[]; heading: RefObject<HTMLHeadingElement | null> }) {
   return (
     <>
@@ -98,14 +84,7 @@ function Finished({ game, cards, heading }: { game: QuestGame; cards: Card[]; he
       </div>
       <section aria-labelledby="game-tips">
         <h2 id="game-tips">{t('꿀팁 자세히 보기')}</h2>
-        <ul className="game-tips">
-          {game.tips.flatMap((id) => cards.find((card) => card.image === id) ?? []).map((card) => (
-            <li key={card.image}>
-              <Link to={tipUrl(card.image)}><img src={asset(`cards/${card.image}.webp`)} alt="" width={48} height={48} />{card.title}</Link>
-              <SaveTip card={card} />
-            </li>
-          ))}
-        </ul>
+        <Tips ids={game.tips} cards={cards} />
       </section>
       <Link className="button primary" to="/quest.html" replace>{t('스탬프판으로')}</Link>
     </>
