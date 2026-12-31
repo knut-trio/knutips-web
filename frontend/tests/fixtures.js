@@ -13,7 +13,7 @@ export async function serveMembers(page, members = new Map()) {
     if (device.down) return route.abort();
     if (key === 'POST /login') {
       device.sub = JSON.parse(Buffer.from(request.postDataJSON().credential.split('.')[1], 'base64url')).sub;
-      if (!members.has(device.sub)) members.set(device.sub, { student: empty, interests: null, savedTips: [] });
+      if (!members.has(device.sub)) members.set(device.sub, { student: empty, interests: null, savedTips: [], data: {} });
       return route.fulfill({ json: members.get(device.sub) });
     }
     if (key === 'DELETE /login') {
@@ -31,6 +31,11 @@ export async function serveMembers(page, members = new Map()) {
       const id = path.split('/').at(-1);
       me.savedTips = me.savedTips.filter((item) => item !== id);
       if (request.method() === 'PUT') me.savedTips.unshift(id);
+    }
+    if (path.startsWith('/me/data/')) {
+      const name = path.split('/').at(-1);
+      if (request.method() === 'PUT') me.data[name] = request.postDataJSON();
+      else delete me.data[name];
     }
     return route.fulfill({ status: 204 });
   });

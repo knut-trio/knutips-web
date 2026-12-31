@@ -2,6 +2,7 @@
 import { load } from './data';
 import { loadNotices } from './notices';
 import { readIds, writeIds } from './profile';
+import { sendData } from './server';
 
 // board: 학교 공지의 게시판 이름. 중요 공지에는 없다
 export type Letter = { url: string; title: string; board?: string; date?: string };
@@ -24,5 +25,6 @@ export const readMail = () => readIds('readMail') ?? [];
 export function markRead(url: string) {
   const next = [...new Set([...readMail(), url])];
   writeIds('readMail', next);
+  sendData('readMail', next);
   return next;
 }

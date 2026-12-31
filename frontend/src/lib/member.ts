@@ -1,55 +1,32 @@
-// 회원: 학교 정보, 관심사, 찜은 서버에 두고, 이 브라우저에는 화면이 바로 읽을 사본을 둔다
-import { readStudent, writeStudent } from './chat';
-import type { Student } from './chat';
-import { t } from './i18n';
+// 회원: 내 정보, 찜, 챗봇 대화, 사과마을은 서버에 두고, 이 브라우저에는 화면이 바로 읽을 사본을 둔다
+import { chatsKey, mergeTurns, readChats, readSeenPicks, readStudent, reloadChats, seenKey, writeStudent } from './chat';
+import type { Chat, Student } from './chat';
 import { currentAccount, hasServer, profileKey, readIds, setAccount, writeIds } from './profile';
 import type { Account } from './profile';
-import { toast } from './toast';
+import { ServerError, call, changeCount, inOrder, isLoggedOut, send } from './server';
+import { readVillage, villageWorth } from './village';
 
 type Nullable<T> = { [Key in keyof T]: T[Key] | null };
-type MyInfo = { student: Nullable<Student> | null; interests: string[] | null; savedTips: string[] };
+// data: 서버가 맡아 두기만 하는 내용. village, readMail, seenPicks, chat.대화번호
+type MyInfo = { student: Nullable<Student> | null; interests: string[] | null; savedTips: string[]; data: Record<string, unknown> };
 
-const TIMEOUT = 10_000;
 // 앱을 열 때는 오래 기다리지 않고 사본으로 연다
 const START_TIMEOUT = 3_000;
+const CHAT = 'chat.';
 
-class ServerError extends Error {
-  readonly status: number;
-  constructor(status: number) {
-    super(`member ${status}`);
-    this.status = status;
-  }
-}
-
-async function call(method: string, path: string, body?: unknown, timeout = TIMEOUT) {
-  const response = await fetch(`/api${path}`, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(timeout),
-  });
-  if (!response.ok) throw new ServerError(response.status);
-  return response;
-}
-
-const isLoggedOut = (error: unknown) => error instanceof ServerError && error.status === 401;
-
-// 찜을 눌렀다가 바로 풀어도 누른 순서대로 저장되게 하나씩 보낸다
-let queue: Promise<unknown> = Promise.resolve();
-let changes = 0;
-
-function inOrder<T>(job: () => Promise<T>): Promise<T> {
-  const next = queue.then(job);
-  queue = next.catch(() => {});
-  return next;
-}
-
-// 이 브라우저에만 있던 것을 서버로 옮겼는지
+// 이 브라우저에만 있던 것을 서버로 옮겼는지. 옮길 것이 늘면 숫자를 올려 다시 옮긴다
+const MOVED = '2';
 const movedKey = (sub: string) => `knutips.google.${sub}.moved`;
 const studentKey = (sub: string) => `knutips.student.${sub}`;
-const copyKeys = (sub: string) => [studentKey(sub), profileKey('interests'), profileKey('savedTips')];
+// 대화는 챗봇 화면이 스스로 새로 그린다
+const copyKeys = (sub: string) => [studentKey(sub), profileKey('interests'), profileKey('savedTips'), profileKey('village'), profileKey('readMail'), seenKey()];
 
-function writeCopy(sub: string, { student, interests, savedTips }: MyInfo) {
+const writeOrRemove = (key: string, value: unknown) => {
+  if (value === undefined) localStorage.removeItem(key);
+  else localStorage.setItem(key, JSON.stringify(value));
+};
+
+function writeCopy(sub: string, { student, interests, savedTips, data }: MyInfo) {
   const read = () => copyKeys(sub).map((key) => localStorage.getItem(key)).join('\n');
   const before = read();
   const known = {
@@ -61,6 +38,12 @@ function writeCopy(sub: string, { student, interests, savedTips }: MyInfo) {
   if (interests) writeIds('interests', interests);
   else localStorage.removeItem(profileKey('interests'));
   if (savedTips.length || readIds('savedTips')) writeIds('savedTips', savedTips);
+  writeOrRemove(profileKey('village'), data.village);
+  writeOrRemove(profileKey('readMail'), data.readMail);
+  writeOrRemove(seenKey(), data.seenPicks);
+  const chats = Object.entries(data).flatMap(([name, value]) => name.startsWith(CHAT) ? [value as Chat] : []).sort((a, b) => b.at - a.at);
+  writeOrRemove(chatsKey(sub), chats.length ? chats : undefined);
+  reloadChats();
   return read() !== before;
 }
 
@@ -71,7 +54,7 @@ const offer = (path: string, body?: unknown) => call('PUT', path, body).catch((e
 
 // 회원 서버가 생기기 전에 이 브라우저에 저장한 것을 잃지 않게, 서버에 없는 것만 한 번 올린다
 async function moveToServer(sub: string, info: MyInfo): Promise<MyInfo> {
-  if (localStorage.getItem(movedKey(sub))) return info;
+  if (localStorage.getItem(movedKey(sub)) === MOVED) return info;
   const student = readStudent();
   const interests = readIds('interests');
   const missing = (readIds('savedTips') ?? []).filter((id) => !info.savedTips.includes(id));
@@ -79,8 +62,16 @@ async function moveToServer(sub: string, info: MyInfo): Promise<MyInfo> {
   if (interests && !info.interests) await offer('/me/interests', interests);
   // 나중에 저장한 것이 앞에 오도록 오래된 것부터 올린다
   for (const id of missing.reverse()) await offer(`/me/saved-tips/${id}`);
+  const union = (ids: unknown, mine: string[]) => [...new Set([...ids as string[] ?? [], ...mine])];
+  const read = readIds('readMail');
+  if (read) await offer('/me/data/readMail', union(info.data.readMail, read));
+  const seen = readSeenPicks();
+  if (seen.length) await offer('/me/data/seenPicks', union(info.data.seenPicks, seen));
+  // 두 기기에서 따로 가꾼 마을은 합칠 수 없어서 사과를 더 많이 모은 쪽을 남긴다
+  if (localStorage.getItem(profileKey('village')) && (!info.data.village || villageWorth(readVillage()) > villageWorth(readVillage(new Date(), info.data.village)))) await offer('/me/data/village', readVillage());
+  for (const chat of readChats(sub)) await offer(`/me/data/${CHAT}${chat.id}`, mergeTurns(chat, info.data[CHAT + chat.id] as Chat | undefined));
   const moved = await (await call('GET', '/me')).json();
-  localStorage.setItem(movedKey(sub), '1');
+  localStorage.setItem(movedKey(sub), MOVED);
   return moved;
 }
 
@@ -106,27 +97,16 @@ export async function refresh(): Promise<boolean> {
   return inOrder(async () => {
     const account = currentAccount();
     if (!account) return false;
-    const before = changes;
+    const before = changeCount();
     try {
       const info = await moveToServer(account.sub, await (await call('GET', '/me', undefined, START_TIMEOUT)).json());
       // 받는 사이에 고친 것은 뒤이어 보내므로 옛 내용으로 덮어쓰지 않는다
-      return changes === before && currentAccount()?.sub === account.sub && writeCopy(account.sub, info);
+      return changeCount() === before && currentAccount()?.sub === account.sub && writeCopy(account.sub, info);
     } catch (error) {
       if (!isLoggedOut(error)) return false; // 서버에 닿지 못하면 사본을 보여 준다
       setAccount(null);
       return true;
     }
-  });
-}
-
-function send(method: 'PUT' | 'DELETE', path: string, body?: unknown) {
-  if (!hasServer || !currentAccount()) return;
-  changes++;
-  inOrder(() => call(method, path, body)).catch((error: unknown) => {
-    if (isLoggedOut(error)) {
-      setAccount(null);
-      toast(t('로그인이 끝났어요. 다시 로그인해 주세요'));
-    } else toast(t('계정에 저장하지 못했어요. 인터넷을 확인하고 다시 해 주세요'));
   });
 }
 
@@ -140,14 +120,12 @@ export function saveInterests(ids: string[]) {
   send('PUT', '/me/interests', ids);
 }
 
-export const sendSavedTip = (id: string, saved: boolean) => send(saved ? 'PUT' : 'DELETE', `/me/saved-tips/${id}`);
-
 // 서버에서 로그아웃하지 못하면 계정이 열려 있는 것이라, 화면에서도 로그아웃하지 않는다
 export async function signOut() {
   const { sub } = currentAccount()!;
   if (hasServer) await inOrder(() => call('DELETE', '/login'));
   // 서버에 옮긴 것은 함께 쓰는 컴퓨터에 남기지 않는다
-  if (localStorage.getItem(movedKey(sub))) [...copyKeys(sub), movedKey(sub)].forEach((key) => localStorage.removeItem(key));
+  if (localStorage.getItem(movedKey(sub))) [...copyKeys(sub), chatsKey(sub), movedKey(sub)].forEach((key) => localStorage.removeItem(key));
   window.google?.accounts.id.disableAutoSelect();
   setAccount(null);
 }

@@ -92,7 +92,7 @@ curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"
 
 확인을 통과해도 틀릴 수 있으니, 화면에는 `sources`의 원문 링크를 꼭 함께 보여 줘요. 답을 쓰는 모델은 `CHAT_MODEL=qwen3.6:27b docker compose up -d`처럼 바꿀 수 있어요. 큰 모델은 답이 더 정확하지만 느려요. 작은 모델(`qwen3:4b`)은 "통금 시간"을 외박 신청 마감 시간으로 잘못 답한 적이 있어서, 학교 컴퓨터에서는 `qwen3.6:27b`를 써요. 작은 모델은 개발할 때만 써요.
 
-구글 계정마다 학교 정보, 관심사, 저장한 꿀팁을 DB에 저장해요. 이메일, 이름, 사진은 저장하지 않아요. 화면은 `frontend/src/lib/member.ts`로 이 주소를 써요. 브라우저에는 바로 읽을 사본만 두고, 앱을 열거나 다시 볼 때 서버의 것으로 맞춰요. 챗봇 대화와 마을은 아직 브라우저에만 있어요. github.io 주소에는 서버가 없어서 모두 브라우저에만 저장돼요.
+구글 계정마다 학교 정보, 관심사, 저장한 꿀팁, 챗봇 대화, 사과마을, 읽은 공지를 DB에 저장해요. 이메일, 이름, 사진은 저장하지 않아요. 화면은 `frontend/src/lib/member.ts`로 이 주소를 써요. 브라우저에는 바로 읽을 사본만 두고, 앱을 열거나 다시 볼 때 서버의 것으로 맞춰요. github.io 주소에는 서버가 없어서 모두 브라우저에만 저장돼요.
 
 | 주소 | 하는 일 |
 |---|---|
@@ -102,6 +102,7 @@ curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"
 | `PUT /api/me/student` | 학교 정보를 통째로 바꿔요. 예: `{"status": "ENROLLED", "grade": 3, "department": "컴퓨터공학과", "entryYear": 2023}` |
 | `PUT /api/me/interests` | 관심사를 통째로 바꿔요. 예: `["scholar", "dorm"]` |
 | `PUT`, `DELETE /api/me/saved-tips/{꿀팁 id}` | 꿀팁을 저장하거나 저장을 풀어요 |
+| `PUT`, `DELETE /api/me/data/{이름}` | 화면이 쓰는 JSON을 그대로 맡기거나 지워요. 이름은 `village`(사과마을), `readMail`(읽은 중요 공지), `seenPicks`(이미 본 추천), `chat.번호`(대화 하나)이고 50개까지예요. `GET /api/me`의 `data`로 돌려줘요 |
 | `DELETE /api/me` | 탈퇴해요. DB에 있는 내 정보를 모두 지우고 모든 기기에서 로그아웃해요 |
 
 로그인은 30일 동안 이어지고, 로그인하지 않았으면 401이에요. 쿠키는 `Secure`라서 `https` 주소나 `localhost`에서만 돼요. 서버를 직접 실행할 때는 `GOOGLE_CLIENT_ID`에 화면의 `VITE_GOOGLE_CLIENT_ID`와 같은 값을 넣어요. 비어 있으면 아무도 로그인하지 못해요.

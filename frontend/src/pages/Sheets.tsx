@@ -20,7 +20,7 @@ import { OUTFITS, outfitIds } from '../lib/village';
 import type { OutfitId, Village } from '../lib/village';
 import { Interests } from './Interests';
 
-const accountNote = () => hasServer ? t('학교 정보, 관심사, 찜은 계정에 저장돼서 다른 기기에서도 보여요.') : t('이 계정의 관심사와 찜은 이 브라우저에만 저장돼요.');
+const accountNote = () => hasServer ? t('내 정보, 찜, 챗봇 대화, 마을은 계정에 저장돼서 다른 기기에서도 보여요.') : t('이 계정의 관심사와 찜은 이 브라우저에만 저장돼요.');
 
 function Sheet({ title, count, onClose, children }: { title: string; count?: number; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLElement>(null);
@@ -224,7 +224,7 @@ export function Settings({ onLogin, onLeave, onClose }: { onLogin: () => void; o
       </section>
       <section>
         <h3>{t('계정')}</h3>
-        <p>{account ? accountNote() : t('로그인 없이 찜한 꿀팁은 이 브라우저에만 저장돼요.')} {t('마을은 이 브라우저에만 저장돼요.')}</p>
+        <p>{account ? accountNote() : t('로그인 없이 찜한 꿀팁은 이 브라우저에만 저장돼요.')} {!(account && hasServer) && t('마을은 이 브라우저에만 저장돼요.')}</p>
         <button type="button" className="button" onClick={onLogin}>{account ? t('로그아웃') : t('로그인')}</button>
         {account && <button type="button" className="leave" onClick={onLeave}>{t('회원 탈퇴')}</button>}
       </section>
