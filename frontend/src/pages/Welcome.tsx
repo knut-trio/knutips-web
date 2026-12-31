@@ -57,7 +57,8 @@ export function Welcome() {
   const [locale, setLocale] = useState(language);
   const [phase, setPhase] = useState<Phase>(() => sessionStorage.getItem(introKey) ? 'login' : 'intro');
   const intro = phase === 'intro' || phase === 'revealing';
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const invited = pathname === '/friend.html';
   const navigate = useNavigate();
   usePage('welcome', t('로그인 · KNUTIPS'));
 
@@ -75,12 +76,13 @@ export function Welcome() {
   }, [intro]);
 
   const login = useCallback(() => {
-    if (readIds('interests') !== null) {
-      navigate(pathname, { replace: true });
+    // 친구의 QR 을 찍고 왔으면 관심사는 나중에 묻고 친구 추가로 돌아간다
+    if (invited || readIds('interests') !== null) {
+      navigate({ pathname, hash }, { replace: true });
       return;
     }
     setPhase('leaving');
-  }, [navigate, pathname]);
+  }, [navigate, pathname, hash, invited]);
 
   useEffect(() => {
     if (phase !== 'leaving') return;
@@ -101,12 +103,12 @@ export function Welcome() {
         <section aria-label={t('로그인')} inert={phase !== 'login'}>
           <img className="wave" src={asset('nuti-wave.webp')} alt="" />
           <h2>{t('누티와 함께 시작해요')}</h2>
-          <p>{t('관심사를 고르고, 좋아하는 꿀팁을 모아 보세요.')}</p>
+          <p>{invited ? t('로그인하면 친구의 초대장을 열 수 있어요.') : t('관심사를 고르고, 좋아하는 꿀팁을 모아 보세요.')}</p>
           <LanguagePicker onChange={setLocale} />
           <GoogleLogin key={locale} locale={locale} onLogin={login} />
           <button type="button" className="guest" onClick={() => {
             browseAsGuest();
-            navigate(pathname, { replace: true });
+            navigate(invited ? '/' : pathname, { replace: true });
           }}>{t('로그인 없이 둘러보기')}</button>
           <p className="privacy-note">{hasServer && t('로그인하면 학교 정보, 찜, 챗봇 대화를 계정에 저장해요.')} <Link to="/privacy.html">{t('개인정보 처리방침')}</Link></p>
         </section>

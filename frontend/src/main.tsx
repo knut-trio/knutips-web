@@ -7,6 +7,7 @@ import { Toast } from './components/Toast';
 import { BusPage, loadBus } from './pages/Bus';
 import { Category, loadCategory } from './pages/Category';
 import { Chat } from './pages/Chat';
+import { FriendPage } from './pages/Friend';
 import { Home, loadHome } from './pages/Home';
 import { MapPage, loadMap } from './pages/Map';
 import { LoadError } from './pages/LoadError';
@@ -15,7 +16,7 @@ import { Profile, loadProfile } from './pages/Profile';
 import { Tip, loadTip } from './pages/Tip';
 import { Welcome } from './pages/Welcome';
 import { refresh } from './lib/member';
-import { needsLogin } from './lib/profile';
+import { currentAccount, hasServer, needsLogin } from './lib/profile';
 import './styles/tokens.css';
 import './styles/components.css';
 import './pages/home.css';
@@ -27,11 +28,13 @@ import './pages/chat.css';
 import './pages/privacy.css';
 import './pages/profile.css';
 import './pages/village.css';
+import './pages/friend.css';
 import './pages/welcome.css';
 
 function Layout() {
   const { key, pathname } = useLocation();
-  const welcome = (pathname === '/' || pathname === '/profile.html') && needsLogin();
+  const welcome = (pathname === '/' || pathname === '/profile.html') && needsLogin()
+    || pathname === '/friend.html' && hasServer && !currentAccount(); // 친구는 둘러보기로 만들 수 없다
   return (
     <>
       <Toast />
@@ -61,6 +64,7 @@ const router = createBrowserRouter([
           { path: '/tip.html', loader: loadTip, Component: Tip },
           { path: '/profile.html', loader: () => needsLogin() ? null : loadProfile(), Component: Profile },
           { path: '/privacy.html', Component: Privacy },
+          { path: '/friend.html', Component: FriendPage },
           { path: '*', element: <Navigate to="/" replace /> },
         ],
       },
@@ -68,11 +72,11 @@ const router = createBrowserRouter([
   },
 ], { basename: import.meta.env.BASE_URL });
 
-// 휴대폰에서 바꾸고 PC 로 돌아왔을 때처럼, 앱을 다시 볼 때도 받아서 달라졌으면 새로 그린다. 챗봇은 쓰던 질문이 지워지지 않게 둔다
+// 휴대폰에서 바꾸고 PC 로 돌아왔을 때처럼, 앱을 다시 볼 때도 받아서 달라졌으면 새로 그린다. 챗봇과 친구 추가는 쓰던 것이 지워지지 않게 둔다
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || !await refresh()) return;
   const { pathname, search } = router.state.location;
-  if (pathname !== '/chat.html') void router.navigate(pathname + search, { replace: true, preventScrollReset: true });
+  if (!['/chat.html', '/friend.html'].includes(pathname)) void router.navigate(pathname + search, { replace: true, preventScrollReset: true });
 });
 
 createRoot(document.getElementById('root')!).render(<StrictMode><RouterProvider router={router} /></StrictMode>);

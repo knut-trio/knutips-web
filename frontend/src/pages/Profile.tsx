@@ -1,7 +1,7 @@
 // 프로필: /profile.html. 처음 로그인하면 학교 정보와 관심사를 묻고, 그다음부터는 내 마을을 연다
 import { t } from '../lib/i18n';
 import { Suspense, lazy, useRef } from 'react';
-import { useLoaderData, useNavigate } from 'react-router';
+import { useLoaderData, useLocation, useNavigate } from 'react-router';
 import { PageBar } from '../components/PageBar';
 import { StudentFields, readFields } from '../components/StudentInfo';
 import { deleteAccount } from '../lib/account';
@@ -29,6 +29,7 @@ export function Profile() {
   const account = currentAccount();
   const first = account && readIds('interests') === null;
   const navigate = useNavigate();
+  const { state } = useLocation(); // { friends: true } 면 우체통의 친구 탭을 연다
   const studentForm = useRef<HTMLFormElement>(null);
   usePage('profile', first ? t('관심사 선택 · KNUTIPS') : t('내 프로필 · KNUTIPS'));
 
@@ -44,7 +45,7 @@ export function Profile() {
   }
 
   async function leave() {
-    if (!confirm(t('탈퇴할까요? 내 정보, 관심사, 찜, 챗봇 대화, 마을이 모두 지워지고 되돌릴 수 없어요.'))) return;
+    if (!confirm(t('탈퇴할까요? 내 정보, 관심사, 찜, 챗봇 대화, 마을, 친구가 모두 지워지고 되돌릴 수 없어요.'))) return;
     try {
       await deleteAccount();
     } catch {
@@ -68,7 +69,7 @@ export function Profile() {
       </form>
       <Interests topics={topics} onDone={(skipped) => {
         if (!skipped) saveStudent(readFields(studentForm.current!));
-        navigate('/', { replace: true });
+        navigate(state?.friends ? '/profile.html' : '/', { replace: true, state });
       }} />
     </main>
   );

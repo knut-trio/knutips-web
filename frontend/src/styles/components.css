@@ -118,6 +118,22 @@ body {
 .student h2 { font-size: 17px; font-weight: 800; letter-spacing: -.03em; }
 @media (hover: hover) { .student-summary:hover { border-color: var(--color-text-sub); } }
 
+/* 별명 정하기: 입력 칸과 켜고 끄는 줄 */
+.nickname { width: 100%; margin-top: var(--space-4); text-align: left; }
+.nickname > label:first-child { display: block; margin-bottom: var(--space-2); font-size: var(--text-md); font-weight: 700; }
+.nickname input[type="text"] { width: 100%; min-height: 52px; padding: 0 var(--space-4); border: 1.5px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); color: var(--color-text); font-size: 17px; }
+.nickname input[aria-invalid] { border-color: var(--color-brand-text); }
+.nickname .nickname-note { display: flex; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--text-sm); color: var(--color-text-sub); }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 64px; margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-card); box-shadow: var(--shadow-card); cursor: pointer; }
+.switch strong { display: block; font-size: var(--text-md); }
+.switch small { font-size: var(--text-sm); color: var(--color-text-sub); }
+.switch input { flex: none; appearance: none; width: 50px; height: 30px; padding: 3px; border-radius: var(--radius-full); background: var(--color-text-sub); cursor: pointer; }
+.switch input::before { content: ''; display: block; width: 24px; height: 24px; border-radius: 50%; background: var(--color-surface); transition: translate .15s; }
+.switch input:checked { background: var(--color-brand-text); }
+.switch input:checked::before { translate: 20px 0; }
+.nickname p.nickname-error[role] { margin-top: var(--space-3); font-size: var(--text-md); font-weight: 700; color: var(--color-brand-text); }
+.nickname .button:disabled { opacity: .6; cursor: default; }
+
 /* 확인이 필요한 내용 안내 */
 .caution { display: flex; gap: 10px; padding: 14px var(--space-4); border-radius: var(--radius-md); background: var(--color-brand-soft); line-height: 1.55; word-break: keep-all; }
 .caution .mask-icon { width: 22px; height: 22px; color: var(--color-brand-text); }

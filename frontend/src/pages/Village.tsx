@@ -2,6 +2,7 @@
 import { t } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { AnimationEvent, CSSProperties, KeyboardEvent } from 'react';
+import { useLocation } from 'react-router';
 import { PageBar } from '../components/PageBar';
 import { LineIcon, Svg } from '../components/icons';
 import type { Card, Interest } from '../lib/data';
@@ -42,7 +43,7 @@ export function Village({ cards, topics, important, onLogin, onLeave }: Props) {
   const [failed, setFailed] = useState(false);
   // 꿀팁이나 공지를 보고 뒤로 오면 있던 자리로 돌아온다
   const [place, setPlace] = useKept<Place>('마을 자리', 'room');
-  const [sheet, setSheet] = useKept<SheetId | null>('마을 상자', null);
+  const [sheet, setSheet] = useKept<SheetId | null>('마을 상자', useLocation().state?.friends ? 'mail' : null);
   const [read, setRead] = useState(readMail);
   const [tips, setTips] = useState(savedTips);
   const [picked, setPicked] = useState<OutfitId | null>(null); // 사기 전에 입어 보는 옷
@@ -266,7 +267,7 @@ export function Village({ cards, topics, important, onLogin, onLeave }: Props) {
         {door && <div className={`iris ${door.step}`} style={door.style} onAnimationStart={onIris} onAnimationEnd={onIris} />}
         {sheet === 'chest' && <Chest cards={cards} ids={tips} onChange={setTips} onClose={() => open(null)} />}
         {sheet === 'desk' && <Desk topics={topics} onLogin={onLogin} onClose={() => open(null)} />}
-        {sheet === 'mail' && <Mail important={important} read={read} onRead={setRead} onClose={() => open(null)} />}
+        {sheet === 'mail' && <Mail important={important} read={read} onRead={setRead} onLogin={onLogin} onClose={() => open(null)} />}
         {sheet === 'wardrobe' && <Wardrobe village={village} picked={picked} apple={pictures?.apple} pictures={() => scene.current?.outfitPictures()} onChoose={chooseOutfit} onBuy={buy} onClose={() => open(null)} />}
         {sheet === 'settings' && <Settings onLogin={onLogin} onLeave={onLeave} onClose={() => open(null)} />}
 
