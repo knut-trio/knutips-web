@@ -87,10 +87,11 @@ export const seasonOf = (date: Date): Season => (['winter', 'spring', 'summer', 
 const isCount = (value: unknown, max = Number.MAX_SAFE_INTEGER): value is number => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= max;
 
 // shortcut: 사과와 날짜를 브라우저가 정해서 마음대로 고칠 수 있다. 친구 방문이나 대항전을 만들 때 서버로 옮긴다
-export function readVillage(now = new Date()): Village {
+// from: 이 브라우저에 저장한 것 대신 읽을 마을
+export function readVillage(now = new Date(), from?: unknown): Village {
   let saved: Partial<Village> | null = null;
   try {
-    saved = JSON.parse(localStorage.getItem(profileKey('village')) ?? 'null');
+    saved = from ? from as Partial<Village> : JSON.parse(localStorage.getItem(profileKey('village')) ?? 'null');
   } catch { /* 저장한 값이 깨졌으면 새 마을로 연다. */ }
   const day = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
   const left = saved?.left;
@@ -109,6 +110,10 @@ export function readVillage(now = new Date()): Village {
 export function saveVillage(village: Village) {
   localStorage.setItem(profileKey('village'), JSON.stringify(village));
 }
+
+// 가진 사과와 산 것의 값
+export const villageWorth = ({ apples, items, closet }: Village) => apples
+  + Object.values(items).reduce((sum, id) => sum + ITEMS[id].price, 0) + closet.reduce((sum, id) => sum + OUTFITS[id].price, 0);
 
 export const pickApple = (village: Village, tree: number): Village => ({
   ...village, apples: village.apples + 1, left: village.left.map((count, index) => index === tree ? count - 1 : count),

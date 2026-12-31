@@ -44,7 +44,7 @@ export function Profile() {
   }
 
   async function leave() {
-    if (!confirm(t('탈퇴할까요? 내 정보, 관심사, 찜과 이 브라우저에 있는 챗봇 대화, 마을이 모두 지워지고 되돌릴 수 없어요.'))) return;
+    if (!confirm(t('탈퇴할까요? 내 정보, 관심사, 찜, 챗봇 대화, 마을이 모두 지워지고 되돌릴 수 없어요.'))) return;
     try {
       await deleteAccount();
     } catch {
