@@ -3,13 +3,13 @@ import type { Language } from '../lib/i18n';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { Logo } from '../components/Logo';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { load } from '../lib/data';
 import { clientId, loadGoogle, verifyAccount } from '../lib/google';
 import { asset } from '../lib/links';
 import { usePage } from '../lib/page';
 import { signIn } from '../lib/member';
-import { browseAsGuest, readIds } from '../lib/profile';
+import { browseAsGuest, hasServer, readIds } from '../lib/profile';
 import { toast } from '../lib/toast';
 
 function GoogleLogin({ onLogin, locale }: { locale: Language; onLogin: () => void }) {
@@ -108,6 +108,7 @@ export function Welcome() {
             browseAsGuest();
             navigate(pathname, { replace: true });
           }}>{t('로그인 없이 둘러보기')}</button>
+          <p className="privacy-note">{hasServer && t('로그인하면 학교 정보, 찜, 챗봇 대화를 계정에 저장해요.')} <Link to="/privacy.html">{t('개인정보 처리방침')}</Link></p>
         </section>
       </div>
       {intro && <img className="peek" src={asset('nuti-welcome.webp')} alt="" fetchPriority="high" />}
