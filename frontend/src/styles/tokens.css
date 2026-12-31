@@ -40,6 +40,8 @@
   --color-blue-text: #365770;
   --color-purple-soft: #ece6f1;
   --color-purple-text: #5d4b75;
+  --color-teal-soft: #d3eeea;
+  --color-teal-text: #0f625c;
 
   /* 글자 */
   --font: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
@@ -93,6 +95,8 @@
   --color-blue-text: #a9cbe2;
   --color-purple-soft: #312a3b;
   --color-purple-text: #cdbbe2;
+  --color-teal-soft: #12383a;
+  --color-teal-text: #7fd8cd;
   color-scheme: dark;
 }
 
