@@ -109,10 +109,10 @@ curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"
 
 | 주소 | 하는 일 |
 |---|---|
-| `GET /api/friends` | 내 별명(`nickname`, 정하기 전에는 `null`), 학과 공개 여부(`showDepartment`), 친구 목록(`friends`). 나중에 사귄 친구부터예요 |
+| `GET /api/friends` | 내 별명(`nickname`, 정하기 전에는 `null`), 학과 공개 여부(`showDepartment`), 친구 목록(`friends`). 나중에 사귄 친구부터이고, 누티가 입은 옷(`wear`)도 줘요 |
 | `PUT /api/friends/me` | 별명과 학과 공개 여부를 바꿔요. 예: `{"nickname": "사과도둑", "showDepartment": false}`. 별명은 글자와 숫자로 2~10자이고, 다른 회원과 같아도 돼요 |
 | `POST /api/friends/invite` | QR에 넣을 값(`code`)과 쓸 수 있는 시간(`seconds`, 10분)을 줘요. 10분 안에는 여러 명이 찍을 수 있고, 새로 만들면 앞의 QR은 쓸 수 없어요 |
-| `POST /api/friends/invite/look` | 찍은 QR이 누구 것인지 봐요. `{"code": "..."}`를 보내면 별명과 사이(`relation`: `STRANGER`, `FRIEND`, `ME`)를 줘요 |
+| `POST /api/friends/invite/look` | 찍은 QR이 누구 것인지 봐요. `{"code": "..."}`를 보내면 별명, 사이(`relation`: `STRANGER`, `FRIEND`, `ME`), 누티가 입은 옷(`wear`)을 줘요 |
 | `POST /api/friends` | `{"code": "..."}`를 보내면 그 QR의 주인과 바로 친구가 돼요. 내 QR이면 400이에요 |
 | `DELETE /api/friends/{id}` | 친구를 끊어요. `id`는 친구 목록에 있어요. 서로의 목록에서 사라져요 |
 

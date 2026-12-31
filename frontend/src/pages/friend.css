@@ -14,7 +14,7 @@
   .my-nickname button { flex: none; min-width: 44px; min-height: 44px; font-weight: 700; color: var(--color-brand-text); }
   .friends { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
   .friends li { display: grid; grid-template-columns: 48px 1fr 44px; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-2) var(--space-1) var(--space-2) var(--space-2); border-radius: var(--radius-md); background: var(--color-card); box-shadow: var(--shadow-card); }
-  .friends img { width: 48px; height: 48px; border-radius: 50%; background: var(--color-icon-bg); object-fit: contain; }
+  .friends .nuti { width: 48px; height: 48px; border-radius: 50%; background: var(--color-icon-bg); object-fit: contain; }
   .friends strong { display: block; font-size: var(--text-md); }
   .friends small { font-size: var(--text-sm); color: var(--color-text-sub); }
   .friends .icon-button { color: var(--color-text-sub); }
@@ -48,11 +48,16 @@
   .friend > :first-child { margin-top: auto; }
   .friend > :last-child { margin-bottom: auto; }
   .friend > * { max-width: 420px; }
-  .nuti { width: min(240px, 34dvh); height: auto; }
-  .nuti.faded { opacity: .5; }
-  .pair { display: flex; justify-content: center; }
-  .pair img { width: min(46%, 26dvh); height: auto; }
-  .pair img:last-child { scale: -1 1; }
+  .faded { width: min(240px, 34dvh); height: auto; opacity: .5; }
+  .stage { position: relative; isolation: isolate; }
+  /* 누티가 서 있는 바닥 */
+  .stage::before { content: ''; position: absolute; z-index: -1; left: 50%; top: min(236px, 33dvh); width: 80%; height: 32px; translate: -50% -50%; border-radius: 50%; background: var(--color-icon-bg); }
+  .stage .nuti { display: block; width: min(260px, 36dvh); height: min(260px, 36dvh); object-fit: contain; }
+  .stage.pair { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .stage.pair::before { top: min(158px, 26dvh); width: 94%; }
+  .stage.pair .nuti { width: 100%; height: min(174px, 28dvh); }
+  figure { margin: 0; }
+  figcaption { margin-top: var(--space-2); font-size: var(--text-md); font-weight: 700; }
   .small { margin-top: var(--space-4); font-size: var(--text-md); font-weight: 700; color: var(--color-gold-text); }
   h1 { margin: var(--space-1) 0 var(--space-3); font-size: 26px; font-weight: 800; line-height: 1.35; letter-spacing: -0.03em; text-wrap: balance; }
   .friend > p:not(.small, .shown, .wait) { color: var(--color-text-sub); line-height: 1.6; }

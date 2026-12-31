@@ -7,10 +7,13 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -37,6 +40,10 @@ public class MemberService {
 
 	// 화면은 대화를 30개까지 둔다
 	private static final int MAX_DATA = 50;
+
+	private static final List<String> WEAR_SLOTS = List.of("top", "hat", "extra");
+
+	private static final Pattern OUTFIT = Pattern.compile("[a-z]{1,20}");
 
 	private final MemberRepository memberRepository;
 
@@ -132,6 +139,28 @@ public class MemberService {
 	@Transactional(readOnly = true)
 	public Long findId(String token) {
 		return find(token).getId();
+	}
+
+	/**
+	 * 친구에게 보여 줄 누티 옷차림. 사과나 산 옷처럼 마을의 다른 내용은 주지 않는다.
+	 * 마을은 화면이 보낸 그대로라서 옷 이름처럼 생긴 것만 고른다
+	 * @return 회원 번호마다 자리(top, hat, extra)와 옷 이름. 저장한 마을이 없는 회원은 빠진다
+	 */
+	@Transactional(readOnly = true)
+	public Map<Long, Map<String, String>> findWears(Collection<Long> memberIds) {
+		Map<Long, Map<String, String>> wears = new HashMap<>();
+		for (MemberData village : memberDataRepository.findVillages(memberIds)) {
+			JsonNode saved = jsonMapper.readTree(village.getValue()).path("wear");
+			Map<String, String> wear = new LinkedHashMap<>();
+			for (String slot : WEAR_SLOTS) {
+				String outfit = saved.path(slot).asString("");
+				if (OUTFIT.matcher(outfit).matches()) {
+					wear.put(slot, outfit);
+				}
+			}
+			wears.put(village.getMemberId(), wear);
+		}
+		return wears;
 	}
 
 	private Member find(String token) {

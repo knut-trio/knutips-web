@@ -2,11 +2,13 @@
 import { t } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import { encode } from 'uqr';
+import { Nuti } from '../components/Nuti';
 import { LineIcon, Svg } from '../components/icons';
 import { loadFriends, myInvite, removeFriend, statusOf } from '../lib/friends';
 import type { Friend, Invite, MyFriends } from '../lib/friends';
 import { asset } from '../lib/links';
 import { toast } from '../lib/toast';
+import { readVillage } from '../lib/village';
 
 type ListProps = { mine: MyFriends | null; failed: boolean; onReload: () => void; onQr: () => void; onName: () => void; onLoggedOut: () => void };
 
@@ -59,7 +61,7 @@ export function FriendList({ mine, failed, onReload, onQr, onName, onLoggedOut }
           <ul className="friends">
             {mine.friends.map((friend) => (
               <li key={friend.id}>
-                <img src={asset('nuti-map.webp')} alt="" width={48} height={48} />
+                <Nuti wear={friend.wear} pose="face" />
                 <span><strong>{friend.nickname}</strong>{friend.department && <small>{friend.department}</small>}</span>
                 <button type="button" className="icon-button" aria-label={t('{} 친구 끊기', friend.nickname)} onClick={() => remove(friend)}><LineIcon name="x" /></button>
               </li>
@@ -86,7 +88,7 @@ function Qr({ link }: { link: string }) {
   return (
     <div className="qr">
       <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={t('친구가 찍을 내 QR')} shapeRendering="crispEdges"><path d={path} /></svg>
-      <img src={asset('nuti-map.webp')} alt="" width={104} height={104} />
+      <Nuti wear={readVillage().wear} pose="face" />
     </div>
   );
 }

@@ -235,3 +235,43 @@ test('좁은 화면과 영어에서도 넘치지 않고 누르는 곳이 충분�
   await expect(page.locator('.qr')).toBeVisible();
   await check();
 });
+
+const photo = (locator) => expect(locator).toHaveAttribute('src', /^data:image\/png/).then(() => locator.getAttribute('src'));
+
+test('친구마다 입은 옷이 다른 누티로 보이고, 모르는 옷은 기본 누티로 보인다', async ({ page }) => {
+  await signedIn(page);
+  const wears = [{ hat: 'beret', top: 'varsity' }, { extra: 'glasses' }, { hat: 'beret', top: 'varsity' }, { hat: 'crown', top: 'beret' }, undefined];
+  await serveFriends(page, { nickname: '누티', friends: wears.map((wear, id) => ({ id, nickname: `친구${id}`, department: null, wear })) });
+  await openTab(page);
+  const [beret, glasses, same, unknown, none] = await Promise.all(wears.map((_, i) => photo(page.locator('.friends img').nth(i))));
+  expect(same).toBe(beret);
+  expect(none).toBe(unknown);
+  expect(new Set([beret, glasses, none]).size).toBe(3);
+});
+
+test('초대장에는 상대의 누티가, 친구가 되면 두 누티와 별명이 나온다', async ({ page }) => {
+  await signedIn(page);
+  await page.addInitScript(() => localStorage.setItem('knutips.google.me.village', JSON.stringify({ closet: ['glasses'], wear: { extra: 'glasses' } })));
+  await serveFriends(page, { inviter: { nickname: '사과도둑', relation: 'STRANGER', wear: { hat: 'beret' } } });
+  await page.goto(`/friend.html#${CODE}`);
+  const theirs = await photo(page.locator('.stage img'));
+  await button(page, '친구 하기').click();
+  await expect.poll(() => page.locator('.stage img').getAttribute('src')).not.toBe(theirs); // 별명을 정할 때는 내 누티
+  await page.getByLabel('별명', { exact: true }).fill('달래강');
+  await button(page, '이 별명으로 할게요').click();
+  await expect(page.locator('figcaption')).toHaveText(['사과도둑', '달래강']);
+  expect(await photo(page.locator('.stage img').first())).toBe(theirs);
+  await photo(page.locator('.stage img').last());
+});
+
+test('3D를 그리지 못하는 기기에서는 기본 누티로 친구가 된다', async ({ page }) => {
+  await signedIn(page);
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await serveFriends(page, { nickname: '누티', inviter: { nickname: '사과도둑', relation: 'STRANGER', wear: { hat: 'beret' } } });
+  const failed = page.waitForEvent('console', (message) => message.type() === 'error' && message.text().includes('WebGL'));
+  await page.goto(`/friend.html#${CODE}`);
+  await failed;
+  await expect(page.locator('.stage img')).toHaveAttribute('src', /nuti-wave\.webp$/);
+  await button(page, '친구 하기').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('사과도둑님과 친구가 됐어요!');
+});

@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -43,7 +44,13 @@ class FriendService {
 	@Transactional(readOnly = true)
 	MyFriends read(String token) {
 		Long me = memberService.findId(token);
-		List<Friend> friends = friendshipRepository.findFriends(me);
+		List<FriendshipRepository.Row> rows = friendshipRepository.findFriends(me);
+		Map<Long, Map<String, String>> wears = memberService
+			.findWears(rows.stream().map(FriendshipRepository.Row::getMemberId).toList());
+		List<Friend> friends = rows.stream()
+			.map(row -> new Friend(row.getId(), row.getNickname(), row.getDepartment(),
+					wears.getOrDefault(row.getMemberId(), Map.of())))
+			.toList();
 		return friendProfileRepository.findById(me)
 			.map(profile -> new MyFriends(profile.getNickname(), profile.isShowDepartment(), friends))
 			.orElseGet(() -> new MyFriends(null, false, friends));
@@ -68,11 +75,12 @@ class FriendService {
 		Long me = memberService.findId(token);
 		Long inviter = findInviter(code);
 		String nickname = friendProfileRepository.findById(inviter).orElseThrow().getNickname();
+		Map<String, String> wear = memberService.findWears(List.of(inviter)).getOrDefault(inviter, Map.of());
 		if (inviter.equals(me)) {
-			return new Inviter(nickname, Relation.ME);
+			return new Inviter(nickname, Relation.ME, wear);
 		}
 		boolean friend = friendshipRepository.existsByLowIdAndHighId(Math.min(me, inviter), Math.max(me, inviter));
-		return new Inviter(nickname, friend ? Relation.FRIEND : Relation.STRANGER);
+		return new Inviter(nickname, friend ? Relation.FRIEND : Relation.STRANGER, wear);
 	}
 
 	// QR 을 보여 준 것이 허락이라, 찍은 사람이 누르면 바로 친구가 된다. 이미 친구면 그대로 둔다
@@ -122,7 +130,7 @@ class FriendService {
 	record Invite(String code, long seconds) {
 	}
 
-	record Inviter(String nickname, Relation relation) {
+	record Inviter(String nickname, Relation relation, Map<String, String> wear) {
 	}
 
 }

@@ -11,15 +11,15 @@ interface FriendshipRepository extends JpaRepository<Friendship, Long> {
 
 	// 나중에 사귄 친구부터 보여 준다. 학과는 공개한 친구 것만 준다
 	@Query("""
-			select new com.knutips.friend.Friend(friendship.id, profile.nickname,
-				case when profile.showDepartment = true then member.department end)
+			select friendship.id as id, profile.memberId as memberId, profile.nickname as nickname,
+				case when profile.showDepartment = true then member.department end as department
 			from Friendship friendship
 			join FriendProfile profile on (friendship.lowId = :memberId and profile.memberId = friendship.highId)
 				or (friendship.highId = :memberId and profile.memberId = friendship.lowId)
 			join Member member on member.id = profile.memberId
 			where friendship.lowId = :memberId or friendship.highId = :memberId
 			order by friendship.madeAt desc, friendship.id desc""")
-	List<Friend> findFriends(Long memberId);
+	List<Row> findFriends(Long memberId);
 
 	boolean existsByLowIdAndHighId(Long lowId, Long highId);
 
@@ -36,5 +36,17 @@ interface FriendshipRepository extends JpaRepository<Friendship, Long> {
 			delete from Friendship friendship where friendship.id = :id
 			and (friendship.lowId = :memberId or friendship.highId = :memberId)""")
 	void remove(Long id, Long memberId);
+
+	interface Row {
+
+		Long getId();
+
+		Long getMemberId();
+
+		String getNickname();
+
+		String getDepartment();
+
+	}
 
 }
