@@ -68,7 +68,7 @@ function Banners({ banners }: { banners: Banner[] }) {
         ))}
       </ul>
       <button type="button" className="banner-next" id="banner-next" hidden={live.length < 2} onClick={next}>{t('다음 공지 ›')}</button>
-      <img className="banner-nuti" src={asset('nuti-megaphone.webp')} alt="" width={400} height={392} />
+      <img className="banner-nuti" src={asset('nuti-megaphone.webp')} alt="" width={400} height={392} fetchPriority="high" />
     </section>
   );
 }

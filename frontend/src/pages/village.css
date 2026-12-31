@@ -19,7 +19,7 @@
 
   /* 물건 위의 이름표. 누르는 곳은 보이는 것보다 넓다 */
   .bubble { position: absolute; left: var(--x); top: var(--y); translate: -50% -100%; padding: var(--space-1) var(--space-3); font-size: var(--text-sm); font-weight: 800; white-space: nowrap; }
-  .bubble::before { content: ''; position: absolute; inset: -8px 0; }
+  .bubble::before { content: ''; position: absolute; inset: -9px 0; }
   .bubble::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 10px; height: 10px; translate: -50% 0; rotate: 45deg; border-radius: 0 0 3px; background: inherit; }
 
   .dock { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-2); padding: 0 var(--space-4) var(--space-3); }
