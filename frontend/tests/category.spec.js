@@ -34,6 +34,18 @@ test('모든 대분류가 열리고 깨진 그림이 없다', async ({ page }) =
   }
 });
 
+test('분류 화면에서 다른 꿀팁 둘러보기를 누르면 대분류 목록이 나온다', async ({ page }) => {
+  await page.goto('/category.html?id=food');
+  const browse = page.getByRole('link', { name: '다른 꿀팁 둘러보기' });
+  expect((await browse.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await browse.click();
+  await expect(page).toHaveURL(/category\.html$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('꿀팁 전체보기');
+  await expect(browse).toHaveCount(0);
+  await page.getByRole('link', { name: '뒤로' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('맛집·놀거리');
+});
+
 test('소분류가 없는 대분류는 카드만 나온다', async ({ page }) => {
   await page.goto('/category.html?id=exchange');
   await expect(page.locator('.category-count')).toHaveText('꿀팁 1개');

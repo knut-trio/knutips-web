@@ -16,7 +16,7 @@ export const loadCategory = () => load('categories');
 
 const cardCount = (category: CategoryData) => category.topics.reduce((sum, topic) => sum + topic.cards.length, 0);
 
-function Head({ title, icon, count }: { title: string; icon: string; count: string }) {
+function Head({ title, icon, count, more }: { title: string; icon: string; count: string; more?: boolean }) {
   usePage('category', `${title} · KNUTIPS`);
   return (
     <div className="category-head">
@@ -24,6 +24,7 @@ function Head({ title, icon, count }: { title: string; icon: string; count: stri
       <div>
         <h1>{title}</h1>
         <p className="category-count">{count}</p>
+        {more && <Link className="browse" to="/category.html">{t('다른 꿀팁 둘러보기')}<Svg><path d="m9 5 7 7-7 7" /></Svg></Link>}
       </div>
     </div>
   );
@@ -60,7 +61,7 @@ function OneCategory({ category }: { category: CategoryData }) {
   const topicCount = category.topics.filter((topic) => topic.name).length;
   return (
     <>
-      <Head title={category.name} icon={category.icon} count={[topicCount && t('시리즈 {}개', topicCount), tipCount(cardCount(category))].filter(Boolean).join(' · ')} />
+      <Head title={category.name} icon={category.icon} count={[topicCount && t('시리즈 {}개', topicCount), tipCount(cardCount(category))].filter(Boolean).join(' · ')} more />
       {category.topics.map((topic) => <Topic key={topic.name} topic={topic} />)}
     </>
   );
