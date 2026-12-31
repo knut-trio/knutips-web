@@ -2,9 +2,9 @@
 import { currentAccount } from './profile';
 import { ServerError, call } from './server';
 
-export type Friend = { id: number; nickname: string; department: string | null };
+export type Friend = { id: number; nickname: string; department: string | null; wear?: unknown };
 export type MyFriends = { nickname: string | null; showDepartment: boolean; friends: Friend[] };
-export type Inviter = { nickname: string; relation: 'STRANGER' | 'FRIEND' | 'ME' };
+export type Inviter = { nickname: string; relation: 'STRANGER' | 'FRIEND' | 'ME'; wear?: unknown };
 export type Invite = { link: string; until: number };
 
 export const NICKNAME_MAX = 10;

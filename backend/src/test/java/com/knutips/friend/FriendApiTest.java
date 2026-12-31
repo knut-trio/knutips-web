@@ -170,6 +170,39 @@ class FriendApiTest {
 	}
 
 	@Test
+	void 친구와_QR을_찍은_사람에게_누티_옷차림만_보인다() throws Exception {
+		Cookie apple = joinWithNickname("사과도둑");
+		Cookie river = joinWithNickname("달래강");
+		String code = invite(apple);
+		look(river, code).andExpect(jsonPath("$.wear").isEmpty());
+
+		village(apple, "{\"apples\": 23, \"closet\": [\"beret\", \"scarf\"], \"wear\": {\"hat\": \"beret\"}}");
+		assertThat(body(look(river, code)))
+			.isEqualTo("{\"nickname\":\"사과도둑\",\"relation\":\"STRANGER\",\"wear\":{\"hat\":\"beret\"}}");
+		add(river, code).andExpect(status().isNoContent());
+		String friends = body(friends(river));
+		assertThat(JsonPath.<String>read(friends, "$.friends[0].wear.hat")).isEqualTo("beret");
+		assertThat(friends).doesNotContain("scarf", "23", "closet", "memberId");
+		friends(apple).andExpect(jsonPath("$.friends[0].wear").isEmpty());
+
+		village(apple, "{\"wear\": {}}");
+		friends(river).andExpect(jsonPath("$.friends[0].wear").isEmpty());
+	}
+
+	// 마을은 화면이 보낸 그대로 저장한다. 한 사람이 이상하게 저장해도 친구의 목록은 열린다
+	@ParameterizedTest
+	@ValueSource(strings = { "[]", "1", "{\"wear\": 1}", "{\"wear\": [\"beret\"]}",
+			"{\"wear\": {\"hat\": \"<b>\", \"top\": 3, \"extra\": {\"a\": 1}, \"memo\": \"secret\"}}",
+			"{\"wear\": {\"hat\": \"abcdefghijklmnopqrstu\"}}" })
+	void 옷_이름이_아닌_것은_친구에게_주지_않는다(String village) throws Exception {
+		Cookie me = joinWithNickname("나무");
+		Cookie friend = joinWithNickname("친구");
+		add(friend, invite(me)).andExpect(status().isNoContent());
+		village(friend, village);
+		friends(me).andExpect(status().isOk()).andExpect(jsonPath("$.friends[0].wear").isEmpty());
+	}
+
+	@Test
 	void 별명을_바꾸면_친구에게도_바뀐_별명이_보인다() throws Exception {
 		Cookie me = joinWithNickname("나무");
 		Cookie friend = joinWithNickname("친구");
@@ -317,6 +350,10 @@ class FriendApiTest {
 	private ResultActions changeProfile(Cookie cookie, String nickname, boolean showDepartment) throws Exception {
 		return send(HttpMethod.PUT, "/api/friends/me", cookie,
 				"{\"nickname\": \"" + nickname + "\", \"showDepartment\": " + showDepartment + "}");
+	}
+
+	private void village(Cookie cookie, String village) throws Exception {
+		send(HttpMethod.PUT, "/api/me/data/village", cookie, village).andExpect(status().is2xxSuccessful());
 	}
 
 	private String invite(Cookie cookie) throws Exception {

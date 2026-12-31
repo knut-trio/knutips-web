@@ -33,7 +33,7 @@ export function NicknameForm({ nickname, showDepartment = false, onSaved, onLogg
       <input id="nickname" type="text" autoComplete="off" value={name} aria-invalid={error ? true : undefined} aria-describedby="nickname-note" onChange={(event) => { setName(event.target.value); setError(''); }} />
       <p className="nickname-note" id="nickname-note"><span>{t('2~10자로 정해요. 나중에 바꿀 수 있어요.')}</span><span>{nicknameLength(name)}/{NICKNAME_MAX}</span></p>
       <label className="switch">
-        <span><strong>{t('학과도 보여 주기')}</strong><small>{t('꺼 두면 친구에게 별명만 보여요.')}</small></span>
+        <span><strong>{t('학과도 보여 주기')}</strong><small>{t('꺼 두면 친구에게 학과가 보이지 않아요.')}</small></span>
         <input type="checkbox" role="switch" checked={open} onChange={(event) => setOpen(event.target.checked)} />
       </label>
       {error && <p className="nickname-error" role="alert">{error}</p>}
