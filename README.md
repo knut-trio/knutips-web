@@ -185,6 +185,7 @@ http://localhost:8080 을 열면 돼요. `deploy/`를 고쳤을 때는 `git pull
 - 버스 실시간 도착을 켜려면 `/opt/knutips/.env`에 `TAGO_KEY=인증키`를 한 줄 더하고 `install.sh`를 다시 실행해요. 없으면 시간표만 나와요.
 - 학교 공지는 매일 8시와 18시에 저절로 모아요. 학교 전체 게시판 7개(충주생활관 포함)와 학과 게시판 58개의 둘째 쪽까지 보고 1년이 안 된 글만 모아요. 로그인해야 글이 보이는 학과 게시판(철도데이터사이언스전공, 철도인공지능전공)은 모으지 않아요. 시각은 `deploy/compose.yaml`의 `NOTICE_CRON`, 게시판은 `backend/`의 `NoticeBoard.java`에 있어요. 끄려면 `NOTICE_CRON`을 `"-"`로 바꿔요.
 - 학사일정도 공지와 같은 시각에 이번 달부터 1년 뒤까지 모아서 통째로 바꿔요. 한 달이라도 읽지 못하면 있던 일정을 그대로 둬요. `GET /api/schedule`이 아직 끝나지 않은 일정을 줘요.
+- 화면을 연 기록(접속 기록)은 남기지 않아요. 회원 정보나 지우는 때를 바꾸면 `frontend/src/pages/Privacy.tsx`의 개인정보 처리방침도 함께 고쳐요.
 - 학과 공지는 그 학과 학생이나, 학과 이름을 쓰고 물은 사람에게만 보여 줘요.
 - 문제가 생기면 `cd /opt/knutips` 뒤에 `sudo docker compose ps`와 `sudo docker compose logs server`를 봐요.
 

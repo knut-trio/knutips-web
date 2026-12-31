@@ -31,6 +31,8 @@
   .google-login:empty::before { content: attr(data-loading); font-size: var(--text-sm); }
   .retry { border-radius: var(--radius-full); background: var(--color-on-brand); color: var(--knut-burgundy); font-weight: 700; }
   .guest { min-height: 44px; margin-top: var(--space-3); font-weight: 600; opacity: .9; }
+  .privacy-note { margin-top: var(--space-1); font-size: var(--text-xs); }
+  .privacy-note a { display: block; width: fit-content; margin: 0 auto; padding: 13px var(--space-3); text-decoration: underline; text-underline-offset: 4px; }
   .guest:hover, .retry:hover { text-decoration: underline; text-underline-offset: 4px; }
   :focus-visible { outline-color: currentColor; }
 
