@@ -339,12 +339,12 @@ test('깨진 기록은 처음부터 열리고, 비회원 기록은 계정으로 
   await startTutorial(page);
   await getStamp(page, 'student-id');
   const good = await stored(page);
-  await page.evaluate(() => sessionStorage.setItem('knutips.profile', JSON.stringify({ sub: 'student', name: '누티' })));
+  await page.evaluate(() => localStorage.setItem('knutips.profile', JSON.stringify({ sub: 'student', name: '누티' })));
   await page.goto('/quest.html');
   await button(page, '처음이에요').click();
   await expect(page.locator('.stamp-count')).toHaveText('0 / 5');
   expect((await stored(page)).choices).toEqual({ 'student-id': 0 });
-  await page.evaluate(() => sessionStorage.removeItem('knutips.profile'));
+  await page.evaluate(() => localStorage.removeItem('knutips.profile'));
   for (const broken of ['{', 'null', '[]', '{"version":2}', JSON.stringify({ ...good, version: 1 }), JSON.stringify({ ...good, choices: { wifi: 2 } }), JSON.stringify({ ...good, choices: [] }), JSON.stringify({ ...good, test: { questions: [{}], answers: [], step: 0 } })]) {
     await page.evaluate(([name, value]) => localStorage.setItem(name, value), [KEY, broken]);
     await page.goto('/quest.html');
@@ -355,7 +355,7 @@ test('깨진 기록은 처음부터 열리고, 비회원 기록은 계정으로 
 test('회원 탈퇴를 하면 그 계정의 퀘스트 기록만 지워진다', async ({ page }) => {
   await startTutorial(page);
   await page.evaluate(() => {
-    sessionStorage.setItem('knutips.profile', JSON.stringify({ sub: 'student', name: '누티' }));
+    localStorage.setItem('knutips.profile', JSON.stringify({ sub: 'student', name: '누티' }));
     localStorage.setItem('knutips.google.student.interests', '[]');
   });
   await startTutorial(page);

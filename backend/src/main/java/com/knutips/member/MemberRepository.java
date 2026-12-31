@@ -20,7 +20,7 @@ interface MemberRepository extends JpaRepository<Member, Long> {
 			on duplicate key update google_sub = google_sub""")
 	void join(String googleSub, Instant now);
 
-	// 로그인 상태와 저장한 꿀팁은 DB 가 함께 지운다(on delete cascade)
+	// 로그인 상태, 저장한 꿀팁, 맡긴 내용은 DB 가 함께 지운다(on delete cascade)
 	@Modifying
 	@Query("delete from Member member where member.id = :id")
 	void leave(Long id);

@@ -245,7 +245,7 @@ test('다른 계정의 대화는 보이지 않는다', async ({ page }) => {
   await page.goto('/chat.html');
   await ask(page, '손님의 질문');
   await expect(page.getByRole('log')).toContainText('1월 13일까지 신청해요.');
-  await page.evaluate(() => sessionStorage.setItem('knutips.profile', JSON.stringify({ sub: 'student', name: '누티' })));
+  await page.evaluate(() => localStorage.setItem('knutips.profile', JSON.stringify({ sub: 'student', name: '누티' })));
   await page.reload();
   await expect(page.locator('.hello')).toBeVisible();
   await expect((await chatList(page)).getByRole('button', { name: '손님의 질문', exact: true })).toHaveCount(0);

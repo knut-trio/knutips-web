@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
@@ -117,6 +118,38 @@ class MemberApiTest {
 	}
 
 	@Test
+	void 마을과_대화를_맡기고_다른_기기에서_그대로_받는다() throws Exception {
+		Cookie phone = loginCookie("111");
+		me(phone).andExpect(jsonPath("$.data").isEmpty());
+		send(HttpMethod.PUT, "/api/me/data/village", phone, "{\"apples\": 1}").andExpect(status().isNoContent());
+		send(HttpMethod.PUT, "/api/me/data/village", phone, "{\"wear\": {}, \"apples\": 3}").andExpect(status().isNoContent());
+		send(HttpMethod.PUT, "/api/me/data/chat.1", phone, "{\"id\": \"1\", \"turns\": [{\"question\": \"휴학 😀\"}]}")
+			.andExpect(status().isNoContent());
+
+		String body = login("111").andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+		// 이름의 순서도 그대로여야 화면이 달라진 것이 없다는 것을 안다
+		assertThat(body).contains("\"village\":{\"wear\":{},\"apples\":3}", "\"turns\":[{\"question\":\"휴학 😀\"}]");
+		me(loginCookie("222")).andExpect(jsonPath("$.data").isEmpty());
+
+		send(HttpMethod.DELETE, "/api/me/data/chat.1", phone, "").andExpect(status().isNoContent());
+		send(HttpMethod.DELETE, "/api/me/data/chat.1", phone, "").andExpect(status().isNoContent());
+		me(phone).andExpect(jsonPath("$.data.length()").value(1));
+	}
+
+	@Test
+	void 맡길_수_있는_이름과_크기와_개수가_정해져_있다() throws Exception {
+		Cookie me = loginCookie("111");
+		send(HttpMethod.PUT, "/api/me/data/anything", me, "{}").andExpect(status().isBadRequest());
+		send(HttpMethod.PUT, "/api/me/data/village", me, "\"" + "가".repeat(300_000) + "\"").andExpect(status().isBadRequest());
+		send(HttpMethod.PUT, "/api/me/data/village", me, "{").andExpect(status().isBadRequest());
+		for (int i = 0; i < 50; i++) {
+			send(HttpMethod.PUT, "/api/me/data/chat." + i, me, "{}").andExpect(status().isNoContent());
+		}
+		send(HttpMethod.PUT, "/api/me/data/village", me, "{}").andExpect(status().isBadRequest());
+		send(HttpMethod.PUT, "/api/me/data/chat.0", me, "{}").andExpect(status().isNoContent());
+	}
+
+	@Test
 	void 관심사를_하나도_안_고른_것과_아직_안_고른_것은_다르다() throws Exception {
 		Cookie me = loginCookie("111");
 		send(HttpMethod.PUT, "/api/me/interests", me, "[]").andExpect(status().isNoContent());
@@ -165,10 +198,11 @@ class MemberApiTest {
 		Cookie phone = loginCookie("111");
 		Cookie computer = loginCookie("111");
 		send(HttpMethod.PUT, "/api/me/saved-tips/facility-01", phone, "").andExpect(status().isNoContent());
+		send(HttpMethod.PUT, "/api/me/data/village", phone, "{}").andExpect(status().isNoContent());
 
 		send(HttpMethod.DELETE, "/api/me", phone, "").andExpect(status().isNoContent())
 			.andExpect(cookie().maxAge("knutips_login", 0));
-		assertThat(List.of(count("member"), count("login_session"), count("saved_tip"))).containsOnly(0);
+		assertThat(List.of(count("member"), count("login_session"), count("saved_tip"), count("member_data"))).containsOnly(0);
 		me(computer).andExpect(status().isUnauthorized());
 	}
 
@@ -217,7 +251,7 @@ class MemberApiTest {
 
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', quoteCharacter = '`', value = { "GET|/api/me|", "DELETE|/api/me|", "PUT|/api/me/student|{}", "PUT|/api/me/interests|[]",
-			"PUT|/api/me/saved-tips/facility-01|", "DELETE|/api/me/saved-tips/facility-01|" })
+			"PUT|/api/me/saved-tips/facility-01|", "DELETE|/api/me/saved-tips/facility-01|", "PUT|/api/me/data/village|{}", "DELETE|/api/me/data/village|" })
 	void 로그인하지_않으면_401이다(String method, String path, String body) throws Exception {
 		send(HttpMethod.valueOf(method), path, new Cookie("knutips_login", "made-up"), body == null ? "" : body)
 			.andExpect(status().isUnauthorized());

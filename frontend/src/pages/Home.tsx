@@ -1,5 +1,6 @@
 // 홈 화면: 구역마다 data/ 의 내용을 채운다
 import { t, language, shortDate } from '../lib/i18n';
+import { AccountButton } from '../components/AccountButton';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
@@ -16,6 +17,7 @@ import { asset, categoryUrl } from '../lib/links';
 import { loadNotices } from '../lib/notices';
 import { usePage } from '../lib/page';
 import { questStatus } from '../lib/quest';
+import { CALENDAR, loadSchedule } from '../lib/schedule';
 import { toast } from '../lib/toast';
 import { Nuti } from '../quest/NutiImage';
 import { endingPose } from '../quest/nuti';
@@ -25,7 +27,7 @@ const orNull = <T,>(request: Promise<T>) => request.catch((error: unknown) => { 
 
 export async function loadHome() {
   const [banners, categories, shortcuts, schedule, notices, quest] = await Promise.all([
-    orNull(load('banners')), orNull(load('categories')), orNull(load('shortcuts')), orNull(load('schedule')), orNull(loadNotices()), orNull(load('quest')),
+    orNull(load('banners')), orNull(load('categories')), orNull(load('shortcuts')), orNull(loadSchedule()), orNull(loadNotices()), orNull(load('quest')),
   ]);
   return { banners, categories, shortcuts, schedule, notices, quest };
 }
@@ -120,21 +122,21 @@ function ShortcutRow({ id, items }: { id: string; items: Shortcut[] }) {
 }
 
 function Schedule({ events }: { events: ScheduleEvent[] }) {
-  const upcoming = events.filter((event) => daysUntil(event.date) >= 0).slice(0, 3);
+  const upcoming = events.filter((event) => daysUntil(event.until ?? event.date) >= 0).slice(0, 3);
   if (!upcoming.length) return null;
   return (
     <section className="section schedule" aria-labelledby="schedule-title">
       <div className="section-head">
         <h2 className="section-title" id="schedule-title">{t('다가오는 일정')}</h2>
-        <Outside className="more-link" href="https://www.ut.ac.kr/prog/schedule/kor/sub05_01/1/scheduleList.do">{t('학사일정 ›')}</Outside>
+        <Outside className="more-link" href={CALENDAR}>{t('학사일정 ›')}</Outside>
       </div>
       <ul className="dday">
         {upcoming.map((event) => (
-          <li key={event.name}>
+          <li key={`${event.name} ${event.date}`}>
             <Outside href={event.source}>
               <span className="dday-name">{event.name}</span>
-              <span className="dday-count">{daysUntil(event.date) ? `D-${daysUntil(event.date)}` : 'D-Day'}</span>
-              <span className="dday-date">{shortDate(event.date)}</span>
+              <span className="dday-count">{daysUntil(event.date) > 0 ? `D-${daysUntil(event.date)}` : daysUntil(event.date) ? t('진행 중') : 'D-Day'}</span>
+              <span className="dday-date">{daysUntil(event.date) < 0 ? `~ ${shortDate(event.until!)}` : shortDate(event.date)}</span>
             </Outside>
           </li>
         ))}
@@ -218,6 +220,7 @@ export function Home() {
           <div className="topbar">
             <h1 className="logo"><Logo color="cream" /></h1>
             <div className="topbar-actions">
+              <AccountButton />
               <LanguagePicker compact />
               <ThemeButton />
             </div>

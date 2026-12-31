@@ -1,7 +1,13 @@
-// 이 탭에 표시할 프로필만 유지한다. 서버 인증용 자격 증명은 저장하지 않는다.
+// 화면에 표시할 프로필만 둔다. 서버 인증용 자격 증명은 화면 코드가 읽지 못하는 쿠키에 있다.
 export type Account = { sub: string; name: string; picture?: string };
 const sessionKey = 'knutips.profile';
 const guestKey = 'knutips.guest';
+
+// 앱에 백엔드가 없으면 회원 정보도 이 브라우저에만 둔다. 배포할 때 VITE_CHAT=off 로 정한다.
+// 시험은 이 파일을 Vite 없이 읽어서 env 가 없을 수 있다
+export const hasServer = import.meta.env?.VITE_CHAT !== 'off';
+// 서버가 있으면 로그인이 30일 이어지고, 없으면 탭을 닫을 때 끝난다
+const accountStore = () => hasServer ? localStorage : sessionStorage;
 
 export function needsLogin() {
   return !currentAccount() && !sessionStorage.getItem(guestKey);
@@ -12,7 +18,7 @@ export function browseAsGuest() {
 }
 
 export function currentAccount(): Account | null {
-  const raw = sessionStorage.getItem(sessionKey);
+  const raw = accountStore().getItem(sessionKey);
   if (!raw) return null;
   try {
     const account = JSON.parse(raw);
@@ -23,8 +29,8 @@ export function currentAccount(): Account | null {
 
 export function setAccount(account: Account | null) {
   sessionStorage.removeItem(guestKey);
-  if (account) sessionStorage.setItem(sessionKey, JSON.stringify(account));
-  else sessionStorage.removeItem(sessionKey);
+  if (account) accountStore().setItem(sessionKey, JSON.stringify(account));
+  else accountStore().removeItem(sessionKey);
 }
 
 // 비회원의 기존 savedTips는 그대로 둔다. 공용 기기에서 다른 계정으로 옮기지 않는다.

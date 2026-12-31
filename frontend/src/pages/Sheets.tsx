@@ -13,12 +13,14 @@ import { shortDate } from '../lib/i18n';
 import { asset, tipUrl } from '../lib/links';
 import { loadSchoolMail, markRead } from '../lib/mail';
 import type { Letter } from '../lib/mail';
-import { currentAccount } from '../lib/profile';
+import { currentAccount, hasServer } from '../lib/profile';
 import { removeSaved } from '../lib/saved';
 import { toast } from '../lib/toast';
 import { OUTFITS, outfitIds } from '../lib/village';
 import type { OutfitId, Village } from '../lib/village';
 import { Interests } from './Interests';
+
+const accountNote = () => hasServer ? t('내 정보, 찜, 챗봇 대화, 마을은 계정에 저장돼서 다른 기기에서도 보여요.') : t('이 계정의 관심사와 찜은 이 브라우저에만 저장돼요.');
 
 function Sheet({ title, count, onClose, children }: { title: string; count?: number; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLElement>(null);
@@ -88,7 +90,7 @@ export function Desk({ topics, onLogin, onClose }: { topics: Interest[]; onLogin
           : <Icon name="topic/freshman-first-month" />}
         <div>
           <strong>{account ? account.name : t('로그인하고 내 마을을 만들어요')}</strong>
-          <p>{account ? t('이 계정의 관심사와 찜은 이 브라우저에만 저장돼요.') : t('학교 정보와 관심사를 넣으면 누티가 맞는 공지를 골라 줘요.')}</p>
+          <p>{account ? accountNote() : t('학교 정보와 관심사를 넣으면 누티가 맞는 공지를 골라 줘요.')}</p>
         </div>
       </div>
       {account ? (
@@ -228,7 +230,7 @@ export function Settings({ onLogin, onLeave, onClose }: { onLogin: () => void; o
       </section>
       <section>
         <h3>{t('계정')}</h3>
-        <p>{account ? t('이 계정의 관심사와 찜은 이 브라우저에만 저장돼요.') : t('로그인 없이 찜한 꿀팁은 이 브라우저에만 저장돼요.')} {t('마을은 이 브라우저에만 저장돼요.')}</p>
+        <p>{account ? accountNote() : t('로그인 없이 찜한 꿀팁은 이 브라우저에만 저장돼요.')} {!(account && hasServer) && t('마을은 이 브라우저에만 저장돼요.')}</p>
         <button type="button" className="button" onClick={onLogin}>{account ? t('로그아웃') : t('로그인')}</button>
         {account && <button type="button" className="leave" onClick={onLeave}>{t('회원 탈퇴')}</button>}
       </section>

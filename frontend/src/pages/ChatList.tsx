@@ -3,6 +3,7 @@ import { t } from '../lib/i18n';
 import { LineIcon, Svg } from '../components/icons';
 import { AGENT, deleteChat } from '../lib/chat';
 import type { Chat } from '../lib/chat';
+import { currentAccount, hasServer } from '../lib/profile';
 
 export const EXAMPLES = ['지금 신청할 수 있는 장학금 알려줘', '복수전공 언제까지 신청해?', '밤새 공부할 곳 있어?', '충주역까지 어떻게 가?'] as const;
 // 에이전트에게 바로 물을 수 있는 질문
@@ -68,7 +69,7 @@ export function ChatList({ chats, current, pending, news, onOpen }: { chats: Cha
           </section>
         );
       })}
-      <p className="chat-note">{t('대화는 이 기기에만 저장돼요. 함께 쓰는 컴퓨터라면 지우고 나가요.')}</p>
+      <p className="chat-note">{hasServer && currentAccount() ? t('대화는 계정에 저장돼서 다른 기기에서도 보여요. 함께 쓰는 컴퓨터라면 로그아웃하고 나가요.') : t('대화는 이 기기에만 저장돼요. 함께 쓰는 컴퓨터라면 지우고 나가요.')}</p>
     </nav>
   );
 }

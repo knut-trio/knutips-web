@@ -5,12 +5,13 @@ import { useLoaderData, useNavigate } from 'react-router';
 import { PageBar } from '../components/PageBar';
 import { StudentFields, readFields } from '../components/StudentInfo';
 import { deleteAccount } from '../lib/account';
-import { readStudent, writeStudent } from '../lib/chat';
+import { readStudent } from '../lib/chat';
 import { load } from '../lib/data';
 import { asset } from '../lib/links';
 import { loadImportant } from '../lib/mail';
+import { saveStudent, signOut } from '../lib/member';
 import { usePage } from '../lib/page';
-import { currentAccount, readIds, setAccount } from '../lib/profile';
+import { currentAccount, hasServer, readIds, setAccount } from '../lib/profile';
 import { toast } from '../lib/toast';
 import { Interests } from './Interests';
 
@@ -31,15 +32,25 @@ export function Profile() {
   const studentForm = useRef<HTMLFormElement>(null);
   usePage('profile', first ? t('관심사 선택 · KNUTIPS') : t('내 프로필 · KNUTIPS'));
 
-  function showLogin() {
-    if (account) window.google?.accounts.id.disableAutoSelect();
-    setAccount(null);
+  async function showLogin() {
+    try {
+      if (account) await signOut();
+      else setAccount(null);
+    } catch {
+      toast(t('로그아웃하지 못했어요. 인터넷을 확인하고 다시 해 주세요'));
+      return;
+    }
     navigate('/profile.html', { replace: true });
   }
 
-  function leave() {
-    if (!confirm(t('탈퇴할까요? 이 브라우저에 있는 내 정보, 관심사, 찜, 챗봇 대화, 마을이 모두 지워지고 되돌릴 수 없어요.'))) return;
-    deleteAccount();
+  async function leave() {
+    if (!confirm(t('탈퇴할까요? 내 정보, 관심사, 찜, 챗봇 대화, 마을이 모두 지워지고 되돌릴 수 없어요.'))) return;
+    try {
+      await deleteAccount();
+    } catch {
+      toast(t('탈퇴하지 못했어요. 로그아웃하고 다시 로그인한 뒤 해 주세요'));
+      return;
+    }
     toast(t('탈퇴했어요. 내 정보를 모두 지웠어요'));
     navigate('/profile.html', { replace: true });
   }
@@ -52,11 +63,11 @@ export function Profile() {
       </header>
       <form ref={studentForm} className="student" onSubmit={(event) => event.preventDefault()}>
         <h2>{t('학교 정보를 알려 주세요')}</h2>
-        <p>{t('누티가 나에게 맞는 공지를 골라 줘요. 아는 것만 넣어도 돼요.')}</p>
+        <p>{t('누티가 나에게 맞는 공지를 골라 줘요. 아는 것만 넣어도 돼요.')} {hasServer && t('계정에 저장돼서 다른 기기에서도 보여요.')}</p>
         <StudentFields student={readStudent()} />
       </form>
       <Interests topics={topics} onDone={(skipped) => {
-        if (!skipped) writeStudent(readFields(studentForm.current!));
+        if (!skipped) saveStudent(readFields(studentForm.current!));
         navigate('/', { replace: true });
       }} />
     </main>

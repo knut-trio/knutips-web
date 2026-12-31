@@ -23,7 +23,8 @@ export type TipDetail = {
 export type Banner = { tag: string; title: string; url: string; until?: string };
 export type Shortcut = { name: string; icon: string; url: string | null };
 export type Shortcuts = { school: Shortcut[]; ask: Shortcut[] };
-export type ScheduleEvent = { name: string; date: string; source: string };
+// until: 여러 날 이어지는 일정이 끝나는 날
+export type ScheduleEvent = { name: string; date: string; until?: string; source: string };
 // live: 서버가 모은 공지를 합쳤다. collectedOn 은 앱에 든 공지를 모은 날이라 맞지 않는다
 export type Notices = {
   collectedOn: string;

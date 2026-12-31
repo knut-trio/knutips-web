@@ -68,6 +68,7 @@
 | `.logo` | 글자 로고. 버건디 바탕에는 `<Logo color="cream" />`, 크림색이나 흰 바탕에는 `<Logo color="burgundy" />`를 써요. 버건디는 어두운 화면에서 크림으로 바뀌어요 |
 | `.nav` | 메뉴. `<Nav current="홈" />` |
 | `.language-picker`, `.language-menu` | 로그인과 프로필에는 `<LanguagePicker />`, 홈에는 `<LanguagePicker compact />`를 써요. 언어 이름은 해당 언어로 보여 줘요. |
+| `.account-button` | 홈 상단의 로그인·로그아웃 단추. `<AccountButton />` |
 | `.card-row`, `.card` | 꿀팁 카드. `<TipCard title="…" image="…" />` |
 | `.tile`, `.tile-circle`, `.tile-row` | 아이콘과 이름. 대분류, 바로가기 |
 | `.button`, `.button.primary` | 단추. `.primary`는 한 화면에 하나만 써요 |

@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.Year;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -25,6 +26,8 @@ import org.springframework.web.server.ResponseStatusException;
 import com.knutips.member.MemberService.MyInfo;
 import com.knutips.search.Student;
 
+import tools.jackson.databind.JsonNode;
+
 // 로그인하지 않았으면 모두 401 이다
 @RestController
 @RequestMapping("/api")
@@ -41,6 +44,12 @@ class MemberController {
 	private static final int MAX_INTERESTS = 50;
 
 	private static final int MAX_INTEREST_LENGTH = 30;
+
+	// 아무 이름이나 저장하지 못하게 한다
+	private static final Pattern DATA_NAME = Pattern.compile("village|readMail|seenPicks|chat\\.[a-z0-9]{1,20}");
+
+	// 대화 하나에 질문이 50개까지 있다
+	private static final int MAX_DATA_LENGTH = 300_000;
 
 	private final GoogleLogin googleLogin;
 
@@ -107,6 +116,20 @@ class MemberController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void removeTip(@CookieValue(name = COOKIE, required = false) String token, @PathVariable String tipId) {
 		memberService.removeTip(token, tipId);
+	}
+
+	@PutMapping("/me/data/{name}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void saveData(@CookieValue(name = COOKIE, required = false) String token, @PathVariable String name,
+			@RequestBody JsonNode value) {
+		require(DATA_NAME.matcher(name).matches() && value.toString().length() <= MAX_DATA_LENGTH);
+		memberService.saveData(token, name, value);
+	}
+
+	@DeleteMapping("/me/data/{name}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void removeData(@CookieValue(name = COOKIE, required = false) String token, @PathVariable String name) {
+		memberService.removeData(token, name);
 	}
 
 	// 탈퇴. DB 에 있는 내 정보를 모두 지우고, 다른 기기에서도 로그아웃된다

@@ -3,9 +3,10 @@ import { t, language } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Svg } from './icons';
-import { readDepartments, writeStudent } from '../lib/chat';
+import { readDepartments } from '../lib/chat';
 import type { Student } from '../lib/chat';
-import { currentAccount } from '../lib/profile';
+import { saveStudent } from '../lib/member';
+import { currentAccount, hasServer } from '../lib/profile';
 import { toast } from '../lib/toast';
 
 const STATUSES = { ENROLLED: '재학생', ON_LEAVE: '휴학생', RETURNING: '복학생', NEW: '신입생·편입생', GRADUATING: '졸업예정자' } as const;
@@ -76,7 +77,7 @@ function StudentForm({ student, onSave, onCancel }: { student: Student | null; o
   return (
     <form className="student" onSubmit={save}>
       <h2>{t('나에게 맞는 공지만 볼까요?')}</h2>
-      <p>{t('대상이 아닌 공지를 빼고 찾아요. 아는 것만 넣어도 돼요.')} {currentAccount() ? t('이 계정의 정보로 이 브라우저에 저장돼요.') : t('이 탭을 닫으면 지워져요.')}</p>
+      <p>{t('대상이 아닌 공지를 빼고 찾아요. 아는 것만 넣어도 돼요.')} {currentAccount() ? hasServer ? t('계정에 저장돼서 다른 기기에서도 보여요.') : t('이 계정의 정보로 이 브라우저에 저장돼요.') : t('이 탭을 닫으면 지워져요.')}</p>
       <StudentFields student={student} />
       <div className="student-actions">
         <button type="button" className="button" onClick={onCancel}>{t('취소')}</button>
@@ -91,7 +92,7 @@ export function StudentInfo({ student, onChange }: { student: Student | null; on
 
   function save(next: Student) {
     try {
-      writeStudent(next);
+      saveStudent(next);
       onChange(next);
       setEditing(false);
     } catch {

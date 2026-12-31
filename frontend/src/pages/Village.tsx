@@ -10,6 +10,7 @@ import { readMail } from '../lib/mail';
 import type { Letter } from '../lib/mail';
 import { currentAccount } from '../lib/profile';
 import { savedTips } from '../lib/saved';
+import { sendData } from '../lib/server';
 import { toast } from '../lib/toast';
 import { ITEMS, OUTFITS, ROOM, RUG, SPOTS, TREES, YARD, buyOutfit, findPath, itemIds, pickApple, placeItem, readVillage, removeItem, saveVillage, seasonOf, spotIds, toggleOutfit } from '../lib/village';
 import type { ItemId, OutfitId, Place, Spot, Village as VillageData } from '../lib/village';
@@ -101,6 +102,7 @@ export function Village({ cards, topics, important, onLogin, onLeave }: Props) {
       toast(t('마을을 저장하지 못했어요'));
       return false;
     }
+    sendData('village', next);
     setVillage(next);
     return true;
   }

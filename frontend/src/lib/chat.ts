@@ -1,9 +1,10 @@
 // 챗봇: 백엔드(/api/chat)에 묻고, 나눈 대화와 학생 정보를 기억한다.
 import { useSyncExternalStore } from 'react';
-import { currentAccount, readIds } from './profile';
+import { currentAccount, hasServer, readIds } from './profile';
+import { sendData } from './server';
 
 // 앱에 백엔드가 없으면 메뉴를 '준비 중'으로 둔다. 배포할 때 VITE_CHAT=off 로 정한다.
-export const chatReady = import.meta.env.VITE_CHAT !== 'off';
+export const chatReady = hasServer;
 
 export const MAX_QUESTION = 200;
 const TIMEOUT = 180_000;
@@ -52,14 +53,14 @@ export const AGENT = 'agent';
 const MAX_CHATS = 30;
 const MAX_TURNS = 50;
 
-// 대화는 서버에 보내지 않고 이 기기에만 둔다. 지금 보던 대화는 탭마다 다르다.
-const chatsKey = (of: string) => `knutips.chats.${of}`;
+// 로그인하면 대화를 계정에도 저장하고, 아니면 이 기기에만 둔다. 지금 보던 대화는 탭마다 다르다.
+export const chatsKey = (of: string) => `knutips.chats.${of}`;
 const currentKey = (of: string) => `knutips.chat.${of}`;
 
 // left 는 오늘 더 물을 수 있는 횟수다. 답을 받아야 알 수 있다
 type State = { owner: string; chats: Chat[]; current: string | null; pending: { turn: number; step: Step } | null; left?: number };
 
-function readChats(of: string): Chat[] {
+export function readChats(of: string): Chat[] {
   try {
     const chats = JSON.parse(localStorage.getItem(chatsKey(of)) ?? '[]');
     return Array.isArray(chats) ? chats : [];
@@ -99,11 +100,26 @@ window.addEventListener('storage', ({ key }) => {
 
 // 다른 탭의 대화를 덮어쓰지 않게, 저장된 것을 다시 읽어서 고친다
 function saveChats(edit: (chats: Chat[]) => Chat[]) {
-  const chats = edit(readChats(state.owner));
+  const before = readChats(state.owner);
+  const chats = edit(before);
   try {
     localStorage.setItem(chatsKey(state.owner), JSON.stringify(chats));
   } catch { /* 저장할 자리가 없으면 이 화면에서만 보여 준다 */ }
   change({ chats });
+  for (const chat of chats) if (JSON.stringify(chat) !== JSON.stringify(before.find(({ id }) => id === chat.id))) sendData(`chat.${chat.id}`, chat);
+  for (const { id } of before) if (!chats.some((chat) => chat.id === id)) sendData(`chat.${id}`, null);
+}
+
+// 다른 기기에서 나눈 대화를 받았을 때 다시 읽는다. 답을 기다리는 중이면 계속 기다린다
+export function reloadChats() {
+  if (state.owner === owner()) change({ chats: readChats(state.owner) });
+}
+
+// 두 기기에 따로 있던 같은 대화를 물은 순서대로 합친다
+export function mergeTurns(mine: Chat, other?: Chat): Chat {
+  if (!other) return mine;
+  const turns = [...mine.turns, ...other.turns.filter(({ id }) => !mine.turns.some((turn) => turn.id === id))].sort((a, b) => a.id - b.id);
+  return { ...mine, at: Math.max(mine.at, other.at), turns: turns.slice(-MAX_TURNS) };
 }
 
 // 계정을 지웠을 때 화면에 남은 대화도 버린다
@@ -144,7 +160,7 @@ export async function readPicks(student: Student | null): Promise<Source[]> {
 }
 
 // 누티를 열어서 이미 본 추천 공지. 새로 생긴 것만 세어 목록에 숫자로 알려 준다
-const seenKey = () => `knutips.seenPicks.${owner()}`;
+export const seenKey = () => `knutips.seenPicks.${owner()}`;
 
 export function readSeenPicks(): string[] {
   try {
@@ -155,7 +171,11 @@ export function readSeenPicks(): string[] {
   }
 }
 
-export const writeSeenPicks = (ids: string[]) => localStorage.setItem(seenKey(), JSON.stringify(ids));
+export function writeSeenPicks(ids: string[]) {
+  if (JSON.stringify(ids) === localStorage.getItem(seenKey())) return;
+  localStorage.setItem(seenKey(), JSON.stringify(ids));
+  sendData('seenPicks', ids);
+}
 
 // 서버가 한 줄에 하나씩 보내는 과정을 읽다가 답이 나오면 돌려준다
 async function readAnswer(response: Response, onStep: (step: Step) => void): Promise<{ answer: Answer; left: number }> {

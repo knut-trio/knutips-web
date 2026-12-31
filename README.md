@@ -92,7 +92,7 @@ curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"
 
 확인을 통과해도 틀릴 수 있으니, 화면에는 `sources`의 원문 링크를 꼭 함께 보여 줘요. 답을 쓰는 모델은 `CHAT_MODEL=qwen3.6:27b docker compose up -d`처럼 바꿀 수 있어요. 큰 모델은 답이 더 정확하지만 느려요. 작은 모델(`qwen3:4b`)은 "통금 시간"을 외박 신청 마감 시간으로 잘못 답한 적이 있어서, 학교 컴퓨터에서는 `qwen3.6:27b`를 써요. 작은 모델은 개발할 때만 써요.
 
-구글 계정마다 학교 정보, 관심사, 저장한 꿀팁을 DB에 저장해요. 이메일, 이름, 사진은 저장하지 않아요. 화면은 아직 이 주소를 쓰지 않아요.
+구글 계정마다 학교 정보, 관심사, 저장한 꿀팁, 챗봇 대화, 사과마을, 읽은 공지를 DB에 저장해요. 이메일, 이름, 사진은 저장하지 않아요. 화면은 `frontend/src/lib/member.ts`로 이 주소를 써요. 브라우저에는 바로 읽을 사본만 두고, 앱을 열거나 다시 볼 때 서버의 것으로 맞춰요. github.io 주소에는 서버가 없어서 모두 브라우저에만 저장돼요.
 
 | 주소 | 하는 일 |
 |---|---|
@@ -102,6 +102,7 @@ curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"
 | `PUT /api/me/student` | 학교 정보를 통째로 바꿔요. 예: `{"status": "ENROLLED", "grade": 3, "department": "컴퓨터공학과", "entryYear": 2023}` |
 | `PUT /api/me/interests` | 관심사를 통째로 바꿔요. 예: `["scholar", "dorm"]` |
 | `PUT`, `DELETE /api/me/saved-tips/{꿀팁 id}` | 꿀팁을 저장하거나 저장을 풀어요 |
+| `PUT`, `DELETE /api/me/data/{이름}` | 화면이 쓰는 JSON을 그대로 맡기거나 지워요. 이름은 `village`(사과마을), `readMail`(읽은 중요 공지), `seenPicks`(이미 본 추천), `chat.번호`(대화 하나)이고 50개까지예요. `GET /api/me`의 `data`로 돌려줘요 |
 | `DELETE /api/me` | 탈퇴해요. DB에 있는 내 정보를 모두 지우고 모든 기기에서 로그아웃해요 |
 
 로그인은 30일 동안 이어지고, 로그인하지 않았으면 401이에요. 쿠키는 `Secure`라서 `https` 주소나 `localhost`에서만 돼요. 서버를 직접 실행할 때는 `GOOGLE_CLIENT_ID`에 화면의 `VITE_GOOGLE_CLIENT_ID`와 같은 값을 넣어요. 비어 있으면 아무도 로그인하지 못해요.
@@ -156,7 +157,7 @@ docker compose up -d db
 
 - 꿀팁: `categories.json`에 대분류 → 소분류(`topics`) → 카드(`cards`) 순서로 들어 있어요. 카드의 `image`는 `public/assets/cards`의 파일 이름이면서 상세 내용의 이름이에요. 화면의 개수는 저절로 세요.
 - 상세 내용: `tips.json`에서 카드 이름(예: `facility-01`)을 찾아 고쳐요. `content`(내용)는 꼭 있어야 하고, 나머지는 있을 때만 화면에 나와요. 고친 날을 `checked`에 적어요. 아직 모르는 건 지어내지 말고 `caution`에 적어요.
-- 일정: `schedule.json`에 날짜 순서대로 넣어요. 지난 일정은 저절로 사라져요.
+- 일정: 학사일정은 학교 서버에서 날마다 저절로 모아요. 국가장학금 마감처럼 학사일정에 없는 것만 `schedule.json`에 날짜 순서대로 넣어요. 그 파일의 학사일정은 서버에 닿지 못할 때만 나와요. 지난 일정은 저절로 사라져요.
 - 배너: `banners.json`에 넣어요. `until` 날짜가 지나면 사라져요.
 - 바로가기: `shortcuts.json`에서 `url`이 `null`이면 "준비 중"으로 나와요.
 - 신입생 퀘스트: `quest.json`의 `stamps`에 이야기와 두 답, 관련 꿀팁이 있어요. 답의 `ending`을 바꾸면 엔딩이 나오는 횟수도 달라져요. 규칙은 `src/lib/quest.ts`에 있어요.
@@ -184,6 +185,7 @@ http://localhost:8080 을 열면 돼요. `deploy/`를 고쳤을 때는 `git pull
 - DB 비밀번호는 `install.sh`가 만들어서 `/opt/knutips/.env`에 넣어요. 이 파일을 지우면 서버가 DB에 들어가지 못해요. GitHub에 올리지 않아요.
 - 버스 실시간 도착을 켜려면 `/opt/knutips/.env`에 `TAGO_KEY=인증키`를 한 줄 더하고 `install.sh`를 다시 실행해요. 없으면 시간표만 나와요.
 - 학교 공지는 매일 8시와 18시에 저절로 모아요. 학교 전체 게시판 7개(충주생활관 포함)와 학과 게시판 58개의 둘째 쪽까지 보고 1년이 안 된 글만 모아요. 로그인해야 글이 보이는 학과 게시판(철도데이터사이언스전공, 철도인공지능전공)은 모으지 않아요. 시각은 `deploy/compose.yaml`의 `NOTICE_CRON`, 게시판은 `backend/`의 `NoticeBoard.java`에 있어요. 끄려면 `NOTICE_CRON`을 `"-"`로 바꿔요.
+- 학사일정도 공지와 같은 시각에 이번 달부터 1년 뒤까지 모아서 통째로 바꿔요. 한 달이라도 읽지 못하면 있던 일정을 그대로 둬요. `GET /api/schedule`이 아직 끝나지 않은 일정을 줘요.
 - 학과 공지는 그 학과 학생이나, 학과 이름을 쓰고 물은 사람에게만 보여 줘요.
 - 문제가 생기면 `cd /opt/knutips` 뒤에 `sudo docker compose ps`와 `sudo docker compose logs server`를 봐요.
 
