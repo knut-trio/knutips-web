@@ -105,6 +105,19 @@ curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"
 | `PUT`, `DELETE /api/me/data/{이름}` | 화면이 쓰는 JSON을 그대로 맡기거나 지워요. 이름은 `village`(사과마을), `readMail`(읽은 중요 공지), `seenPicks`(이미 본 추천), `chat.번호`(대화 하나)이고 50개까지예요. `GET /api/me`의 `data`로 돌려줘요 |
 | `DELETE /api/me` | 탈퇴해요. DB에 있는 내 정보를 모두 지우고 모든 기기에서 로그아웃해요 |
 
+로그인한 회원끼리 QR로 친구가 돼요. 친구에게는 구글 이름 대신 직접 정한 별명을 보여 주고, 학과는 공개한 사람 것만 보여 줘요. 아직 화면은 없어요.
+
+| 주소 | 하는 일 |
+|---|---|
+| `GET /api/friends` | 내 별명(`nickname`, 정하기 전에는 `null`), 학과 공개 여부(`showDepartment`), 친구 목록(`friends`). 나중에 사귄 친구부터예요 |
+| `PUT /api/friends/me` | 별명과 학과 공개 여부를 바꿔요. 예: `{"nickname": "사과도둑", "showDepartment": false}`. 별명은 글자와 숫자로 2~10자이고, 다른 회원과 같아도 돼요 |
+| `POST /api/friends/invite` | QR에 넣을 값(`code`)과 쓸 수 있는 시간(`seconds`, 10분)을 줘요. 10분 안에는 여러 명이 찍을 수 있고, 새로 만들면 앞의 QR은 쓸 수 없어요 |
+| `POST /api/friends/invite/look` | 찍은 QR이 누구 것인지 봐요. `{"code": "..."}`를 보내면 별명과 사이(`relation`: `STRANGER`, `FRIEND`, `ME`)를 줘요 |
+| `POST /api/friends` | `{"code": "..."}`를 보내면 그 QR의 주인과 바로 친구가 돼요. 내 QR이면 400이에요 |
+| `DELETE /api/friends/{id}` | 친구를 끊어요. `id`는 친구 목록에 있어요. 서로의 목록에서 사라져요 |
+
+별명을 정하지 않고 QR을 만들거나 친구가 되려 하면 409, 없거나 시간이 지난 QR이면 404예요. 탈퇴하면 별명, QR, 친구 관계도 지워져요.
+
 로그인은 30일 동안 이어지고, 로그인하지 않았으면 401이에요. 쿠키는 `Secure`라서 `https` 주소나 `localhost`에서만 돼요. 서버를 직접 실행할 때는 `GOOGLE_CLIENT_ID`에 화면의 `VITE_GOOGLE_CLIENT_ID`와 같은 값을 넣어요. 비어 있으면 아무도 로그인하지 못해요.
 
 코드를 고치면서 볼 때는 Java 21이 필요해요. DB만 Docker로 켜고 서버는 직접 실행해요.
@@ -123,6 +136,7 @@ docker compose up -d db
 | `src/main/java/com/knutips/search/` | 대상이 아닌 공지 거르기(`Student`), 뜻이 가까운 자료 찾기(`SearchService`), 먼저 보여 줄 공지 고르기(`PickController`) |
 | `src/main/java/com/knutips/chat/` | 자료로 답하기(`ChatService`), 답의 날짜·숫자 확인(`AnswerChecker`) |
 | `src/main/java/com/knutips/member/` | 회원. 구글 로그인 확인(`GoogleLogin`), 내 정보·저장·탈퇴(`MemberService`), 주소(`MemberController`) |
+| `src/main/java/com/knutips/friend/` | 친구. 별명·QR·친구 목록(`FriendService`), 주소(`FriendController`) |
 | `src/main/java/com/knutips/bus/` | 버스 실시간 도착 읽기(`BusClient`)와 잠깐 기억하기(`BusService`) |
 | `src/main/java/com/knutips/ai/` | AI 부르기(`OllamaClient`) |
 | `src/main/resources/db/migration/` | DB 표를 만드는 파일. 이미 합친 파일은 고치지 말고 `V2__`처럼 새로 만들어요 |
