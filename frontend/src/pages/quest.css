@@ -1,0 +1,140 @@
+/* 신입생 퀘스트(튜토리얼, 미니 게임)와 실력 테스트 화면. 둘 다 page-quest 를 쓴다. */
+.page-quest {
+  background: var(--color-canvas);
+
+  .quest-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); width: min(100% - 32px, 560px); margin: 0 auto; padding: var(--space-2) 0 var(--space-6); word-break: keep-all; overflow-wrap: anywhere; }
+  .quest-main > section { min-width: 0; }
+  h1 { font-size: 27px; font-weight: 800; line-height: 1.3; letter-spacing: -0.035em; text-wrap: balance; }
+  h2 { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; }
+  h2:focus { outline: none; }
+  .nuti { flex: none; object-fit: contain; }
+  .count { font-weight: 700; color: var(--color-brand-text); font-variant-numeric: tabular-nums; }
+  .small { font-size: var(--text-sm); color: var(--color-text-sub); }
+  .text-link { justify-self: center; display: grid; place-items: center; min-height: 44px; padding: 0 var(--space-4); font-weight: 600; color: var(--color-text-sub); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* 가운데로 모은 화면: 시작 선택, 엔딩, 결과 */
+  .center { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); width: min(100%, 400px); margin: 0 auto; text-align: center; }
+  .center .nuti { justify-self: center; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+
+  /* 누티와 말풍선 */
+  .says { display: flex; align-items: center; gap: var(--space-3); min-height: 96px; }
+  .says p { padding: var(--space-3) var(--space-4); border-radius: var(--space-1) var(--radius-md) var(--radius-md); background: var(--color-card); box-shadow: var(--shadow-card); font-weight: 600; line-height: 1.5; text-wrap: balance; }
+  .where { display: block; margin-top: var(--space-1); color: var(--color-brand-text); }
+
+  /* 스프링 노트 모양의 스탬프판 */
+  .notebook { position: relative; margin-top: var(--space-3); padding: 28px var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: 20px; background: var(--color-card); box-shadow: var(--shadow-card); }
+  /* 고리: 종이의 구멍과 그 위로 지나는 짧은 막대 */
+  .notebook::before { content: ""; position: absolute; top: -9px; left: var(--space-5); right: var(--space-5); height: 26px; background: radial-gradient(4px 11px at 50% 10px, var(--color-text-sub) 98%, transparent) 0 0 / 28px 100% round, radial-gradient(circle at 50% 19px, var(--color-line) 6px, transparent 6.5px) 0 0 / 28px 100% round; }
+  .notebook-head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-2) var(--space-3); border-bottom: 1px dashed var(--color-line); }
+  .notebook-head small { display: block; font-size: var(--text-sm); font-weight: 600; color: var(--color-text-sub); }
+  .stamp-count { font-size: 32px; font-weight: 800; line-height: 1.2; color: var(--color-brand-text); font-variant-numeric: tabular-nums; }
+  .stamps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-1); padding-top: var(--space-4); }
+  .stamp { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-1) 0; text-align: center; font-size: var(--text-sm); }
+  .stamp b { font-weight: 700; }
+  .stamp small { font-size: var(--text-xs); color: var(--color-text-sub); }
+  .stamp-ink { position: relative; display: grid; place-items: center; width: 76px; height: 76px; border: 2px dashed var(--color-text-sub); border-radius: 50%; color: var(--color-text-sub); }
+  .stamp-ink > .mask-icon { width: 30px; height: 30px; }
+  /* 지금 추천: 굵은 실선과 채운 이름표 */
+  .stamp.next .stamp-ink { border: 4px solid var(--color-brand-text); background: var(--color-brand-soft); color: var(--color-brand-text); }
+  .stamp.next small { padding: 2px var(--space-2); border-radius: var(--radius-full); background: var(--color-brand); color: var(--color-on-brand); font-weight: 700; }
+  /* 찍음: 채운 두 겹 도장, 살짝 기울이고 체크 */
+  .stamp.done .stamp-ink { border: 3px double var(--color-on-brand); background: var(--color-brand); color: var(--color-on-brand); outline: 3px solid var(--color-brand); rotate: -8deg; }
+  .stamp.done .line-icon { position: absolute; right: -8px; bottom: -8px; width: 26px; height: 26px; padding: 3px; border: 2px solid var(--color-card); border-radius: 50%; background: var(--color-sage-text); color: var(--color-card); stroke-width: 3; rotate: 8deg; }
+  /* 마지막 칸은 다 모으기 전까지 물음표다 */
+  span.stamp-ink:not(:has(*)) { font-size: 30px; font-weight: 800; }
+  /* 다 모은 뒤: 왼쪽 두 줄에 작은 스탬프, 오른쪽에 큰 내 누티. 완료 도장은 흐려진 스탬프 위에 겹치고, 아래 스탬프는 그대로 누를 수 있다 */
+  .stamp-area { position: relative; }
+  .complete .stamps { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2.1fr); gap: var(--space-3) 2px; }
+  .complete .stamps li:last-child { grid-area: 1 / 3 / 4; align-self: center; }
+  .complete .stamp.done .stamp-ink { width: 52px; height: 52px; outline-width: 2px; opacity: .45; }
+  .complete .stamp.done .mask-icon { width: 22px; height: 22px; }
+  .complete .stamp.done .line-icon { right: -7px; bottom: -7px; width: 20px; height: 20px; }
+  .complete .stamp.done small { display: none; }
+  .stamp.mine .nuti { width: min(184px, 100% + 20px); height: auto; margin: 0 -10px; }
+  .stamp.mine b { font-size: 20px; font-weight: 800; color: var(--color-brand-text); }
+  .complete-mark { position: absolute; z-index: 1; top: calc(50% + 2px); left: 0; translate: 0 -50%; width: 49%; height: auto; pointer-events: none; }
+  :root[data-theme="dark"] & .complete-mark { filter: brightness(1.5); }
+  @media (prefers-reduced-motion: no-preference) {
+    .stamp.fresh .stamp-ink { animation: stamp .45s cubic-bezier(.2, .8, .3, 1) .15s backwards; }
+    /* 크게 내려와 쾅 찍히는 순간(.45s + .22s)에 종이가 흔들리고 스탬프가 흐려진다 */
+    .slam .complete-mark { animation: slam .5s linear .45s backwards; }
+    .slam { animation: thud .32s linear .67s; }
+    .slam .stamp.done .stamp-ink { animation: settle-ink .3s .67s backwards; }
+  }
+
+  .notebook > .button { width: 100%; margin-top: var(--space-4); }
+
+  /* 누티 다섯 유형 */
+  .types { display: grid; gap: var(--space-3); }
+  .types li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 2px solid transparent; border-radius: var(--radius-md); background: var(--color-card); box-shadow: var(--shadow-card); }
+  .types li.mine { border-color: var(--color-brand-text); }
+  .types .nuti { width: 104px; height: 104px; }
+  .types h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .types small { padding: 2px var(--space-2); border-radius: var(--radius-full); background: var(--color-brand); color: var(--color-on-brand); font-size: var(--text-xs); letter-spacing: 0; }
+  .types p { margin-top: var(--space-1); font-size: var(--text-sm); line-height: 1.5; color: var(--color-text-sub); }
+
+  /* 미니 게임 목록 */
+  .link-list a { min-height: 56px; }
+  .link-list span:not(.mask-icon) { flex: 1; min-width: 0; }
+  .link-list img { width: 38px; height: 38px; }
+  .link-list small { flex: none; font-size: var(--text-xs); font-weight: 600; color: var(--color-text-sub); }
+  .games { margin-top: var(--space-4); }
+  .games p { margin: var(--space-1) 0 var(--space-3); font-size: var(--text-sm); color: var(--color-text-sub); }
+
+  /* 고르는 문제 */
+  .ask { font-size: 19px; line-height: 1.45; }
+  .options { display: grid; gap: var(--space-2); }
+  .option { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 54px; padding: var(--space-3) var(--space-4); border: 1.5px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); font-weight: 600; text-align: left; }
+  .option b { display: block; margin-top: 2px; font-size: var(--text-sm); }
+  .option .line-icon { width: 22px; height: 22px; stroke-width: 2.5; }
+  .option:disabled { cursor: default; }
+  .option[aria-pressed="true"] { border-color: var(--color-brand-text); background: var(--color-brand-soft); }
+  /* 실력 테스트에서 고른 답이 틀려도 붉은색을 쓰지 않는다 */
+  .option:disabled[aria-pressed="true"] { border: 1.5px dashed var(--color-text-sub); background: var(--color-icon-bg); }
+  .option.right, .option.right:disabled[aria-pressed="true"] { border: 1.5px solid var(--color-sage-text); background: var(--color-sage-soft); color: var(--color-sage-text); }
+  .option.wrong { border-style: dashed; color: var(--color-text-sub); }
+  .answers { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .answer { min-height: 48px; padding: 0 var(--space-4); border: 1.5px solid var(--color-brand-text); border-radius: var(--radius-full); font-weight: 700; color: var(--color-brand-text); }
+  .game-tips { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+  .game-tips li { display: flex; align-items: center; padding: 0 var(--space-2) 0 var(--space-3); border-radius: var(--radius-md); background: var(--color-card); box-shadow: var(--shadow-card); }
+  .game-tips a { flex: 1; display: flex; align-items: center; gap: var(--space-3); min-height: 64px; font-weight: 700; }
+  .game-tips img { border-radius: var(--space-2); object-fit: cover; }
+  .game-tips .icon-button { color: var(--color-brand-text); }
+
+  /* 이야기: 두 답의 크기는 늘 같다 */
+  .story-options { grid-auto-rows: 1fr; }
+  .story-options .option { height: 100%; min-height: 72px; justify-content: flex-start; line-height: 1.45; }
+  .story-options .option b { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: 0; border-radius: 50%; background: var(--color-brand-soft); color: var(--color-brand-text); font-size: var(--text-md); }
+  /* 답을 두 번 누른 손가락이 새로 나온 단추까지 누르지 않게 잠깐 막는다 */
+  .story-after { display: grid; gap: var(--space-4); animation: settle .35s; }
+  .story-after a:focus:not(:focus-visible) { outline: none; }
+
+  /* 실력 테스트의 지도 */
+  .quest-map { overflow: hidden; border-radius: var(--radius-md); background: var(--color-card); box-shadow: var(--shadow-card); }
+  /* 휴대폰에서는 지도 아래까지 내리지 않아도 하단 탭 위에 보인다 */
+  .next { position: sticky; z-index: 5; bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .toast { bottom: 84px; }
+
+  @media (hover: hover) {
+    .option:not(:disabled):hover, .answer:hover { border-color: var(--color-text-sub); }
+    .stamp:hover b, .link-list a:hover span, .game-tips a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  }
+  @media (min-width: 900px) {
+    .quest-main { padding: 32px 0 64px; }
+    .next { position: static; }
+    .quest-main.wide { width: min(100% - 48px, 880px); }
+    h1 { font-size: 34px; }
+    .stamp-ink { width: 92px; height: 92px; }
+    .stamp-ink > .mask-icon { width: 36px; height: 36px; }
+    .complete .stamp.done .stamp-ink { width: 64px; height: 64px; }
+    .complete .stamp.done .mask-icon { width: 26px; height: 26px; }
+    .stamp.mine .nuti { width: 230px; }
+    .notebook { padding-inline: var(--space-6); }
+  }
+}
+@keyframes stamp { from { opacity: 0; scale: 2.2; } 60% { opacity: 1; scale: .9; } }
+@keyframes settle { from, to { pointer-events: none; } }
+@keyframes slam { 0% { opacity: 0; scale: 3; rotate: 10deg; animation-timing-function: cubic-bezier(.6, 0, .9, .4); } 44% { opacity: 1; scale: .92; rotate: 0deg; } 66% { scale: 1.05; } 100% { scale: 1; } }
+@keyframes thud { 0% { translate: 0 0; } 20% { translate: -4px 6px; rotate: -.5deg; } 45% { translate: 4px -3px; rotate: .4deg; } 70% { translate: -2px 2px; } 100% { translate: 0 0; } }
+@keyframes settle-ink { from { opacity: 1; } }
