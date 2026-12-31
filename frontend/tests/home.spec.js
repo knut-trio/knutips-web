@@ -23,6 +23,23 @@ test('다가오는 일정은 가까운 순서로 세 개, 남은 날수를 센�
   await expect(page.locator('.dday-count')).toHaveText(['D-9', 'D-27', 'D-55']);
 });
 
+test('서버가 모은 학사일정이 앱에 든 학사일정을 대신하고, 이어지는 동안에는 진행 중이라고 보여 준다', async ({ page }) => {
+  const events = [
+    ['기말고사기간', '2026-12-28', '2026-12-30'], ['성적입력기간', '2026-12-28', '2027-01-05'], ['신정', '2027-01-01', '2027-01-01'],
+    ['2026학년도 학위수여식(전기)', '2027-01-20', '2027-01-20'], ['수업일수 1/4', '2027-01-21', '2027-01-21'], ['제1학기 개강일(학기개시일)', '2027-03-03', '2027-03-03'],
+  ].map(([name, startsOn, endsOn]) => ({ name, startsOn, endsOn }));
+  await page.route('**/api/schedule', (route) => route.fulfill({ json: events }));
+  await page.reload();
+  // 학사일정에 없는 국가장학금 마감과 수강신청은 앱의 것을 그대로 쓴다
+  await expect(page.locator('.dday-name')).toHaveText(['기말고사', '국가장학금 마감', '학위수여식']);
+  await expect(page.locator('.dday-count')).toHaveText(['진행 중', 'D-9', 'D-22']);
+  await expect(page.locator('.dday-date').first()).toHaveText('~ 12.30');
+
+  await page.clock.setFixedTime(new Date('2027-01-21T10:00:00+09:00'));
+  await page.reload();
+  await expect(page.locator('.dday-name')).toHaveText(['수강신청', '개강']);
+});
+
 test('날짜가 지난 일정과 배너는 사라진다', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-25T10:00:00+09:00'));
   await page.reload();
