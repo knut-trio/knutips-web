@@ -157,7 +157,7 @@ docker compose up -d db
 
 - 꿀팁: `categories.json`에 대분류 → 소분류(`topics`) → 카드(`cards`) 순서로 들어 있어요. 카드의 `image`는 `public/assets/cards`의 파일 이름이면서 상세 내용의 이름이에요. 화면의 개수는 저절로 세요.
 - 상세 내용: `tips.json`에서 카드 이름(예: `facility-01`)을 찾아 고쳐요. `content`(내용)는 꼭 있어야 하고, 나머지는 있을 때만 화면에 나와요. 고친 날을 `checked`에 적어요. 아직 모르는 건 지어내지 말고 `caution`에 적어요.
-- 일정: `schedule.json`에 날짜 순서대로 넣어요. 지난 일정은 저절로 사라져요.
+- 일정: 학사일정은 학교 서버에서 날마다 저절로 모아요. 국가장학금 마감처럼 학사일정에 없는 것만 `schedule.json`에 날짜 순서대로 넣어요. 그 파일의 학사일정은 서버에 닿지 못할 때만 나와요. 지난 일정은 저절로 사라져요.
 - 배너: `banners.json`에 넣어요. `until` 날짜가 지나면 사라져요.
 - 바로가기: `shortcuts.json`에서 `url`이 `null`이면 "준비 중"으로 나와요.
 - 공지: `notices.json`은 `collectedOn` 날짜에 모은 목록이에요. 저절로 바뀌지 않아요. 학교 서버에서는 백엔드가 모은 학사·장학·일반·채용 공지를 여기에 합쳐 새것부터 5개를 보여 주고, 행사와 기숙사 탭을 더해요(`src/lib/notices.ts`).
@@ -184,6 +184,7 @@ http://localhost:8080 을 열면 돼요. `deploy/`를 고쳤을 때는 `git pull
 - DB 비밀번호는 `install.sh`가 만들어서 `/opt/knutips/.env`에 넣어요. 이 파일을 지우면 서버가 DB에 들어가지 못해요. GitHub에 올리지 않아요.
 - 버스 실시간 도착을 켜려면 `/opt/knutips/.env`에 `TAGO_KEY=인증키`를 한 줄 더하고 `install.sh`를 다시 실행해요. 없으면 시간표만 나와요.
 - 학교 공지는 매일 8시와 18시에 저절로 모아요. 학교 전체 게시판 7개(충주생활관 포함)와 학과 게시판 58개의 둘째 쪽까지 보고 1년이 안 된 글만 모아요. 로그인해야 글이 보이는 학과 게시판(철도데이터사이언스전공, 철도인공지능전공)은 모으지 않아요. 시각은 `deploy/compose.yaml`의 `NOTICE_CRON`, 게시판은 `backend/`의 `NoticeBoard.java`에 있어요. 끄려면 `NOTICE_CRON`을 `"-"`로 바꿔요.
+- 학사일정도 공지와 같은 시각에 이번 달부터 1년 뒤까지 모아서 통째로 바꿔요. 한 달이라도 읽지 못하면 있던 일정을 그대로 둬요. `GET /api/schedule`이 아직 끝나지 않은 일정을 줘요.
 - 학과 공지는 그 학과 학생이나, 학과 이름을 쓰고 물은 사람에게만 보여 줘요.
 - 문제가 생기면 `cd /opt/knutips` 뒤에 `sudo docker compose ps`와 `sudo docker compose logs server`를 봐요.
 
