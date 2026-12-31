@@ -16,6 +16,7 @@ import { useKept, useKeptScroll } from '../lib/kept';
 import { asset, categoryUrl } from '../lib/links';
 import { loadNotices } from '../lib/notices';
 import { usePage } from '../lib/page';
+import { CALENDAR, loadSchedule } from '../lib/schedule';
 import { toast } from '../lib/toast';
 
 // 한 파일을 못 읽어도 나머지 구역은 보이도록 못 읽은 것만 null 로 둔다
@@ -23,7 +24,7 @@ const orNull = <T,>(request: Promise<T>) => request.catch((error: unknown) => { 
 
 export async function loadHome() {
   const [banners, categories, shortcuts, schedule, notices] = await Promise.all([
-    orNull(load('banners')), orNull(load('categories')), orNull(load('shortcuts')), orNull(load('schedule')), orNull(loadNotices()),
+    orNull(load('banners')), orNull(load('categories')), orNull(load('shortcuts')), orNull(loadSchedule()), orNull(loadNotices()),
   ]);
   return { banners, categories, shortcuts, schedule, notices };
 }
@@ -118,21 +119,21 @@ function ShortcutRow({ id, items }: { id: string; items: Shortcut[] }) {
 }
 
 function Schedule({ events }: { events: ScheduleEvent[] }) {
-  const upcoming = events.filter((event) => daysUntil(event.date) >= 0).slice(0, 3);
+  const upcoming = events.filter((event) => daysUntil(event.until ?? event.date) >= 0).slice(0, 3);
   if (!upcoming.length) return null;
   return (
     <section className="section schedule" aria-labelledby="schedule-title">
       <div className="section-head">
         <h2 className="section-title" id="schedule-title">{t('다가오는 일정')}</h2>
-        <Outside className="more-link" href="https://www.ut.ac.kr/prog/schedule/kor/sub05_01/1/scheduleList.do">{t('학사일정 ›')}</Outside>
+        <Outside className="more-link" href={CALENDAR}>{t('학사일정 ›')}</Outside>
       </div>
       <ul className="dday">
         {upcoming.map((event) => (
-          <li key={event.name}>
+          <li key={`${event.name} ${event.date}`}>
             <Outside href={event.source}>
               <span className="dday-name">{event.name}</span>
-              <span className="dday-count">{daysUntil(event.date) ? `D-${daysUntil(event.date)}` : 'D-Day'}</span>
-              <span className="dday-date">{shortDate(event.date)}</span>
+              <span className="dday-count">{daysUntil(event.date) > 0 ? `D-${daysUntil(event.date)}` : daysUntil(event.date) ? t('진행 중') : 'D-Day'}</span>
+              <span className="dday-date">{daysUntil(event.date) < 0 ? `~ ${shortDate(event.until!)}` : shortDate(event.date)}</span>
             </Outside>
           </li>
         ))}
