@@ -66,7 +66,7 @@ export type QuestEnding = { id: EndingId; name: string; text: string };
 export type QuestStamp = { id: string; name: string; icon: string; story: string; choices: { text: string; after: string; ending: EndingId }[]; tips: string[] };
 export type QuestChoice = { kind: 'choice'; ask: string; options: { text: string; right?: true; why: string }[] };
 export type QuestMatch = { kind: 'match'; ask: string; pairs: { when: string; answer: string; why: string }[] };
-export type QuestGame = { id: string; name: string; icon: string; hello: string; learned: string; tips: string[]; steps: (QuestChoice | QuestMatch)[] };
+export type QuestGame = { id: string; name: string; icon: string; hello: string; tips: string[]; steps: (QuestChoice | QuestMatch)[] };
 export type QuestData = { stamps: QuestStamp[]; endings: QuestEnding[]; games: QuestGame[] };
 
 // out: 학교에서 나가기, in: 학교로 오기. 시각은 stop 에 서는 때다. 모양은 lib/bus.ts 에 적혀 있다.

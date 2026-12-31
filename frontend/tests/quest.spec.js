@@ -134,8 +134,17 @@ test('이야기 5개를 이어서 고르면 엔딩 누티가 나오고, 스탬�
   await expect(page.locator('.nuti')).toHaveAttribute('src', /ending-people\.webp$/);
   await page.reload();
   await expect(page.locator('h1')).toHaveText('마당발');
-  await page.getByRole('link', { name: '스탬프판 보기' }).click();
+  await page.getByRole('link', { name: '스탬프판으로 돌아가기' }).click();
   await expect(page.locator('.stamp-count')).toHaveText('5 / 5');
+  await expect(page.locator('.notebook-head .nuti')).toBeVisible();
+  // 처음 돌아온 때에만 쾅 찍히고, 그다음부터는 찍힌 채로 있다
+  const mark = page.getByRole('img', { name: '스탬프를 모두 모았어요' });
+  await expect(mark).toBeVisible();
+  await expect.poll(() => mark.evaluate((img) => img.naturalWidth)).toBe(900);
+  await expect(page.locator('.slam')).toHaveCount(1);
+  await page.reload();
+  await expect(mark).toBeVisible();
+  await expect(page.locator('.slam')).toHaveCount(0);
   await expect(page.locator('.stamp.mine')).toContainText('마당발');
   await expect(page.locator('.stamp.mine .nuti')).toHaveAttribute('src', /ending-people\.webp$/);
   await page.locator('.stamp.mine').click();
@@ -147,6 +156,7 @@ test('이야기 5개를 이어서 고르면 엔딩 누티가 나오고, 스탬�
   await page.goto('/quest.html');
   await button(page, '처음부터 다시 고르기').click();
   await expect(page.locator('.stamp-count')).toHaveText('0 / 5');
+  await expect(page.locator('.complete-mark')).toHaveCount(0);
 });
 
 test('답에 따라 다섯 엔딩이 모두 나온다', async ({ page }) => {
@@ -169,6 +179,75 @@ test('답에 따라 다섯 엔딩이 모두 나온다', async ({ page }) => {
     await expect(page.locator('h1')).toHaveText(quest.endings.find((ending) => ending.id === id).name);
     await expect.poll(() => page.locator('.nuti').evaluate((img) => [img.src.split('/').pop(), img.naturalWidth])).toEqual([`ending-${id}.webp`, 560]);
   }
+});
+
+test('완료 도장은 다 모을 때마다 한 번만 쾅 찍힌다', async ({ page }) => {
+  await startTutorial(page);
+  const slam = page.locator('.slam');
+  const toBoard = async (count) => {
+    await page.getByRole('link', { name: /^스탬프판으로/ }).click();
+    await expect(page.locator('.complete-mark')).toBeVisible();
+    await expect(slam).toHaveCount(count);
+  };
+  await save(page, { ...await stored(page), choices: choicesOf(ENDINGS.money) });
+  await page.goto('/quest.html');
+  await toBoard(1);
+  // 내 누티, 다른 누티 유형, 미니 게임을 보고 돌아올 때
+  await page.locator('.stamp.mine').click();
+  await toBoard(0);
+  await page.getByRole('link', { name: '다른 누티 유형 보기' }).click();
+  await toBoard(0);
+  await page.getByRole('link', { name: '볼일 한 번에 끝내기' }).click();
+  for (const [answer, next] of [['농협', '다음 문제'], ['13시가 지나면 가요', '다음 문제'], ['신한은행 ATM 쓰기', '게임 끝내기']]) {
+    await button(page, answer).click();
+    await button(page, next).click();
+  }
+  await toBoard(0);
+  // 홈, 지도, 챗봇, 프로필에 갔다가 홈 카드로 돌아올 때
+  await page.goto('/');
+  await button(page, '로그인 없이 둘러보기').click();
+  for (const url of ['/', '/map.html', '/chat.html', '/profile.html']) {
+    await page.goto(url);
+    await page.goto('/');
+    await page.locator('#quest a').first().click();
+    await toBoard(0);
+  }
+  // 처음부터 다시 골라 다 모으면 다시 찍힌다
+  await page.goto('/quest.html');
+  await button(page, '처음부터 다시 고르기').click();
+  await expect(page.locator('.stamp-count')).toHaveText('0 / 5');
+  await expect(slam).toHaveCount(0);
+  await stampLink(page, 'student-id').click();
+  for (const name of [...Array(4).fill('다음 이야기'), '내 누티 만나기']) {
+    await page.locator('.story-options .option').first().click();
+    await page.getByRole('link', { name }).click();
+  }
+  await toBoard(1);
+  await page.locator('.stamp.mine').click();
+  await toBoard(0);
+});
+
+test('다 모으면 누티 다섯 유형을 사진과 설명으로 구경한다', async ({ page }) => {
+  await startTutorial(page);
+  const good = await stored(page);
+  await expect(page.getByRole('link', { name: '다른 누티 유형 보기' })).toHaveCount(0);
+  await page.goto('/quest.html?view=types');
+  await expect(page.locator('.notebook')).toBeVisible(); // 다 모으기 전에는 스탬프판이 열린다
+  await save(page, { ...good, choices: choicesOf(ENDINGS.money) });
+  await page.goto('/quest.html?view=board');
+  await page.getByRole('link', { name: '다른 누티 유형 보기' }).click();
+  const types = page.locator('.types li');
+  await expect(types).toHaveCount(5);
+  for (const [index, { id, name, text }] of quest.endings.entries()) {
+    await expect(types.nth(index)).toContainText(name);
+    await expect(types.nth(index)).toContainText(text);
+    await expect.poll(() => types.nth(index).locator('img').evaluate((img) => [img.src.split('/').pop(), img.naturalWidth])).toEqual([`ending-${id}.webp`, 560]);
+  }
+  await expect(page.locator('.types .mine')).toHaveCount(1);
+  await expect(page.locator('.types .mine')).toContainText('알뜰 선배내 누티');
+  await page.getByRole('link', { name: '스탬프판으로' }).click();
+  await expect(page.locator('.stamp-count')).toHaveText('5 / 5');
+  await expect(page.locator('.slam')).toHaveCount(0);
 });
 
 test('답을 빠르게 두 번 눌러도 다음 화면으로 넘어가지 않는다', async ({ page }) => {
@@ -318,17 +397,48 @@ test('미니 게임은 틀려도 다시 고르고, 스탬프 수를 바꾸지 �
     await button(page, answer).click();
     await button(page, next).click();
   }
+  // 처음에 틀린 문제는 맞힌 수에 넣지 않는다. 꿀팁을 보고 돌아와도 결과가 그대로다
+  const result = page.getByRole('heading', { name: '2문제를 한 번에 맞혔어요' });
+  await expect(result).toBeFocused();
   await page.locator('.game-tips a').first().click();
   await expect(page).toHaveURL(/tip\.html\?id=facility-07$/);
   await page.goBack();
-  await expect(page.getByRole('heading', { name: '이것만 기억해요' })).toBeVisible();
-  await page.getByRole('link', { name: '스탬프판으로' }).click();
+  await expect(result).toBeVisible();
+  await expect(page.getByText('잘 알고 계시는군요!')).toBeVisible();
+  await expect(page.locator('.nuti')).toHaveCount(1);
+  // 다시 하면 맞힌 수도 처음부터 센다
+  await button(page, '다시 하기').click();
+  await expect(page.locator('.count')).toHaveText('문제 1 / 3');
+  for (const [wrong, answer, next] of [['우체국', '농협', '다음 문제'], ['지금 바로 가요', '13시가 지나면 가요', '다음 문제'], ['컬러 인쇄하기', '신한은행 ATM 쓰기', '게임 끝내기']]) {
+    await button(page, wrong).click();
+    await button(page, answer).click();
+    await button(page, next).click();
+  }
+  await expect(page.getByRole('heading', { name: '끝까지 풀었어요!' })).toBeVisible();
+  await expect(page.getByText('이제부터 누티와 함께 알아가요!')).toBeVisible();
+  await page.getByRole('link', { name: '스탬프판으로 돌아가기' }).click();
   await expect(page.locator('.stamp-count')).toHaveText('0 / 5');
   await page.getByRole('link', { name: '폰 준비하기' }).click();
   await button(page, 'WI_KNUT 와이파이').click();
   await expect(page.locator('.says')).toContainText('다른 것을 써요');
   for (const answer of ['모바일 학생증', '페이코 앱', 'WI_KNUT 와이파이']) await button(page, answer).click();
   await expect(button(page, '다음 문제')).toBeVisible();
+});
+
+test('다 모은 뒤에 게임을 끝내도 엔딩과 도장 찍기가 다시 나오지 않는다', async ({ page }) => {
+  await startTutorial(page);
+  await save(page, { ...await stored(page), choices: choicesOf(ENDINGS.money) });
+  await page.goto('/quest.html?view=board');
+  await page.getByRole('link', { name: '볼일 한 번에 끝내기' }).click();
+  for (const [answer, next] of [['농협', '다음 문제'], ['13시가 지나면 가요', '다음 문제'], ['신한은행 ATM 쓰기', '게임 끝내기']]) {
+    await button(page, answer).click();
+    await button(page, next).click();
+  }
+  await expect(page.getByRole('heading', { name: '3문제를 한 번에 맞혔어요' })).toBeVisible();
+  await page.getByRole('link', { name: '스탬프판으로 돌아가기' }).click();
+  await expect(page.locator('.stamp-count')).toHaveText('5 / 5');
+  await expect(page.locator('.ending')).toHaveCount(0);
+  await expect(page.locator('.slam')).toHaveCount(0);
 });
 
 test('누티 파일이 없어도 기존 그림이 나온다', async ({ page }) => {
@@ -349,7 +459,7 @@ test('여러 크기와 어두운 화면에서 넘치지 않고, 누티와 중요
   const questions = ['w20', 'e8', 'w5', 'e14', 'e6'].map((building) => ({ kind: 'map', building, options: ['w20', 'e8', 'w5', 'e14'] }));
   const screens = [
     [null, '/quest.html'], [base, '/quest.html'], [base, '/quest.html?stamp=cafeteria'], [base, '/quest.html?stamp=printer'],
-    [base, '/quest.html?game=phone'], ...Object.values(ENDINGS).map((picks) => [{ ...base, choices: choicesOf(picks) }, '/quest.html']), [{ ...base, choices: choicesOf(ENDINGS.legend) }, '/quest.html?view=board'],
+    [base, '/quest.html?game=phone'], ...Object.values(ENDINGS).map((picks) => [{ ...base, choices: choicesOf(picks) }, '/quest.html']), ...['board', 'types'].map((view) => [{ ...base, choices: choicesOf(ENDINGS.legend) }, `/quest.html?view=${view}`]),
     [{ ...base, path: 'test', test: { questions, answers: [], step: 0 } }, '/quest-test.html'], [{ ...base, path: 'test', test: { questions, answers: ['e8'], step: 0 } }, '/quest-test.html'],
     [{ ...base, path: 'test', test: { questions, answers: [], step: 0 }, testFinishedAt: now, correct: 5, level: 'explorer' }, '/quest-test.html'],
   ];
@@ -364,7 +474,8 @@ test('여러 크기와 어두운 화면에서 넘치지 않고, 누티와 중요
         await page.goto(url);
         await expect(page.locator('.quest-main h1')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${url} ${width}`).toBeLessThanOrEqual(0);
-        expect(await page.locator('.nuti').count(), url).toBeLessThanOrEqual(1);
+        // 다 모은 스탬프판에는 지도 보는 누티와 내 누티가 함께 있다
+        expect(await page.locator('.nuti').count(), url).toBeLessThanOrEqual(url.includes('view=types') ? 5 : url.includes('view=board') ? 2 : 1);
         expect(await page.locator('.button.primary').count(), url).toBeLessThanOrEqual(1);
         const small = await page.locator('.quest-main :is(a, button):visible').evaluateAll((all) => all.filter((item) => item.getBoundingClientRect().height < 44).map((item) => item.textContent));
         expect(small, url).toEqual([]);

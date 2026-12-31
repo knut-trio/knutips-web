@@ -143,7 +143,6 @@
       "name": "폰 준비하기",
       "icon": "topic/essential-apps",
       "hello": "학교에서 매일 쓰는 것부터 폰에 준비해요!",
-      "learned": "모바일 학생증과 페이코를 깔고, 학교 와이파이에 기기를 등록해요.",
       "tips": [
         "life-02",
         "life-03",
@@ -212,7 +211,6 @@
       "name": "볼일 한 번에 끝내기",
       "icon": "topic/bank-mail-certificates",
       "hello": "종합강의관 1층에 가면 여러 볼일을 한 번에 볼 수 있어요!",
-      "learned": "종합강의관 1층에서는 먼저 닫는 농협부터 들러요.",
       "tips": [
         "facility-07",
         "facility-09",

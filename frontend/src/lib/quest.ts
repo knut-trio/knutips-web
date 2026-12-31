@@ -12,6 +12,7 @@ export type Quest = {
   version: 2;
   path: 'tutorial' | 'test' | null;
   choices: Record<string, number>; // 스탬프마다 고른 답(0 또는 1). 답을 고르면 스탬프가 찍힌다
+  stamped?: boolean; // 완료 도장을 찍는 모습을 봤는지. 처음부터 다시 고르면 지운다
   games: string[]; // 끝낸 미니 게임
   test: Test | null;
   testFinishedAt: string | null;
@@ -90,7 +91,7 @@ export function endingOf(stamps: QuestStamp[], choices: Quest['choices']): Endin
 }
 
 export const startTutorial = () => updateQuest({ path: 'tutorial', level: readQuest().level ?? 'freshman' });
-export const restartTutorial = () => updateQuest({ choices: {} });
+export const restartTutorial = () => updateQuest({ choices: {}, stamped: false });
 export const finishGame = (id: string) => updateQuest({ games: add(readQuest().games, id) });
 
 // 홈과 프로필의 입구에 보여 줄 상태

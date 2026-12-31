@@ -5,10 +5,11 @@ import type { EndingId } from '../lib/data';
 export const NUTI = {
   home: { size: 120, spare: 'nuti-wave' },
   choose: { size: 200, spare: 'nuti-welcome' },
-  guide: { size: 112, spare: 'nuti-map' },
+  guide: { size: 76, spare: 'nuti-map' },
   think: { size: 72, spare: 'nuti-map' },
   correct: { size: 96, spare: 'nuti-wave' },
   cheer: { size: 96, spare: 'nuti-wave' },
+  game: { size: 200, spare: 'nuti-wave' },
   explorer: { size: 220, spare: 'nuti-map' },
   freshman: { size: 220, spare: 'nuti-wave' },
   // 튜토리얼의 엔딩. 이름의 뒤쪽은 quest.json 의 엔딩 id 와 같다.
