@@ -234,6 +234,7 @@ export function Settings({ onLogin, onLeave, onClose }: { onLogin: () => void; o
         <button type="button" className="button" onClick={onLogin}>{account ? t('로그아웃') : t('로그인')}</button>
         {account && <button type="button" className="leave" onClick={onLeave}>{t('회원 탈퇴')}</button>}
       </section>
+      <Link to="/privacy.html" className="edit">{t('개인정보 처리방침')}</Link>
     </Sheet>
   );
 }

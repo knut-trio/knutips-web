@@ -10,6 +10,7 @@ import { Chat } from './pages/Chat';
 import { Home, loadHome } from './pages/Home';
 import { MapPage, loadMap } from './pages/Map';
 import { LoadError } from './pages/LoadError';
+import { Privacy } from './pages/Privacy';
 import { Profile, loadProfile } from './pages/Profile';
 import { Quest, loadQuest } from './pages/Quest';
 import { QuestTest, loadQuestTest } from './pages/QuestTest';
@@ -26,6 +27,7 @@ import './pages/bus.css';
 import './pages/category.css';
 import './pages/tip.css';
 import './pages/chat.css';
+import './pages/privacy.css';
 import './pages/profile.css';
 import './pages/village.css';
 import './pages/welcome.css';
@@ -64,6 +66,7 @@ const router = createBrowserRouter([
           { path: '/quest.html', loader: loadQuest, Component: Quest },
           { path: '/quest-test.html', loader: loadQuestTest, Component: QuestTest },
           { path: '/profile.html', loader: () => needsLogin() ? null : loadProfile(), Component: Profile },
+          { path: '/privacy.html', Component: Privacy },
           { path: '*', element: <Navigate to="/" replace /> },
         ],
       },
