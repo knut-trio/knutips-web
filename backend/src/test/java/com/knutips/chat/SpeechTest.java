@@ -16,4 +16,11 @@ class SpeechTest {
 		assertThat(Speech.soften(answer)).isEqualTo(expected);
 	}
 
+	@ParameterizedTest
+	@CsvSource({ "너는 멋진 학생이야. 오늘도 힘내요.,true", "정말 수고했어,true", "따뜻한 차 한 잔은 어때?,true", "힘차게 보내길 바랄게!,true", "관심이 많지.,true",
+			"안녕하세요! 저는 누티예요.,false", "느껴지죠? 힘내세요~,false", "오늘은 목요일입니다.,false", "도와드릴까요?,false" })
+	void 반말을_알아본다(String answer, boolean casual) {
+		assertThat(Speech.isCasual(answer)).isEqualTo(casual);
+	}
+
 }

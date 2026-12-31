@@ -33,4 +33,24 @@ class AnswerCheckerTest {
 		assertThat(AnswerChecker.isSupported("네, 2월 20일까지예요.", SOURCE, "2월 20일까지 맞지?")).isFalse();
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = { "2026년 11월 24일 오전 9시부터 2027년 1월 7일 오후 6시까지 신청해요.", "1월 7일 18시까지예요.", "오후 6:00까지예요." })
+	void 자료의_18시를_오후_6시로_말해도_통과한다(String answer) {
+		String source = "(신청일정) 2026. 11. 24.(화) 9시 ~ 2027. 1. 7.(목) 18시";
+		assertThat(AnswerChecker.isSupported(answer, source, "언제 신청해?")).isTrue();
+		assertThat(AnswerChecker.isSupported("1월 7일 오후 5시까지예요.", source, "언제 신청해?")).isFalse();
+		assertThat(AnswerChecker.isSupported("1월 7일 오전 6시까지예요.", source, "언제 신청해?")).isFalse();
+	}
+
+	@Test
+	void 자료에_저녁_6시라고_적혀_있어도_오후_6시로_말할_수_있다() {
+		assertThat(AnswerChecker.isSupported("오후 6시까지 열어요.", "저녁 6시까지", "언제까지 열어?")).isTrue();
+	}
+
+	@Test
+	void 자료에_없는_한자가_섞인_답은_버린다() {
+		assertThat(AnswerChecker.isSupported("재학생인您是는 방문 신청해요.", "재학생은 방문 신청", "휴학")).isFalse();
+		assertThat(AnswerChecker.isSupported("인문社 휴게실이에요.", "인문社 휴게실", "어디야?")).isTrue();
+	}
+
 }

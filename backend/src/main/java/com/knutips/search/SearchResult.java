@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 import com.knutips.notice.Notice;
 import com.knutips.notice.NoticeLabels;
+import com.knutips.tip.Tip;
 
 /**
  * @param url 공지의 원문 링크. 꿀팁은 앱 안에서 열어서 null 이다
@@ -18,6 +19,10 @@ public record SearchResult(Type type, String id, String title, String url, Local
 	public static SearchResult of(Notice notice, String url, NoticeLabels labels, double score) {
 		return new SearchResult(Type.NOTICE, String.valueOf(notice.getId()), notice.getTitle(), url, notice.getPostedOn(),
 				labels.deadline(), labels.targetUnknown(), score);
+	}
+
+	public static SearchResult of(Tip tip, double score) {
+		return new SearchResult(Type.TIP, tip.getId(), tip.getTitle(), null, null, null, false, score);
 	}
 
 	public enum Type {

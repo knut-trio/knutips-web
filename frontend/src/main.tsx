@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { Navigate, Outlet, ScrollRestoration, createBrowserRouter, useLocation } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { Toast } from './components/Toast';
+import { BusPage, loadBus } from './pages/Bus';
 import { Category, loadCategory } from './pages/Category';
 import { Chat } from './pages/Chat';
 import { Home, loadHome } from './pages/Home';
@@ -20,10 +21,12 @@ import './styles/components.css';
 import './map/map.css';
 import './pages/home.css';
 import './pages/map.css';
+import './pages/bus.css';
 import './pages/category.css';
 import './pages/tip.css';
 import './pages/chat.css';
 import './pages/profile.css';
+import './pages/village.css';
 import './pages/welcome.css';
 import './pages/quest.css';
 
@@ -51,6 +54,7 @@ const router = createBrowserRouter([
           { path: '/', loader: () => needsLogin() ? null : loadHome(), Component: Home },
           { path: '/category.html', loader: loadCategory, Component: Category },
           { path: '/map.html', loader: loadMap, Component: MapPage },
+          { path: '/bus.html', loader: loadBus, Component: BusPage },
           { path: '/chat.html', Component: Chat },
           { path: '/tip.html', loader: loadTip, Component: Tip },
           { path: '/quest.html', loader: loadQuest, Component: Quest },

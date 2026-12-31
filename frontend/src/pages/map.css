@@ -3,6 +3,8 @@
   background: var(--color-canvas);
 
   .campus { display: grid; gap: var(--space-3); padding: var(--space-2) var(--space-4) var(--space-6); }
+  .campus-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .campus-head .button { flex: none; }
   .campus-head h1 { font-size: 27px; font-weight: 800; line-height: 1.3; letter-spacing: -0.035em; }
   .campus-head p, .sub { color: var(--color-text-sub); }
   .side { display: grid; gap: var(--space-3); min-width: 0; }

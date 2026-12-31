@@ -26,6 +26,13 @@ class SchoolPageTest {
 	}
 
 	@Test
+	void 글이_없는_쪽과_모양이_바뀐_쪽을_구분한다() throws Exception {
+		assertThat(SchoolPage.isEmptyList(page("empty-list.html"))).isTrue();
+		assertThat(SchoolPage.isEmptyList(page("list.html"))).isFalse();
+		assertThat(SchoolPage.isEmptyList(Jsoup.parse("<h1>점검 중</h1>"))).isFalse();
+	}
+
+	@Test
 	void 상세에서_제목_부서_날짜_첨부를_읽는다() throws Exception {
 		Notice notice = SchoolPage.readNotice(page("article.html"), NoticeBoard.ACADEMIC, 101);
 

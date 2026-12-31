@@ -29,7 +29,7 @@ async function chatList(page) {
 
 async function openAgent(page) {
   await page.goto('/chat.html');
-  await (await chatList(page)).getByRole('button', { name: /누티 에이전트/ }).click();
+  await (await chatList(page)).getByRole('button', { name: /^누티/ }).click();
 }
 
 async function ask(page, question) {
@@ -188,13 +188,56 @@ test('에이전트는 하나뿐이고, 비워도 목록에 남는다', async ({ 
   await ask(page, '오늘 뭐 해야 해?');
   await expect(page.getByRole('log')).toContainText('1월 13일까지 신청해요.');
   const list = await chatList(page);
-  await expect(list.getByRole('button', { name: /누티 에이전트/ })).toHaveCount(1);
+  await expect(list.getByRole('button', { name: /^누티/ })).toHaveCount(1);
   await expect(list.getByRole('button', { name: /대화 지우기/ })).toHaveCount(0);
-  await list.getByRole('button', { name: /누티 에이전트/ }).click();
+  await list.getByRole('button', { name: /^누티/ }).click();
   page.on('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '비우기' }).click();
   await expect(page.getByRole('log')).toBeEmpty();
-  await expect(page.locator('.chat-bar')).toContainText('누티 에이전트');
+  await expect(page.locator('.chat-bar')).toContainText('누티');
+});
+
+test('누티가 새로 챙긴 공지 개수를 보여 주고, 열어 보면 사라진다', async ({ page }) => {
+  let picks = [notice, { ...notice, id: '2' }];
+  await page.route('**/api/picks', (route) => route.fulfill({ json: picks }));
+  await page.goto('/chat.html');
+  await expect((await chatList(page)).getByRole('button', { name: '누티 새로 챙긴 공지 2개' })).toBeVisible();
+  await page.getByRole('button', { name: /^누티/ }).click();
+  await expect(page.locator('.picks')).toContainText('공지 2개');
+
+  picks = [...picks, { ...notice, id: '3' }];
+  await (await chatList(page)).getByRole('button', { name: '새 대화' }).click();
+  await expect((await chatList(page)).getByRole('button', { name: '누티', exact: true })).toBeVisible();
+  await page.reload();
+  await expect((await chatList(page)).getByRole('button', { name: '누티 새로 챙긴 공지 1개' })).toBeVisible();
+});
+
+test('답을 쓰는 중, 새 답, 답하지 못한 대화를 목록에 점으로 알려 준다', async ({ page }) => {
+  let finish;
+  await page.route('**/api/chat/stream', async (route) => {
+    const status = await new Promise((resolve) => { finish = resolve; });
+    await route.fulfill({ status, body: lines({ answer: answered }) });
+  });
+  const dot = (name) => page.getByRole('navigation', { name: '대화 목록' }).getByRole('img', { name });
+  const startNew = async () => (await chatList(page)).getByRole('button', { name: '새 대화' }).click();
+  await page.goto('/chat.html');
+  await ask(page, '첫 번째 질문');
+  await startNew();
+  await chatList(page);
+  await expect(dot('답을 쓰는 중')).toBeVisible();
+  finish(200);
+  await expect(dot('새 답이 왔어요')).toBeVisible();
+  await page.getByRole('button', { name: '첫 번째 질문', exact: true }).click();
+  await chatList(page);
+  await expect(dot(/./)).toHaveCount(0);
+
+  await page.getByRole('button', { name: /^누티/ }).click();
+  await ask(page, '두 번째 질문');
+  await startNew();
+  await chatList(page);
+  await expect(page.getByRole('button', { name: '누티 답을 쓰는 중' })).toBeVisible();
+  finish(500);
+  await expect(page.getByRole('button', { name: '누티 답하지 못했어요' })).toBeVisible();
 });
 
 test('다른 계정의 대화는 보이지 않는다', async ({ page }) => {
@@ -370,6 +413,15 @@ test('남은 날을 보여 주고, 사흘 안에 끝나면 급하다고 표시�
   await openAgent(page);
   await expect(page.locator('.left-days')).toHaveText(['오늘', 'D-3', 'D-14']);
   await expect(page.locator('.left-days.soon')).toHaveCount(2);
+});
+
+test('이어서 물으면 바로 앞 질문을 함께 보낸다', async ({ page }) => {
+  const sent = await answerWith(page, answered);
+  await openAgent(page);
+  await ask(page, '휴학하려면 어떻게 해?');
+  await expect(page.getByRole('log')).toContainText('1월 13일까지 신청해요.');
+  await ask(page, '그거 언제까지야?');
+  await expect.poll(() => sent).toEqual([{ question: '휴학하려면 어떻게 해?' }, { question: '그거 언제까지야?', previous: '휴학하려면 어떻게 해?' }]);
 });
 
 test('에이전트의 예시 질문은 누르면 바로 묻고, 대화가 시작되면 사라진다', async ({ page }) => {

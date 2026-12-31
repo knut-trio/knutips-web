@@ -38,8 +38,8 @@ class NoticeCollectorTest {
 
 	static final HttpServer school = startSchool();
 
-	// 게시판마다 글이 두 개씩 있다
-	static final int ALL = NoticeBoard.values().length * 2;
+	// 게시판마다 첫 쪽에 글이 두 개씩 있다. 둘째 쪽은 학사 게시판에만 두 개 있고 나머지는 비어 있다
+	static final int ALL = NoticeBoard.values().length * 2 + 2;
 
 	static final List<String> requests = new CopyOnWriteArrayList<>();
 
@@ -92,6 +92,7 @@ class NoticeCollectorTest {
 		assertThat(noticeRepository.findById(1010060L).orElseThrow().getBoard()).isEqualTo(NoticeBoard.SCHOLARSHIP);
 		assertThat(noticeRepository.findById(1010141L).orElseThrow().getBoard()).isEqualTo(NoticeBoard.DORMITORY);
 		assertThat(noticeRepository.findById(1011156L).orElseThrow().getBoard()).isEqualTo(NoticeBoard.DEPT_1156);
+		assertThat(noticeRepository.findById(2010055L).orElseThrow().getBoard()).isEqualTo(NoticeBoard.ACADEMIC);
 
 		noticeRepository.deleteById(1020059L);
 		requests.clear();
@@ -111,7 +112,7 @@ class NoticeCollectorTest {
 		noticeRepository.deleteAll();
 		broken = "0055/selectBoardList";
 		collector.collect();
-		assertThat(noticeRepository.count()).isEqualTo(ALL - 2);
+		assertThat(noticeRepository.count()).isEqualTo(ALL - 4);
 	}
 
 	@Test
@@ -162,9 +163,11 @@ class NoticeCollectorTest {
 		String uri = exchange.getRequestURI().toString();
 		requests.add(uri);
 		String board = uri.replaceAll(".*BBSMSTR_\\d{8}(\\d{4}).*", "$1");
-		String file = uri.contains("selectBoardList") ? "list.html" : "article.html";
+		boolean second = uri.contains("pageIndex=2");
+		String file = !uri.contains("selectBoardList") ? "article.html"
+				: second && !board.equals("0055") ? "empty-list.html" : "list.html";
 		String html = new ClassPathResource("notice/" + file).getContentAsString(StandardCharsets.UTF_8)
-			.replaceAll("(nttId=|value=\")(10[12])", "$1$2" + board)
+			.replaceAll("(nttId=|value=\")10([12])", "$1" + (second ? "20" : "10") + "$2" + board)
 			// 올린 지 1년이 넘으면 모으지 않아서 언제 시험해도 새 글로 만든다
 			.replaceAll("(class=\"date\">)[\\d-]+", "$1" + LocalDate.now());
 		byte[] body = uri.contains(broken) ? "<h1>점검 중</h1>".getBytes() : html.getBytes();

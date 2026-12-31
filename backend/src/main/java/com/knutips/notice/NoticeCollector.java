@@ -53,7 +53,11 @@ public class NoticeCollector {
 		LocalDate since = LocalDate.now(ZoneId.of("Asia/Seoul")).minusYears(1);
 		Set<Long> ids = new LinkedHashSet<>();
 		for (int page = 1; page <= properties.pages(); page++) {
-			ids.addAll(SchoolPage.readIds(open(board.listPath(page)), since));
+			Document list = open(board.listPath(page));
+			if (page > 1 && SchoolPage.isEmptyList(list)) {
+				break;
+			}
+			ids.addAll(SchoolPage.readIds(list, since));
 		}
 
 		int saved = 0;

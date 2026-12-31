@@ -42,6 +42,7 @@ docker compose up -d --build
 | http://localhost:8081/api/tips/facility-01 | 꿀팁 하나의 상세 내용. 없으면 404예요 |
 | http://localhost:8081/api/notices | 모아 둔 학교 공지 중 최근 100개. `?board=ACADEMIC`(학사), `SCHOLARSHIP`(장학), `GENERAL`(일반), `DORMITORY`(충주생활관), `DEPT_352`(컴퓨터공학과) 같은 `NoticeBoard.java`의 이름으로 골라요. `labels`에 마감일과 대상(학생 상태, 학년, 학과)이 있어요 |
 | http://localhost:8081/api/notices/departments | 학생이 고를 수 있는 학과 이름. 공지 게시판이 없는 학과도 있어요 |
+| http://localhost:8081/api/bus/arrivals | 학교와 터미널 정류장으로 오고 있는 버스. 남은 시간(`seconds`)과 정류장 수(`stops`)를 줘요. 인증키(`TAGO_KEY`)가 없거나 읽지 못하면 503이고, 화면에는 시간표만 나와요 |
 | http://localhost:8081/api/search | 질문과 뜻이 가까운 꿀팁과 공지를 5개까지 찾아요. 주소창에서는 안 되고 아래처럼 보내요 |
 | http://localhost:8081/api/picks | 묻지 않아도 먼저 보여 줄 공지 3개. 마감이 남고 학생에게 해당하는 것만, 마감이 가까운 순서로 줘요. `interests`(고른 관심사)를 보내면 그 주제의 공지가 앞에 와요. 대상을 읽지 못한 공지는 뒤에 와요. 학생 정보만 보내고(없으면 `{}`) AI는 쓰지 않아요 |
 | http://localhost:8081/api/chat | 찾은 자료만 보고 답해요. 보내는 방법은 찾기와 같아요 |
@@ -53,6 +54,8 @@ docker compose up -d --build
 
 내 컴퓨터에서는 학교 공지를 저절로 모으지 않아서 처음에는 목록이 비어 있어요. 켜면서 한 번 모으려면 `NOTICE_COLLECT_ON_START=true docker compose up -d --build`로 켜요. 게시판마다 첫 쪽만 1초 간격으로 읽고, 처음에는 글이 400개 가까이 되어서 10분쯤 걸려요. 이미 저장한 글은 다시 열지 않아서, 학교가 나중에 고친 내용은 반영되지 않아요.
 
+버스 실시간 도착은 [국토교통부 버스도착정보](https://www.data.go.kr/data/15098530/openapi.do)의 인증키가 필요해요. 무료이고 신청하면 바로 승인돼요. 키를 환경변수 `TAGO_KEY`에 넣고 서버를 켜요. 키는 GitHub에 올리지 않아요. 하루에 10,000번까지 물을 수 있어서 서버가 30초에 한 번만 물어요.
+
 이름표는 본문에 적힌 것만 읽어요. `labels`의 값이 `null`이거나 비어 있으면 "조건 없음"이 아니라 "원문 확인 필요"예요. 첨부파일 안의 내용은 읽지 않아요.
 
 찾기와 답하기는 이 컴퓨터에서 도는 AI가 필요해요. [Ollama](https://ollama.com)를 켜고 `ollama pull bge-m3`(찾기, 1.2GB)와 `ollama pull qwen3:4b`(답하기, 2.5GB)로 모델을 받아요. AI가 꺼져 있으면 이 둘만 503이 나오고 나머지는 그대로 돼요.
@@ -61,7 +64,7 @@ docker compose up -d --build
 curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"question": "복수전공 신청하고 싶어", "status": "ENROLLED", "grade": 3, "department": "컴퓨터학부"}'
 ```
 
-`question`만 꼭 있으면 돼요. 학생 정보를 넣으면 대상이 아닌 공지를 빼요. `status`는 `ENROLLED`(재학), `ON_LEAVE`(휴학), `RETURNING`(복학), `NEW`(신입·편입), `GRADUATING`(졸업예정) 중 하나예요. `entryYear`(입학한 해, 23학번이면 2023)는 챗봇이 답을 고를 때만 봐요. 마감이 지난 공지는 늘 빼요. 질문과 학생 정보는 저장하지 않아요. 줄임말과 학교 말은 온톨로지(`backend/src/main/resources/ontology.json`)로 이어요. 서버를 켠 뒤 첫 질문은 자료를 읽느라 10초쯤 걸려요.
+`question`만 꼭 있으면 돼요. 학생 정보를 넣으면 대상이 아닌 공지를 빼요. `status`는 `ENROLLED`(재학), `ON_LEAVE`(휴학), `RETURNING`(복학), `NEW`(신입·편입), `GRADUATING`(졸업예정) 중 하나예요. `entryYear`(입학한 해, 23학번이면 2023)는 챗봇이 답을 고를 때만 봐요. `interests`(고른 관심사)는 추천과 일상 대화에 써요. `/api/chat`에 `previous`(바로 앞에 한 질문)를 함께 보내면 "그거 언제까지야?"처럼 이어서 물어도 알아들어요. 마감이 지난 공지는 늘 빼요. 질문과 학생 정보는 저장하지 않아요. 줄임말과 학교 말은 온톨로지(`backend/src/main/resources/ontology.json`)로 이어요. 서버를 켠 뒤 첫 질문은 자료를 읽느라 10초쯤 걸려요.
 
 온톨로지는 학생이 쓰는 말, 학교가 쓰는 말, 주제 사이의 관계를 적은 사전이에요. 챗봇이 못 알아듣는 말이 있으면 여기에 더해요.
 
@@ -83,11 +86,25 @@ curl http://localhost:8081/api/search -H 'Content-Type: application/json' -d '{"
 | `LINKS_ONLY` | 확인을 통과하지 못해서 답은 버렸어요. `sources`는 질문의 주제와 맞는 자료이고, 없으면 찾은 자료 전부예요 |
 | `NOT_FOUND` | 자료가 없어요 |
 | `NOTICES` | "오늘 올라온 공지 뭐야?"처럼 날짜로 묻는 질문이에요. AI 없이 올라온 날로 골라요 |
-| `TALK` | 인사, 날짜 질문 같은 일상 대화예요. 자료 없이 AI가 답해요 |
+| `TALK` | 인사, 날짜 질문 같은 일상 대화예요. 자료 없이 AI가 답해요. 학생 정보와 관심사를 보내면 그것도 보고 답하고, "내가 누구야?"에는 AI 없이 그 정보를 그대로 보여 줘요 |
 
 한 기기에서 1분에 5번, 하루에 50번까지 물을 수 있어요. 같은 인터넷 주소는 1분에 30번까지 받고, 서버는 한 번에 하나씩 답하며 10개까지 기다리게 해요. 넘으면 429와 까닭(`limit`: `MINUTE`, `DAY`, `BUSY`)을 줘요. 횟수는 서버 메모리에만 있어서 다시 켜면 0부터 세요. 숫자는 `ChatLimiter`에서 바꿔요.
 
 확인을 통과해도 틀릴 수 있으니, 화면에는 `sources`의 원문 링크를 꼭 함께 보여 줘요. 답을 쓰는 모델은 `CHAT_MODEL=qwen3.6:27b docker compose up -d`처럼 바꿀 수 있어요. 큰 모델은 답이 더 정확하지만 느려요. 작은 모델(`qwen3:4b`)은 "통금 시간"을 외박 신청 마감 시간으로 잘못 답한 적이 있어서, 학교 컴퓨터에서는 `qwen3.6:27b`를 써요. 작은 모델은 개발할 때만 써요.
+
+구글 계정마다 학교 정보, 관심사, 저장한 꿀팁을 DB에 저장해요. 이메일, 이름, 사진은 저장하지 않아요. 화면은 아직 이 주소를 쓰지 않아요.
+
+| 주소 | 하는 일 |
+|---|---|
+| `POST /api/login` | 구글 로그인 버튼이 준 `credential`을 확인하고 로그인 쿠키를 줘요. 처음이면 회원이 돼요 |
+| `DELETE /api/login` | 이 기기에서 로그아웃해요 |
+| `GET /api/me` | 내 정보. `interests`가 `null`이면 아직 고르지 않은 거예요. `savedTips`는 나중에 저장한 것부터예요 |
+| `PUT /api/me/student` | 학교 정보를 통째로 바꿔요. 예: `{"status": "ENROLLED", "grade": 3, "department": "컴퓨터공학과", "entryYear": 2023}` |
+| `PUT /api/me/interests` | 관심사를 통째로 바꿔요. 예: `["scholar", "dorm"]` |
+| `PUT`, `DELETE /api/me/saved-tips/{꿀팁 id}` | 꿀팁을 저장하거나 저장을 풀어요 |
+| `DELETE /api/me` | 탈퇴해요. DB에 있는 내 정보를 모두 지우고 모든 기기에서 로그아웃해요 |
+
+로그인은 30일 동안 이어지고, 로그인하지 않았으면 401이에요. 쿠키는 `Secure`라서 `https` 주소나 `localhost`에서만 돼요. 서버를 직접 실행할 때는 `GOOGLE_CLIENT_ID`에 화면의 `VITE_GOOGLE_CLIENT_ID`와 같은 값을 넣어요. 비어 있으면 아무도 로그인하지 못해요.
 
 코드를 고치면서 볼 때는 Java 21이 필요해요. DB만 Docker로 켜고 서버는 직접 실행해요.
 
@@ -104,6 +121,8 @@ docker compose up -d db
 | `src/main/java/com/knutips/notice/` | 학교 공지 모으기(`NoticeCollector`), 학교 화면 읽기(`SchoolPage`), 본문에서 이름표 읽기(`NoticeLabels`), 조회 주소(`NoticeController`) |
 | `src/main/java/com/knutips/search/` | 대상이 아닌 공지 거르기(`Student`), 뜻이 가까운 자료 찾기(`SearchService`), 먼저 보여 줄 공지 고르기(`PickController`) |
 | `src/main/java/com/knutips/chat/` | 자료로 답하기(`ChatService`), 답의 날짜·숫자 확인(`AnswerChecker`) |
+| `src/main/java/com/knutips/member/` | 회원. 구글 로그인 확인(`GoogleLogin`), 내 정보·저장·탈퇴(`MemberService`), 주소(`MemberController`) |
+| `src/main/java/com/knutips/bus/` | 버스 실시간 도착 읽기(`BusClient`)와 잠깐 기억하기(`BusService`) |
 | `src/main/java/com/knutips/ai/` | AI 부르기(`OllamaClient`) |
 | `src/main/resources/db/migration/` | DB 표를 만드는 파일. 이미 합친 파일은 고치지 말고 `V2__`처럼 새로 만들어요 |
 
@@ -117,6 +136,7 @@ docker compose up -d db
 | `src/pages/` | 화면. `Home`(홈), `Category`(분류), `Tip`(상세), `Map`(지도), `Chat`(챗봇)과 화면마다 CSS가 있어요 |
 | `src/components/` | 여러 화면이 함께 쓰는 부품 (메뉴, 상단 바, 카드, 아이콘, 안내) |
 | `src/map/` | 지도 그림. 캠퍼스 그리기(`scene.ts`), 손으로 움직이기(`CampusMap`), 층 그림(`FloorStack`), 길 계산(`route.ts`)과 길찾기 칸(`Directions`), 내 위치(`location.ts`) |
+| `src/village/` | 프로필에 나오는 집과 사과마을의 3D 모양(`models.ts`)과 움직임(`scene.ts`). 사과, 꾸미기, 옷 규칙은 `src/lib/village.ts`에 있어요 |
 | `src/lib/` | 함께 쓰는 기능 (내용 읽기, 챗봇에 묻기, 저장, 안내 띄우기, 보던 자리 되살리기) |
 | `src/styles/tokens.css` | 색·글자·간격 기준. 값은 여기서만 바꿔요 |
 | `src/styles/components.css` | 여러 화면에서 함께 쓰는 부품의 모양 |
@@ -140,12 +160,13 @@ docker compose up -d db
 - 배너: `banners.json`에 넣어요. `until` 날짜가 지나면 사라져요.
 - 바로가기: `shortcuts.json`에서 `url`이 `null`이면 "준비 중"으로 나와요.
 - 공지: `notices.json`은 `collectedOn` 날짜에 모은 목록이에요. 저절로 바뀌지 않아요. 학교 서버에서는 백엔드가 모은 학사·장학·일반·채용 공지를 여기에 합쳐 새것부터 5개를 보여 주고, 행사와 기숙사 탭을 더해요(`src/lib/notices.ts`).
+- 버스: `bus.json`에 시간표가 있어요. 방학 날짜가 나오면 `breaks`에, 새해 공휴일은 `holidays`에 넣어요. `stopId`(정류장)와 `routes`(노선)는 실시간 버스를 고를 때 쓰는 충주시 번호예요.
 - 건물과 시설: `buildings.json`에 건물 → 층(`floors`) → 시설(`facilities`) 순서로 들어 있어요. 층을 모르는 시설은 `unknownFloor`에 넣어요. `guide`는 학교 층별 안내에 적힌 이름이에요. 고친 날을 `checked`에 적어요.
 - 지도 모양: `campus.json`은 [OpenStreetMap](https://www.openstreetmap.org/copyright) 자료(ODbL 1.0)로 만든 건물 윤곽, 층수, 길이에요. 손으로 고치지 않아요. 지도에 있는 출처 표시를 지우면 안 돼요.
 
 ## 학교 서버에 배포하기
 
-`main`에 합치면 GitHub가 테스트하고 Docker 이미지를 만들어요. 학교 컴퓨터는 1분마다 새 이미지를 확인하고 받아서 다시 켜요.
+`main`에 합치면 GitHub가 테스트하고 Docker 이미지를 만들어요. 화면이나 서버 중 바뀐 쪽만 테스트하고, PR에서 통과한 코드와 똑같으면 합친 뒤에는 다시 테스트하지 않아요. 그래서 합치기 전에 최신 `main`을 PR에 넣으면 더 빨리 올라가요. 학교 컴퓨터는 1분마다 새 이미지를 확인하고 받아서 다시 켜요.
 
 화면, 백엔드, DB, AI가 함께 켜져요. 바깥에는 화면(8080)만 열려요. DB와 AI 버전은 저절로 바뀌지 않아요.
 
@@ -160,7 +181,8 @@ sudo ./deploy/install.sh
 http://localhost:8080 을 열면 돼요. `deploy/`를 고쳤을 때는 `git pull` 뒤에 `install.sh`를 다시 실행해요.
 
 - DB 비밀번호는 `install.sh`가 만들어서 `/opt/knutips/.env`에 넣어요. 이 파일을 지우면 서버가 DB에 들어가지 못해요. GitHub에 올리지 않아요.
-- 학교 공지는 매일 8시와 18시에 저절로 모아요. 학교 전체 게시판 7개(충주생활관 포함)와 학과 게시판 58개에서 1년이 안 된 글만 모아요. 로그인해야 글이 보이는 학과 게시판(철도데이터사이언스전공, 철도인공지능전공)은 모으지 않아요. 시각은 `deploy/compose.yaml`의 `NOTICE_CRON`, 게시판은 `backend/`의 `NoticeBoard.java`에 있어요. 끄려면 `NOTICE_CRON`을 `"-"`로 바꿔요.
+- 버스 실시간 도착을 켜려면 `/opt/knutips/.env`에 `TAGO_KEY=인증키`를 한 줄 더하고 `install.sh`를 다시 실행해요. 없으면 시간표만 나와요.
+- 학교 공지는 매일 8시와 18시에 저절로 모아요. 학교 전체 게시판 7개(충주생활관 포함)와 학과 게시판 58개의 둘째 쪽까지 보고 1년이 안 된 글만 모아요. 로그인해야 글이 보이는 학과 게시판(철도데이터사이언스전공, 철도인공지능전공)은 모으지 않아요. 시각은 `deploy/compose.yaml`의 `NOTICE_CRON`, 게시판은 `backend/`의 `NoticeBoard.java`에 있어요. 끄려면 `NOTICE_CRON`을 `"-"`로 바꿔요.
 - 학과 공지는 그 학과 학생이나, 학과 이름을 쓰고 물은 사람에게만 보여 줘요.
 - 문제가 생기면 `cd /opt/knutips` 뒤에 `sudo docker compose ps`와 `sudo docker compose logs server`를 봐요.
 

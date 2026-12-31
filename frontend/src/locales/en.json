@@ -32,7 +32,6 @@
   "중간고사": "Midterms",
   "통합정보": "Portal",
   "출석": "Attendance",
-  "신분증": "Student ID",
   "학식": "Dining",
   "열람실": "Study rooms",
   "통학버스": "Bus",
@@ -1287,5 +1286,16 @@
   "신한은행 ATM 쓰기": "Use a Shinhan Bank ATM",
   "신한은행 ATM은 대학원 건물 앞에 있어요.": "The Shinhan Bank ATM is in front of the Graduate School.",
   "컬러 인쇄하기": "Print in colour",
-  "1층 복사실에서 할 수 있어요.": "You can do this at the 1F copy shop."
+  "1층 복사실에서 할 수 있어요.": "You can do this at the 1F copy shop.",
+  "999번": "Bus 999",
+  "700번": "Bus 700",
+  "100번대": "100-series buses",
+  "한국교통대(대학본부 건너편)": "KNUT (opposite the Administration Building)",
+  "한국교통대(농협 건너편)": "KNUT (opposite NH Bank)",
+  "터미널(하이마트 건너편)": "Bus terminal (opposite Hi-Mart)",
+  "충주역, 터미널": "Chungju Station, bus terminal",
+  "연수동, 터미널, 충주역": "Yeonsu-dong, bus terminal, Chungju Station",
+  "학교 안": "inside campus",
+  "한국교통대(정문)": "KNUT (main gate)",
+  "한국교통대(농협)": "KNUT (NH Bank)"
 }

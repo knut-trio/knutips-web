@@ -2,10 +2,9 @@
   "school": [
     { "name": "eCampus", "icon": "topic/registration-day", "url": "https://ecampus.ut.ac.kr" },
     { "name": "통합정보", "icon": "topic/credit-management", "url": "https://portal.ut.ac.kr" },
-    { "name": "출석", "icon": "topic/important-deadlines", "url": null },
-    { "name": "신분증", "icon": "topic/essential-apps", "url": "https://www.ut.ac.kr/kor/sub06_03_02.do" },
+    { "name": "출석", "icon": "topic/important-deadlines", "url": "https://attend.ut.ac.kr/HL01.do" },
     { "name": "학식", "icon": "topic/campus-meals", "url": "https://www.ut.ac.kr/prog/mealManage/MT01/kor/sub06_02_02_01/list.do" },
-    { "name": "열람실", "icon": "topic/study-spots", "url": null },
+    { "name": "열람실", "icon": "topic/study-spots", "url": "https://chains.ut.ac.kr/guide/Static.ax?page=Sub4121" },
     { "name": "통학버스", "icon": "topic/shuttle-commuter-bus", "url": "https://www.ut.ac.kr/kor/sub06_06_01.do" },
     { "name": "학사일정", "icon": "category/schedule", "url": "https://www.ut.ac.kr/prog/schedule/kor/sub05_01/1/scheduleList.do" },
     { "name": "도서관", "icon": "topic/class-preparation", "url": "https://chains.ut.ac.kr" },

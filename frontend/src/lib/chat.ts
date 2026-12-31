@@ -45,7 +45,8 @@ export function readStudent(): Student | null {
 export const writeStudent = (student: Student) => studentStore().setItem(studentKey(), JSON.stringify(student));
 
 // 대화 하나. at 은 마지막으로 물은 시각이다. id 가 AGENT 인 대화는 하나뿐이고 지우지 않는다.
-export type Chat = { id: string; at: number; turns: Turn[] };
+// unread 는 다른 대화를 보는 사이에 답이 와서 아직 못 본 것이다.
+export type Chat = { id: string; at: number; turns: Turn[]; unread?: boolean };
 export type Step = 'SEARCH' | 'WRITE' | 'CHECK';
 export const AGENT = 'agent';
 const MAX_CHATS = 30;
@@ -115,6 +116,7 @@ export function openChat(id: string | null) {
   if (id) sessionStorage.setItem(currentKey(owner()), id);
   else sessionStorage.removeItem(currentKey(owner()));
   change({ current: id });
+  if (state.chats.some((chat) => chat.id === id && chat.unread)) saveChats((chats) => chats.map((chat) => chat.id === id ? { ...chat, unread: undefined } : chat));
 }
 
 export function deleteChat(id: string) {
@@ -141,6 +143,20 @@ export async function readPicks(student: Student | null): Promise<Source[]> {
   return response.json();
 }
 
+// 누티를 열어서 이미 본 추천 공지. 새로 생긴 것만 세어 목록에 숫자로 알려 준다
+const seenKey = () => `knutips.seenPicks.${owner()}`;
+
+export function readSeenPicks(): string[] {
+  try {
+    const ids = JSON.parse(localStorage.getItem(seenKey()) ?? '[]');
+    return Array.isArray(ids) ? ids : [];
+  } catch {
+    return [];
+  }
+}
+
+export const writeSeenPicks = (ids: string[]) => localStorage.setItem(seenKey(), JSON.stringify(ids));
+
 // 서버가 한 줄에 하나씩 보내는 과정을 읽다가 답이 나오면 돌려준다
 async function readAnswer(response: Response, onStep: (step: Step) => void): Promise<{ answer: Answer; left: number }> {
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
@@ -162,14 +178,16 @@ export async function ask(question: string, retry?: number) {
   const { owner: asker, current } = snapshot();
   const turn = retry ?? Date.now();
   const id = current ?? String(turn);
-  const putTurn = (next: Turn) => saveChats((chats) => {
+  const putTurn = (next: Turn, unread?: boolean) => saveChats((chats) => {
     const turns = chats.find((chat) => chat.id === id)?.turns.filter((item) => item.id !== turn) ?? [];
     const others = chats.filter((chat) => chat.id !== id);
     const agent = others.filter((chat) => chat.id === AGENT);
-    const chat = { id, at: Date.now(), turns: [...turns, next].slice(-MAX_TURNS) };
+    const chat = { id, at: Date.now(), turns: [...turns, next].slice(-MAX_TURNS), unread };
     return [chat, ...agent, ...others.filter((other) => other.id !== AGENT)].slice(0, MAX_CHATS);
   });
 
+  // "그거 언제까지야?"처럼 이어서 물으면 서버가 바로 앞 질문을 보고 뜻을 안다
+  const previous = state.chats.find((chat) => chat.id === id)?.turns.filter((item) => item.id !== turn).at(-1)?.question;
   putTurn({ id: turn, question });
   openChat(id);
   change({ pending: { turn, step: 'SEARCH' } });
@@ -181,7 +199,7 @@ export async function ask(question: string, retry?: number) {
     const response = await fetch('/api/chat/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Device-Id': deviceId() },
-      body: JSON.stringify({ question, ...readStudent() }),
+      body: JSON.stringify({ question, ...readStudent(), interests: readIds('interests') ?? undefined, previous }),
       signal: AbortSignal.timeout(TIMEOUT),
     });
     if (response.status === 429) {
@@ -196,5 +214,5 @@ export async function ask(question: string, retry?: number) {
   // 그사이 계정이 바뀌었거나 대화를 지웠으면 버린다
   if (!isMine()) return;
   change({ pending: null, left });
-  if (state.chats.some((chat) => chat.id === id)) putTurn({ id: turn, question, answer });
+  if (state.chats.some((chat) => chat.id === id)) putTurn({ id: turn, question, answer }, state.current !== id);
 }

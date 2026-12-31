@@ -21,6 +21,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-flyway'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.flywaydb:flyway-mysql'
+	implementation 'org.springframework.security:spring-security-oauth2-jose'
 	implementation 'org.jsoup:jsoup:1.24.1'
 	runtimeOnly 'com.mysql:mysql-connector-j'
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
@@ -32,10 +33,10 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-// 꿀팁 원본은 앱 화면과 같은 파일 하나다. 빌드할 때 서버 안에 함께 넣는다
+// 꿀팁 원본과 버스 정류장은 앱 화면과 같은 파일 하나다. 빌드할 때 서버 안에 함께 넣는다
 tasks.named('processResources') {
 	from('../frontend/public/data') {
-		include 'categories.json', 'tips.json'
+		include 'categories.json', 'tips.json', 'interests.json', 'bus.json'
 		into 'data'
 	}
 }

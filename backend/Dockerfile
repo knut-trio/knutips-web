@@ -13,5 +13,8 @@ RUN ./gradlew bootJar
 FROM eclipse-temurin:21-jre
 LABEL org.opencontainers.image.source=https://github.com/knut-trio/knutips-web
 COPY --from=build /app/backend/build/libs/backend.jar /app.jar
+# 구글 로그인을 확인할 때 쓴다. 비밀이 아니다
+ARG GOOGLE_CLIENT_ID=
+ENV GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
 USER nobody
 CMD ["java", "-jar", "/app.jar"]

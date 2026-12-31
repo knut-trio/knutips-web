@@ -45,6 +45,11 @@ final class SchoolPage {
 		return ids;
 	}
 
+	// 글이 적은 게시판의 둘째 쪽은 표만 있고 줄이 없다
+	static boolean isEmptyList(Document page) {
+		return !page.select("tbody").isEmpty() && page.select("tbody tr").isEmpty();
+	}
+
 	private static LocalDate readPostedOn(Element element) {
 		Element row = element.closest("tr");
 		Matcher date = DATE.matcher(row == null ? "" : row.select("td.date").text());
