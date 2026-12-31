@@ -97,6 +97,21 @@ test('서버가 모은 행사와 기숙사 공지는 탭이 따로 생긴다', a
   await expect(page.locator('#notice-more')).toHaveAttribute('href', /BBSMSTR_000000000141/);
 });
 
+test('공지 분류마다 고른 탭의 색이 모두 다르다', async ({ page }) => {
+  await page.route('**/api/notices?board=*', (route) => route.fulfill({ json: [{ title: '고래 안내', postedOn: '2099-01-04', url: 'https://www.ut.ac.kr/1' }] }));
+  await page.goto('/');
+  await expect(page.getByRole('tab', { name: '기숙사' })).toBeVisible();
+  const tabs = page.locator('.tab[data-board]');
+  await expect(tabs).toHaveCount(6);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
+    for (const name of ['--tab-soft', '--tab-text']) {
+      const colors = await tabs.evaluateAll((all, key) => all.map((tab) => getComputedStyle(tab).getPropertyValue(key)), name);
+      expect(new Set(colors).size, `${theme} ${name} ${colors}`).toBe(6);
+    }
+  }
+});
+
 test('서버가 답하지 않아도 홈은 앱에 든 공지로 열린다', async ({ page }) => {
   await page.route('**/api/notices?board=*', () => { /* 답하지 않는다 */ });
   await page.goto('/');
