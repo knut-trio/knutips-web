@@ -22,7 +22,7 @@ test('중복 공지는 한 번만 번역하고 검토한 제목은 유지한다'
 
 test('새로 쓰거나 바꾼 한국어 내용에 영어·중국어 번역이 있고 값 자리가 일치한다', () => {
   const korean = new Set();
-  for (const name of ['banners', 'buildings', 'bus', 'categories', 'interests', 'notices', 'schedule', 'shortcuts', 'tips']) {
+  for (const name of ['banners', 'buildings', 'bus', 'categories', 'interests', 'notices', 'quest', 'schedule', 'shortcuts', 'tips']) {
     JSON.stringify(json('../public/data/' + name + '.json'), (_, value) => {
       if (typeof value === 'string' && /[가-힣]/.test(value)) korean.add(value);
       return value;

@@ -2,27 +2,30 @@
 import { t } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { LanguagePicker } from '../components/LanguagePicker';
+import { NicknameForm } from '../components/NicknameForm';
 import { Outside } from '../components/Outside';
 import { StudentInfo } from '../components/StudentInfo';
 import { Icon, LineIcon } from '../components/icons';
 import { readStudent } from '../lib/chat';
 import type { Card, Interest } from '../lib/data';
 import { shortDate } from '../lib/i18n';
+import { useKept } from '../lib/kept';
 import { asset, tipUrl } from '../lib/links';
 import { loadSchoolMail, markRead } from '../lib/mail';
 import type { Letter } from '../lib/mail';
-import { currentAccount, hasServer } from '../lib/profile';
+import { currentAccount, hasServer, setAccount } from '../lib/profile';
 import { removeSaved } from '../lib/saved';
 import { toast } from '../lib/toast';
 import { OUTFITS, outfitIds } from '../lib/village';
 import type { OutfitId, Village } from '../lib/village';
+import { FriendList, MyQr, useFriends } from './FriendTab';
 import { Interests } from './Interests';
 
 const accountNote = () => hasServer ? t('내 정보, 찜, 챗봇 대화, 마을은 계정에 저장돼서 다른 기기에서도 보여요.') : t('이 계정의 관심사와 찜은 이 브라우저에만 저장돼요.');
 
-function Sheet({ title, count, onClose, children }: { title: string; count?: number; onClose: () => void; children: ReactNode }) {
+function Sheet({ title, count, close = t('닫기'), onClose, children }: { title: string; count?: number; close?: string; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLElement>(null);
   // 열면 상자로, 닫으면 마을로 키보드 자리를 옮긴다
   useEffect(() => {
@@ -33,7 +36,7 @@ function Sheet({ title, count, onClose, children }: { title: string; count?: num
     <section className="sheet" ref={box} tabIndex={-1} aria-labelledby="sheet-title" onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }}>
       <div className="sheet-head">
         <h2 id="sheet-title">{title}{count !== undefined && <span> {count}</span>}</h2>
-        <button type="button" className="sheet-close" onClick={onClose}>{t('닫기')}</button>
+        <button type="button" className="sheet-close" onClick={onClose}>{close}</button>
       </div>
       <div className="sheet-body">{children}</div>
     </section>
@@ -107,7 +110,51 @@ export function Desk({ topics, onLogin, onClose }: { topics: Interest[]; onLogin
   );
 }
 
-export function Mail({ important, read, onRead, onClose }: { important: Letter[]; read: string[]; onRead: (urls: string[]) => void; onClose: () => void }) {
+type MailProps = { important: Letter[]; read: string[]; onRead: (urls: string[]) => void; onLogin: () => void; onClose: () => void };
+
+// 우체통: 공지와 친구. 친구는 서버가 있는 주소에서만 보인다
+export function Mail({ onLogin, onClose, ...notices }: MailProps) {
+  const [tab, setTab] = useKept<'notice' | 'friends'>('우체통 탭', useLocation().state?.friends ? 'friends' : 'notice');
+  const [view, setView] = useState<'list' | 'qr' | 'name' | 'name-qr'>('list'); // name-qr: 별명을 정하고 QR 로 간다
+  const navigate = useNavigate();
+  const account = currentAccount();
+  const loggedOut = () => {
+    setAccount(null);
+    toast(t('로그인이 끝났어요. 다시 로그인해 주세요'));
+    navigate('/profile.html', { replace: true, state: { friends: true } });
+  };
+  const friends = useFriends(tab === 'friends' && account !== null && view === 'list', loggedOut);
+  const { mine } = friends;
+
+  if (view === 'qr' && mine?.nickname) return <Sheet key="qr" title={t('내 QR')} close={t('뒤로')} onClose={() => setView('list')}><MyQr nickname={mine.nickname} onLoggedOut={loggedOut} /></Sheet>;
+  if (view !== 'list' && mine) return (
+    <Sheet key="name" title={t('내 별명')} close={t('뒤로')} onClose={() => setView('list')}>
+      <p>{t('구글 이름은 친구에게 보이지 않아요.')}</p>
+      <NicknameForm nickname={mine.nickname} showDepartment={mine.showDepartment} onLoggedOut={loggedOut} onSaved={(nickname, showDepartment) => {
+        friends.setMine({ ...mine, nickname, showDepartment });
+        setView(view === 'name-qr' ? 'qr' : 'list');
+      }} />
+    </Sheet>
+  );
+
+  const tabs = [['notice', t('공지')], ['friends', t('친구')]] as const;
+  return (
+    <Sheet key="mail" title={t('우체통')} onClose={onClose}>
+      {hasServer && (
+        <div className="tabs" role="tablist" aria-label={t('우체통')}>
+          {tabs.map(([id, name]) => <button key={id} type="button" className="tab" role="tab" id={`mail-${id}`} aria-selected={tab === id} aria-controls="mail-panel" onClick={() => setTab(id)}>{name}</button>)}
+        </div>
+      )}
+      <div id="mail-panel" {...(hasServer && { role: 'tabpanel', 'aria-labelledby': `mail-${tab}` })}>
+        {!hasServer || tab === 'notice' ? <Notices {...notices} />
+          : account ? <FriendList {...friends} onReload={friends.reload} onQr={() => setView(mine?.nickname ? 'qr' : 'name-qr')} onName={() => setView('name')} onLoggedOut={loggedOut} />
+          : <div className="friend-empty"><strong>{t('로그인하면 친구를 만들 수 있어요')}</strong><p>{t('옆자리 친구와 QR로 바로 친구가 돼요.')}</p><button type="button" className="button primary" onClick={onLogin}>{t('로그인')}</button></div>}
+      </div>
+    </Sheet>
+  );
+}
+
+function Notices({ important, read, onRead }: Pick<MailProps, 'important' | 'read' | 'onRead'>) {
   const [school, setSchool] = useState<Letter[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -129,7 +176,7 @@ export function Mail({ important, read, onRead, onClose }: { important: Letter[]
   }
 
   return (
-    <Sheet title={t('우체통')} onClose={onClose}>
+    <>
       {important.length > 0 && (
         <section aria-labelledby="important-title">
           <h3 id="important-title">{t('중요 공지')}</h3>
@@ -162,7 +209,7 @@ export function Mail({ important, read, onRead, onClose }: { important: Letter[]
           ))}
         </ul>
       </section>
-    </Sheet>
+    </>
   );
 }
 
@@ -221,6 +268,12 @@ export function Settings({ onLogin, onLeave, onClose }: { onLogin: () => void; o
       <section>
         <h3>{t('언어')}</h3>
         <LanguagePicker />
+      </section>
+      {/* 홈의 퀘스트 카드를 닫은 사람도 여기로 들어간다 */}
+      <section>
+        <h3>{t('신입생 퀘스트')}</h3>
+        <p>{t('짧은 이야기를 고르고 나를 닮은 누티를 만나요')}</p>
+        <Link className="button" to="/quest.html">{t('퀘스트 열기')}</Link>
       </section>
       <section>
         <h3>{t('계정')}</h3>

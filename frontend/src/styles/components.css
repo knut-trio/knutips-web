@@ -49,7 +49,7 @@ body {
 .section { background: var(--color-surface); padding: var(--space-5) 0 var(--space-6); }
 .section-head { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0 var(--space-4); margin-bottom: var(--space-3); }
 .section-title { font-size: var(--text-lg); font-weight: 700; }
-.more-link { padding: var(--space-2) 0; font-size: var(--text-sm); font-weight: 500; color: var(--color-text-sub); }
+.more-link { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; margin: -4px 0; font-size: var(--text-sm); font-weight: 500; color: var(--color-text-sub); }
 
 /* 아이콘 타일: 대분류는 아이콘만, 바로가기는 동그란 바탕 위에 */
 .tile { display: block; width: 100%; text-align: center; }
@@ -118,6 +118,22 @@ body {
 .student h2 { font-size: 17px; font-weight: 800; letter-spacing: -.03em; }
 @media (hover: hover) { .student-summary:hover { border-color: var(--color-text-sub); } }
 
+/* 별명 정하기: 입력 칸과 켜고 끄는 줄 */
+.nickname { width: 100%; margin-top: var(--space-4); text-align: left; }
+.nickname > label:first-child { display: block; margin-bottom: var(--space-2); font-size: var(--text-md); font-weight: 700; }
+.nickname input[type="text"] { width: 100%; min-height: 52px; padding: 0 var(--space-4); border: 1.5px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); color: var(--color-text); font-size: 17px; }
+.nickname input[aria-invalid] { border-color: var(--color-brand-text); }
+.nickname .nickname-note { display: flex; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--text-sm); color: var(--color-text-sub); }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 64px; margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-card); box-shadow: var(--shadow-card); cursor: pointer; }
+.switch strong { display: block; font-size: var(--text-md); }
+.switch small { font-size: var(--text-sm); color: var(--color-text-sub); }
+.switch input { flex: none; appearance: none; width: 50px; height: 30px; padding: 3px; border-radius: var(--radius-full); background: var(--color-text-sub); cursor: pointer; }
+.switch input::before { content: ''; display: block; width: 24px; height: 24px; border-radius: 50%; background: var(--color-surface); transition: translate .15s; }
+.switch input:checked { background: var(--color-brand-text); }
+.switch input:checked::before { translate: 20px 0; }
+.nickname p.nickname-error[role] { margin-top: var(--space-3); font-size: var(--text-md); font-weight: 700; color: var(--color-brand-text); }
+.nickname .button:disabled { opacity: .6; cursor: default; }
+
 /* 확인이 필요한 내용 안내 */
 .caution { display: flex; gap: 10px; padding: 14px var(--space-4); border-radius: var(--radius-md); background: var(--color-brand-soft); line-height: 1.55; word-break: keep-all; }
 .caution .mask-icon { width: 22px; height: 22px; color: var(--color-brand-text); }
@@ -142,6 +158,12 @@ body {
   .card-title { min-height: 62px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+/* 휴대폰을 눕히거나 키보드를 열어 화면이 낮으면, 내용이 더 보이게 상단 바를 붙여 두지 않고 글을 쓰는 동안 하단 메뉴를 숨긴다 */
+@media (max-width: 899px) and (max-height: 500px) {
+  .page-bar { position: static; }
+  body:has(:is(input, textarea):focus) .nav { display: none; }
+}
+
 @media (hover: hover) { .tile:hover .tile-label, .card:hover .card-title, .list a:hover .list-title, .more-link:hover { text-decoration: underline; text-underline-offset: 3px; } }
 
 /* 표시 언어를 고른다. 홈의 좁은 상단 바는 기기의 선택 메뉴를 쓴다. */
@@ -149,7 +171,8 @@ body {
 .language-picker button { flex: 1; min-height: 44px; border-radius: inherit; font-size: var(--text-sm); font-weight: 600; }
 .language-picker [aria-pressed="true"] { background: var(--color-brand); color: var(--color-on-brand); font-weight: 800; }
 .language-menu { position: relative; }
-.language-menu select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+/* 글자가 16px 보다 작으면 아이폰이 고를 때 화면을 확대한다 */
+.language-menu select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
 .language-menu:focus-within { outline: 2px solid currentColor; border-radius: var(--radius-md); }
 .tile-label:not(:lang(ko)) { white-space: normal; text-wrap: balance; overflow-wrap: anywhere; padding-inline: 2px; }
 :lang(zh-CN):is(p, span, b, strong, h1, h2, h3, li, a, button) { word-break: normal; }
