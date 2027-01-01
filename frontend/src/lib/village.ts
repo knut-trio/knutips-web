@@ -81,6 +81,9 @@ export type Wear = Partial<Record<(typeof OUTFITS)[OutfitId]['slot'], OutfitId>>
 // left: 나무마다 오늘 남은 사과. day 가 지나면 다시 가득 열린다. closet: 산 옷
 export type Village = { apples: number; items: Items; day: string; left: number[]; closet: OutfitId[]; wear: Wear };
 
+// 서버에서 받은 친구의 옷차림. 새 버전에만 있는 옷처럼 모르는 것은 뺀다
+export const readWear = (saved: unknown): Wear => Object.fromEntries(Object.entries(saved ?? {}).filter(([slot, id]) => Object.hasOwn(OUTFITS, id) && OUTFITS[id as OutfitId].slot === slot));
+
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export const seasonOf = (date: Date): Season => (['winter', 'spring', 'summer', 'autumn'] as const)[Math.floor(((date.getMonth() + 1) % 12) / 3)];
 

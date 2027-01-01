@@ -97,10 +97,55 @@ test('서버가 모은 행사와 기숙사 공지는 탭이 따로 생긴다', a
   await expect(page.locator('#notice-more')).toHaveAttribute('href', /BBSMSTR_000000000141/);
 });
 
+test('공지 분류마다 고른 탭의 색이 모두 다르다', async ({ page }) => {
+  await page.route('**/api/notices?board=*', (route) => route.fulfill({ json: [{ title: '고래 안내', postedOn: '2099-01-04', url: 'https://www.ut.ac.kr/1' }] }));
+  await page.goto('/');
+  await expect(page.getByRole('tab', { name: '기숙사' })).toBeVisible();
+  const tabs = page.locator('.tab[data-board]');
+  await expect(tabs).toHaveCount(6);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
+    for (const name of ['--tab-soft', '--tab-text']) {
+      const colors = await tabs.evaluateAll((all, key) => all.map((tab) => getComputedStyle(tab).getPropertyValue(key)), name);
+      expect(new Set(colors).size, `${theme} ${name} ${colors}`).toBe(6);
+    }
+  }
+});
+
 test('서버가 답하지 않아도 홈은 앱에 든 공지로 열린다', async ({ page }) => {
   await page.route('**/api/notices?board=*', () => { /* 답하지 않는다 */ });
   await page.goto('/');
   await expect(page.locator('#notice-items li')).toHaveCount(5);
+});
+
+test('홈으로 돌아오면 전에 본 공지로 바로 열고, 새로 받은 공지로 바꾼다', async ({ page }) => {
+  const notice = (title) => [{ title, postedOn: '2099-01-04', url: 'https://www.ut.ac.kr/1' }];
+  const answers = { json: notice('고래 첫 공지') };
+  await page.route('**/api/notices?board=ACADEMIC', async (route) => { await answers.wait; await route.fulfill(answers); });
+  const first = page.locator('#notice-items li').first();
+  const visit = async () => {
+    await page.locator('a.tile', { hasText: '교통' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('교통');
+    await page.getByRole('link', { name: '뒤로' }).click();
+  };
+  await page.goto('/');
+  await expect(first).toContainText('고래 첫 공지');
+
+  let answer;
+  answers.wait = new Promise((resolve) => { answer = resolve; });
+  answers.json = notice('고래 새 공지');
+  await visit();
+  await expect(first).toContainText('고래 첫 공지', { timeout: 1000 }); // 서버는 아직 답하지 않았다
+  answer();
+  await expect(first).toContainText('고래 새 공지');
+
+  // 서버가 잠깐 멈춰도 받아 둔 공지가 사라지지 않는다
+  answers.status = 500;
+  const failed = page.waitForResponse((response) => response.status() === 500);
+  await visit();
+  await failed;
+  await page.waitForLoadState('networkidle');
+  await expect(first).toContainText('고래 새 공지');
 });
 
 test('고른 공지 탭만 분류마다 다른 바탕색이 있고, 누르기 충분히 크다', async ({ page }) => {

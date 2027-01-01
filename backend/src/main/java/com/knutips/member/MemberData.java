@@ -22,6 +22,10 @@ class MemberData {
 	protected MemberData() {
 	}
 
+	Long getMemberId() {
+		return key.memberId();
+	}
+
 	String getName() {
 		return key.name();
 	}

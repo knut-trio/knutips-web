@@ -25,10 +25,19 @@ const shortName = (name: string) => {
   return name;
 };
 
+// 서버가 잠깐 답하지 않으면 전에 받은 일정을 쓴다
+let received: ServerEvent[] | undefined;
+
 async function readServer(): Promise<ServerEvent[]> {
-  const response = await fetch('/api/schedule', { signal: AbortSignal.timeout(TIMEOUT) });
-  if (!response.ok) throw new Error(`schedule ${response.status}`);
-  return response.json();
+  try {
+    const response = await fetch('/api/schedule', { signal: AbortSignal.timeout(TIMEOUT) });
+    if (!response.ok) throw new Error(`schedule ${response.status}`);
+    received = await response.json() as ServerEvent[];
+    return received;
+  } catch (error) {
+    if (received) return received;
+    throw error;
+  }
 }
 
 export async function loadSchedule(): Promise<ScheduleEvent[]> {

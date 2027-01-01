@@ -48,7 +48,8 @@ export type Campus = {
   buildings: Record<string, BuildingShape | undefined>;
 };
 export type FacilityKind = 'amenity' | 'study' | 'rest' | 'food' | 'admin' | 'etc';
-export type Facility = { name: string; kind: FacilityKind; place?: string; time?: string; use?: string; caution?: string; source: string; url?: string; checked: string };
+// quiz: 실력 테스트에 문제로 낼 수 있는 시설
+export type Facility = { name: string; kind: FacilityKind; quiz?: true; place?: string; time?: string; use?: string; caution?: string; source: string; url?: string; checked: string };
 export type Building = {
   id: string;
   code?: string;
@@ -58,6 +59,16 @@ export type Building = {
   unknownFloor?: Facility[];
 };
 export type Buildings = { guide: { url: string; checked: string }; buildings: Building[] };
+
+// 신입생 퀘스트. id 는 진행 상황을 저장하는 이름이라 바꾸지 않는다. tips 는 꿀팁 카드의 image 와 같다.
+// 스탬프마다 이야기 하나와 답 두 개가 있다. after: 고른 뒤의 이야기, ending: 그 답이 가까워지는 엔딩
+export type EndingId = 'legend' | 'grade' | 'people' | 'health' | 'money';
+export type QuestEnding = { id: EndingId; name: string; text: string };
+export type QuestStamp = { id: string; name: string; icon: string; story: string; choices: { text: string; after: string; ending: EndingId }[]; tips: string[] };
+export type QuestChoice = { kind: 'choice'; ask: string; options: { text: string; right?: true; why: string }[] };
+export type QuestMatch = { kind: 'match'; ask: string; pairs: { when: string; answer: string; why: string }[] };
+export type QuestGame = { id: string; name: string; icon: string; hello: string; tips: string[]; steps: (QuestChoice | QuestMatch)[] };
+export type QuestData = { stamps: QuestStamp[]; endings: QuestEnding[]; games: QuestGame[] };
 
 // out: 학교에서 나가기, in: 학교로 오기. 시각은 stop 에 서는 때다. 모양은 lib/bus.ts 에 적혀 있다.
 // 시 버스정보시스템과 시청 포스터의 시각이 다르면 버스를 놓치지 않게 이른 쪽을 적는다. estimate: 다른 곳에서 출발해 지나가는 버스라 예상 시각이다.
@@ -74,6 +85,7 @@ type Data = {
   categories: Category[];
   interests: Interest[];
   notices: Notices;
+  quest: QuestData;
   schedule: ScheduleEvent[];
   shortcuts: Shortcuts;
   tips: Record<string, TipDetail>;

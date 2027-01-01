@@ -11,6 +11,8 @@
 | `src/styles/tokens.css` | 색·글자·간격·모서리·그림자 값. **값은 여기에만 있어요** |
 | `src/styles/components.css` | 여러 화면이 함께 쓰는 부품의 모양 |
 | `src/components/` | 부품. 메뉴, 상단 바, 카드, 아이콘, 안내, 어두운 화면 단추 |
+| `src/map/map.css` | 손으로 움직이는 캠퍼스 지도(`CampusMap`)의 모양. 지도 화면과 실력 테스트가 함께 써요 |
+| `src/quest/nuti.ts` | 신입생 퀘스트에서 누티가 나오는 자리. `public/assets/nuti/자리이름.webp`를 넣거나 바꾸면 그림이 바뀌고, 없으면 기존 그림이 나와요 |
 | `src/lib/` | 기능. 내용 읽기, 저장, 안내 띄우기, 보던 자리 되살리기 |
 | `design-system/index.html` | 색, 글자, 부품, 아이콘을 눈으로 보는 페이지 |
 | `public/assets/icons/category/` | 대분류 3D 아이콘 |
@@ -72,6 +74,8 @@
 | `.button`, `.button.primary` | 단추. `.primary`는 한 화면에 하나만 써요 |
 | `.link-list` | 누르면 이동하는 목록 |
 | `.student`, `.student-summary` | 학생 정보 넣는 칸과 요약 단추. `<StudentInfo student={…} onChange={…} />` |
+| `.nickname`, `.switch` | 친구에게 보일 별명 칸과 켜고 끄는 줄. `<NicknameForm onSaved={…} onLoggedOut={…} />` |
+| `.nuti` | 옷 입은 누티 그림. `<Nuti wear={…} pose="wave" />`, `pose`는 `wave`(손 흔들기), `stand`(서 있기), `face`(얼굴)예요. 크기는 화면 CSS에서 정해요. 3D를 못 그리는 기기에서는 기본 누티가 나와요 |
 | `.caution` | 확인이 필요한 내용 안내 |
 | `.section`, `.section-head`, `.more-link` | 홈의 구역과 제목 줄 |
 | `.tabs` | 글자 탭. 고른 탭의 색은 화면 CSS에서 `--tab-soft`(바탕)와 `--tab-text`(글자)로 바꿔요 |
