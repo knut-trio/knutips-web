@@ -208,7 +208,8 @@ test('중요한 편지를 다 읽을 때까지 우체통이 울리고, 읽은 �
 
   const read = async (title) => {
     const opened = context.waitForEvent('page');
-    await page.getByRole('link', { name: title }).click();
+    // 학교 공지에도 같은 말이 든 제목이 있다
+    await page.locator('.letter.important', { hasText: title }).click();
     await (await opened).close();
   };
   await read('수강신청');
