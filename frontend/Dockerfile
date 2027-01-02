@@ -12,4 +12,6 @@ RUN npm run build
 FROM nginx:alpine
 LABEL org.opencontainers.image.source=https://github.com/knut-trio/knutips-web
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+# 설정이 틀리면 화면이 켜지지 않는다. 배포하기 전에 여기서 멈춘다
+RUN nginx -t
 COPY --from=build /app/dist /usr/share/nginx/html

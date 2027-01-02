@@ -42,7 +42,7 @@
   .bus-times small { display: block; font-size: var(--text-xs); color: var(--color-text-sub); }
 
   .credit { margin-top: var(--space-3); font-size: var(--text-xs); color: var(--color-text-sub); }
-  .credit a { text-decoration: underline; text-underline-offset: 3px; }
+  .credit a { display: inline-block; margin: -14px 0; padding: 14px 0; text-decoration: underline; text-underline-offset: 3px; }
 
   @media (min-width: 900px) {
     .bus { width: min(100% - 48px, 1080px); margin: 0 auto; padding: 32px 0 48px; }

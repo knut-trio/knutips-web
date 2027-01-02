@@ -126,6 +126,11 @@
     .chat-list li:is(:hover, :focus-within) .chat-dot { display: none; }
     .chat-list li:hover { background: var(--color-line); }
   }
+  @media (max-width: 899px) and (max-height: 500px) {
+    .chat-bar { position: static; }
+    .composer:has(textarea:focus) { bottom: 0; }
+  }
+
   @media (min-width: 900px) {
     .page-bar-inner { width: calc(100% - 48px); }
     .chat-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); }
