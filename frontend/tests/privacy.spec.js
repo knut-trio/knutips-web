@@ -8,6 +8,7 @@ test('로그인 화면에서 처리방침을 읽고 돌아온다', async ({ page
   await expect(page).toHaveURL('/privacy.html');
   await expect(page.getByRole('heading', { name: '개인정보 처리방침' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '언제 지우나요?' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'knutips26@gmail.com' })).toHaveAttribute('href', 'mailto:knutips26@gmail.com');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await page.goBack();
   await expect(page.getByRole('button', { name: '로그인 없이 둘러보기' })).toBeVisible();

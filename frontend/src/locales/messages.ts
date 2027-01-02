@@ -138,7 +138,7 @@ export const messages = {
   '친구에게는 내 별명과 누티 옷차림이 보여요. 학과는 내가 켰을 때만 보여요.': ['Friends see your nickname and your Nuti’s outfit. They see your department only if you turn it on.', '好友能看到你的昵称和努提的装扮，只有在你开启后才能看到院系。'],
   '친구 하기': ['Add friend', '添加好友'],
   '다음에 할게요': ['Not now', '以后再说'],
-  '친구: 직접 정한 별명, 학과 공개 여부, 친구 관계, 10분 동안 쓰는 QR이에요. 친구에게는 별명과 누티 옷차림을 보여 주고, 학과는 내가 켰을 때만 보여 줘요.': ['Friends: the nickname you choose, whether to show your department, your friend connections and a 10-minute QR code. Friends see your nickname and your Nuti’s outfit, and your department only if you turn it on.', '好友：你设置的昵称、是否公开院系、好友关系以及 10 分钟有效的二维码。好友能看到昵称和努提的装扮，只有在你开启后才能看到院系。'],
+  '친구: 직접 정한 별명, 학과 공개 여부, 친구 관계, 10분 동안 쓰는 QR이에요. 친구와 내 QR을 연 사람에게는 별명과 누티 옷차림이 보여요. 학과는 내가 켰을 때 친구에게만 보여요.': ['Friends: the nickname you choose, whether to show your department, who your friends are, and a QR code that works for 10 minutes. Friends and anyone who opens your QR see your nickname and Nuti’s outfit. Your department is shown only to friends, and only if you turn it on.', '好友：你设置的昵称、是否公开院系、好友关系以及 10 分钟有效的二维码。好友和打开你二维码的人能看到昵称和努提的装扮。院系只在你开启后对好友显示。'],
   '별명과 학과 공개는 우체통의 친구 탭에서 고치고, 친구도 거기서 끊어요.': ['Change your nickname and department visibility, or remove friends, under Friends in your mailbox.', '在邮筒的“好友”中修改昵称和院系公开设置，也可以删除好友。'],
   '가로등': ['Street lamp', '路灯'],
   '스터디 책상': ['Study desk', '学习桌'],
@@ -567,7 +567,6 @@ export const messages = {
   '주고받는 내용은 암호화해요. 학교 컴퓨터의 DB는 바깥에서 들어갈 수 없고, 서버를 관리하는 개발팀만 볼 수 있어요.': ['Traffic is encrypted. The database on the school computer can’t be reached from outside, and only the developers who run the server can see it.', '传输内容均加密。学校电脑上的数据库无法从外部访问，只有管理服务器的开发团队可以查看。'],
   '로그인 상태는 알아볼 수 없게 바꿔서 저장해요.': ['Sign-in tokens are stored only in scrambled (hashed) form.', '登录状态经过不可识别的处理后保存。'],
   '궁금한 것이 있으면?': ['Have a question?', '有疑问？'],
-  'KNUTIPS 개발팀이 맡고 있어요. GitHub에 글을 남겨 주세요. 누구나 볼 수 있는 곳이라 이름이나 학번은 적지 마세요.': ['The KNUTIPS team is responsible for your data. Post on GitHub, but leave out your name and student ID because anyone can read it.', '由 KNUTIPS 开发团队负责。请在 GitHub 留言。该页面公开可见，请勿填写姓名或学号。'],
-  '개발팀에 묻기': ['Ask the team', '联系开发团队'],
-  '2026년 12월 31일부터 적용해요. 바뀌면 이 화면에 알려요.': ['In effect from December 31, 2026. We’ll post any changes here.', '自 2026 年 12 月 31 日起生效。如有变更，会在此页面公布。'],
+  'KNUTIPS 개발팀이 맡고 있어요. 내 정보에 대해 묻거나 지워 달라고 할 때 이메일을 보내 주세요.': ['The KNUTIPS team is responsible for your data. Email us to ask about it or have it deleted.', '由 KNUTIPS 开发团队负责。如需咨询或删除个人信息，请发送邮件。'],
+  '2027년 1월 1일부터 적용해요. 바뀌면 이 화면에 알려요.': ['In effect from January 1, 2027. We’ll post any changes here.', '自 2027 年 1 月 1 日起生效。如有变更，会在此页面公布。'],
 } as const;

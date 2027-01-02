@@ -1,19 +1,18 @@
 // 개인정보 처리방침: /privacy.html. 저장하는 것이나 지우는 때를 바꾸면 이 글과 시행일도 함께 고친다
 import { t } from '../lib/i18n';
-import { Outside } from '../components/Outside';
 import { PageBar } from '../components/PageBar';
 import { LineIcon } from '../components/icons';
 import { usePage } from '../lib/page';
 import { hasServer } from '../lib/profile';
 
-const ISSUES = 'https://github.com/knut-trio/knutips-web/issues';
+const EMAIL = 'knutips26@gmail.com';
 
 const sections = () => [
   { title: t('무엇을 저장하나요?'), items: [
     t('구글 계정 번호: 같은 사람인지 알아보는 데 써요. 구글이 정한 번호이고 이메일이 아니에요.'),
     t('학교 정보와 관심사: 직접 넣은 재학 상태, 학년, 학과, 입학한 해, 관심 주제예요. 나에게 맞는 공지와 답을 고르는 데 써요.'),
     t('찜한 꿀팁, 챗봇 대화, 사과마을, 읽은 공지: 다른 기기에서도 이어서 보는 데 써요.'),
-    t('친구: 직접 정한 별명, 학과 공개 여부, 친구 관계, 10분 동안 쓰는 QR이에요. 친구에게는 별명과 누티 옷차림을 보여 주고, 학과는 내가 켰을 때만 보여 줘요.'),
+    t('친구: 직접 정한 별명, 학과 공개 여부, 친구 관계, 10분 동안 쓰는 QR이에요. 친구와 내 QR을 연 사람에게는 별명과 누티 옷차림이 보여요. 학과는 내가 켰을 때 친구에게만 보여요.'),
     t('가입한 때와 로그인 상태: 30일 동안 로그인을 이어 가는 데 써요.'),
     t('신입생 퀘스트에서 고른 답과 맞힌 문제: 서버에 보내지 않고 이 브라우저에만 둬요. 로그아웃해도 남고, 탈퇴하면 지워요.'),
   ] },
@@ -65,10 +64,10 @@ export function Privacy() {
         ))}
         <section>
           <h2>{t('궁금한 것이 있으면?')}</h2>
-          <p>{t('KNUTIPS 개발팀이 맡고 있어요. GitHub에 글을 남겨 주세요. 누구나 볼 수 있는 곳이라 이름이나 학번은 적지 마세요.')}</p>
-          <Outside className="button" href={ISSUES}><LineIcon name="external-link" />{t('개발팀에 묻기')}</Outside>
+          <p>{t('KNUTIPS 개발팀이 맡고 있어요. 내 정보에 대해 묻거나 지워 달라고 할 때 이메일을 보내 주세요.')}</p>
+          <a className="button" href={`mailto:${EMAIL}`}>{EMAIL}</a>
         </section>
-        <p className="privacy-date">{t('2026년 12월 31일부터 적용해요. 바뀌면 이 화면에 알려요.')}</p>
+        <p className="privacy-date">{t('2027년 1월 1일부터 적용해요. 바뀌면 이 화면에 알려요.')}</p>
       </main>
     </>
   );
